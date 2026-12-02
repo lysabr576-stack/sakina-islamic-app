@@ -30,9 +30,10 @@ jobs:
         with:
           channel: stable
 
-      - name: Generate Android project
+            - name: Generate Android project
         run: |
           cd "$PROJECT_DIR"
+          sed -i 's/flutter_lints: \^4\.0\.0/flutter_lints: ^6.0.0/' pubspec.yaml
           flutter create --platforms=android --project-name sakina .
 
       - name: Build APK
