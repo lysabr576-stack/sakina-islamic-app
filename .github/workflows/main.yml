@@ -1,36 +1,33 @@
-
 name: Build Sakina APK
 
 on:
   push:
-      branches: [main]
-        workflow_dispatch:
+    branches: [main]
+  workflow_dispatch:
 
-        jobs:
-          build:
-              runs-on: ubuntu-latest
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-                  steps:
-                        - name: Checkout repository
-                                uses: actions/checkout@v4
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
 
-                                      - name: Setup Flutter
-                                              uses: subosito/flutter-action@v2
-                                                      with:
-                                                                channel: stable
+      - name: Create Android project
+        run: flutter create --platforms=android --project-name sakina .
 
-                                                                      - name: Create Android project
-                                                                              run: flutter create --platforms=android --project-name sakina .
+      - name: Install dependencies
+        run: flutter pub get
 
-                                                                                    - name: Install dependencies
-                                                                                            run: flutter pub get
+      - name: Build APK
+        run: flutter build apk --release
 
-                                                                                                  - name: Build APK
-                                                                                                          run: flutter build apk --release
-
-                                                                                                                - name: Save APK
-                                                                                                                        uses: actions/upload-artifact@v4
-                                                                                                                                with:
-                                                                                                                                          name: Sakina-APK
-                                                                                                                                                    path: build/app/outputs/flutter-apk/app-release.apk
-                                                                                                                                                    
+      - name: Save APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Sakina-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
