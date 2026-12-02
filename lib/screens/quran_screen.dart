@@ -115,37 +115,103 @@ final Map<String, String> _reciters = {
       .replaceAll('ى', 'ي').replaceAll('ؤ', 'و').replaceAll('ئ', 'ي')
       .replaceAll(RegExp(r'\s+'), ' ').trim();
 
-  Future<void> _downloadOrPlayAudio() async {
-    final dir = await getApplicationDocumentsDirectory();
-    final audioDir = Directory('${dir.path}/quran_audio');
-    if (!await audioDir.exists()) await audioDir.create(recursive: true);
-    final file = File('${audioDir.path}/surah_$_surah.mp3');
-    try {
-      if (await file.exists()) {
-        await _audioPlayer.setFilePath(file.path);
-        await _audioPlayer.play();
-        if (mounted) setState(() => _audioMessage = 'يتم تشغيل التلاوة المحفوظة دون إنترنت');
-        return;
-      }
-      setState(() {
-        _downloading = true;
-        _downloadProgress = 0;
-        _audioMessage = 'جارٍ تحميل التلاوة...';
-      });
-      final surahNumber = _surah.toString().padLeft(3, '0');
-      final url = 'https://server8.mp3quran.net/afs/$surahNumber.mp3';
-      await Dio().download(url, file.path, onReceiveProgress: (received, total) {
-        if (total > 0 && mounted) setState(() => _downloadProgress = received / total);
-      });
+  
+Future<void> _downloadOrPlayAudio() async {
+  final dir = await getApplicationDocumentsDirectory();
+  final audioDir = Directory('${dir.path}/quran_audio');
+
+  if (!await audioDir.exists()) {
+    await audioDir.create(recursive: true);
+  }
+
+  final surahNumber = _surah.toString().padLeft(3, '0');
+  final file = File(
+    '${audioDir.path}/${_selectedReciter}_$surahNumber.mp3',
+  );
+
+  try {
+    if (await file.exists()) {
       await _audioPlayer.setFilePath(file.path);
       await _audioPlayer.play();
-      if (mounted) setState(() => _audioMessage = 'تم تحميل التلاوة وتشغيلها. ستعمل لاحقًا دون إنترنت');
-    } catch (_) {
-      if (mounted) setState(() => _audioMessage = 'تعذر تحميل التلاوة. تحقق من الإنترنت وحاول مجددًا');
-    } finally {
-      if (mounted) setState(() => _downloading = false);
+      if (mounted) {
+        setState(() => _audioMessage = 'تم تشغيل التلاوة المحفوظة');
+      }
+      return;
+    }
+
+    setState(() {
+      _downloading = true;
+      _downloadProgress = 0;
+      _audioMessage = 'جارٍ البحث عن القارئ وتحميل السورة...';
+    });
+
+    final response = await Dio().get(
+      'https://www.mp3quran.net/api/v3/reciters?language=ar',
+    );
+
+    final reciters = response.data['reciters'] as List;
+
+    final selectedName = _reciters[_selectedReciter];
+
+    final matches = reciters.where(
+      (r) => r['name'].toString() == selectedName,
+    ).toList();
+
+    if (matches.isEmpty) {
+      throw Exception('القارئ غير موجود');
+    }
+
+    final moshafs = matches.first['moshaf'] as List;
+
+    if (moshafs.isEmpty) {
+      throw Exception('لا يوجد مصحف صوتي');
+    }
+
+    final available = moshafs.where((m) {
+      final surahs = m['surah_list'].toString().split(',');
+      return surahs.contains(_surah.toString());
+    }).toList();
+
+    if (available.isEmpty) {
+      throw Exception('السورة غير متاحة لهذا القارئ');
+    }
+
+    final server = available.first['server'].toString();
+    final url = '$server$surahNumber.mp3';
+
+    await Dio().download(
+      url,
+      file.path,
+      onReceiveProgress: (received, total) {
+        if (total > 0 && mounted) {
+          setState(() {
+            _downloadProgress = received / total;
+          });
+        }
+      },
+    );
+
+    await _audioPlayer.setFilePath(file.path);
+    await _audioPlayer.play();
+
+    if (mounted) {
+      setState(() {
+        _audioMessage = 'تم تحميل السورة وتشغيلها بنجاح';
+      });
+    }
+  } catch (e) {
+    if (mounted) {
+      setState(() {
+        _audioMessage = 'تعذر تشغيل التلاوة. تحقق من الإنترنت وحاول مجددًا.';
+      });
+    }
+  } finally {
+    if (mounted) {
+      setState(() => _downloading = false);
     }
   }
+}
+  
 
   Future<void> _showJuzPicker() async {
     final selected = await showDialog<int>(
