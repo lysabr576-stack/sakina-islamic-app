@@ -316,7 +316,29 @@ Future<void> _downloadOrPlayAudio() async {
           onChanged: (value) { if (value != null) _openSurah(value); },
         ),
         const SizedBox(height: 8),
-        Row(children: [
+DropdownButton<String>(
+  value: _selectedReciter,
+isExpanded: true,
+dropdownColor: const Color(0xFF19483B),
+style: const TextStyle(color: Colors.white, fontSize: 14),
+iconEnabledColor: _gold,
+items: _reciters.entries.map((entry) {
+  return DropdownMenuItem<String>(
+    value: entry.key,
+    child: Text(entry.value),
+  );
+}).toList(),
+onChanged: (value) {
+  if (value != null) {
+    setState(() {
+      _selectedReciter = value;
+      _audioMessage = 'تم اختيار القارئ: ${_reciters[value]}';
+    });
+  }
+},
+),
+const SizedBox(height: 8),
+Row(children: [
           Expanded(child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white54)),
             onPressed: () => _openSurah(_lastSurah, ayah: _lastAyah),
