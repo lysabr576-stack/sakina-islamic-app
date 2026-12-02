@@ -23,7 +23,7 @@ class _QuranScreenState extends State<QuranScreen> {
   String _selectedReciter = 'afs';
 
 final Map<String, String> _reciters = {
-  'afs': 'القارئ الحالي',
+  'afs': 'مشاري العفاسي',
   'maher': 'ماهر المعيقلي',
   'yasser': 'ياسر الدوسري',
   'minshawi': 'محمد صديق المنشاوي',
