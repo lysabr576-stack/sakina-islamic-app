@@ -151,7 +151,7 @@ Future<void> _downloadOrPlayAudio() async {
 
     final reciters = response.data['reciters'] as List;
 
-    final selectedName = _reciters[_selectedReciter];
+    final selectedName = _reciters[_selectedReciter] ?? '';
 
     final matches = reciters.where(
       (r) => r['name'].toString() == selectedName,
