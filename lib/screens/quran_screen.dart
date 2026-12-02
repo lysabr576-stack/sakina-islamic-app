@@ -20,6 +20,15 @@ class QuranScreen extends StatefulWidget {
 class _QuranScreenState extends State<QuranScreen> {
   final _searchController = TextEditingController();
   final _audioPlayer = AudioPlayer();
+  String _selectedReciter = 'afs';
+
+final Map<String, String> _reciters = {
+  'afs': 'القارئ الحالي',
+  'maher': 'ماهر المعيقلي',
+  'yasser': 'ياسر الدوسري',
+  'minshawi': 'محمد صديق المنشاوي',
+  'basit': 'عبد الباسط عبد الصمد',
+};
   int _surah = 1;
   int _startAyah = 1;
   int _lastSurah = 1;
