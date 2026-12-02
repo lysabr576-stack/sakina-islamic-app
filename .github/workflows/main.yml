@@ -1,51 +1,36 @@
+
 name: Build Sakina APK
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
+      branches: [main]
+        workflow_dispatch:
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
+        jobs:
+          build:
+              runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+                  steps:
+                        - name: Checkout repository
+                                uses: actions/checkout@v4
 
-      - name: Extract project
-        run: |
-          mkdir -p /tmp/sakina
-          unzip -o sakina_flutter_source.zip -d /tmp/sakina
-          PROJECT_DIR=$(find /tmp/sakina -name pubspec.yaml -printf '%h\n' | head -n 1)
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "pubspec.yaml not found"
-            exit 1
-          fi
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+                                      - name: Setup Flutter
+                                              uses: subosito/flutter-action@v2
+                                                      with:
+                                                                channel: stable
 
-      - name: Setup Flutter
-        uses: subosito/flutter-action@v2
-        with:
-          channel: stable
+                                                                      - name: Create Android project
+                                                                              run: flutter create --platforms=android --project-name sakina .
 
-      - name: Generate Android project
-        run: |
-          cd "$PROJECT_DIR"
-          sed -i 's/flutter_lints: \^4\.0\.0/flutter_lints: ^6.0.0/' pubspec.yaml
-          flutter create --platforms=android --project-name sakina .
+                                                                                    - name: Install dependencies
+                                                                                            run: flutter pub get
 
-      - name: Build APK
-        run: |
-          cd "$PROJECT_DIR"
-          flutter pub get
-          flutter build apk --release
-          
+                                                                                                  - name: Build APK
+                                                                                                          run: flutter build apk --release
 
-      - name: Save APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Sakina-APK
-          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
-          
+                                                                                                                - name: Save APK
+                                                                                                                        uses: actions/upload-artifact@v4
+                                                                                                                                with:
+                                                                                                                                          name: Sakina-APK
+                                                                                                                                                    path: build/app/outputs/flutter-apk/app-release.apk
+                                                                                                                                                    
