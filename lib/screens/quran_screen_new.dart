@@ -132,6 +132,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     setState(() {
       _surah = number;
       _startAyah = ayah;
+      _readingMode = true;
       _selectedTab = 0;
       _searching = false;
       _query = '';
