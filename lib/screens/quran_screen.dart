@@ -37,6 +37,8 @@ final Map<String, String> _reciters = {
   bool _searching = false;
   bool _downloading = false;
   double _downloadProgress = 0;
+  Duration _audioPosition = Duration.zero;
+Duration _audioDuration = Duration.zero;
   String? _audioMessage;
   final Set<String> _bookmarks = {};
 
