@@ -1,0 +1,677 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:dio/dio.dart';
+import 'package:flutter/material.dart';
+import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:quran/quran.dart' as quran;
+import 'package:shared_preferences/shared_preferences.dart';
+
+const Color _green = Color(0xFF123D32);
+const Color _deepGreen = Color(0xFF0B2B24);
+const Color _gold = Color(0xFFC8A45D);
+const Color _cream = Color(0xFFF8F5ED);
+
+class QuranScreenNew extends StatefulWidget {
+  const QuranScreenNew({super.key});
+
+  @override
+  State<QuranScreenNew> createState() => _QuranScreenNewState();
+}
+
+class _QuranScreenNewState extends State<QuranScreenNew> {
+  final TextEditingController _searchController = TextEditingController();
+  final AudioPlayer _audioPlayer = AudioPlayer();
+
+  final Map<String, String> _reciters = {
+    'afs': 'مشاري العفاسي',
+    'maher': 'ماهر المعيقلي',
+    'yasser': 'ياسر الدوسري',
+    'minshawi': 'محمد صديق المنشاوي',
+    'basit': 'عبد الباسط عبد الصمد',
+  };
+
+  String _selectedReciter = 'afs';
+  int _selectedTab = 0;
+
+  int _surah = 1;
+  int _startAyah = 1;
+  int _lastSurah = 1;
+  int _lastAyah = 1;
+  int _selectedJuz = 1;
+
+  String _query = '';
+  bool _searching = false;
+  bool _downloading = false;
+  bool _playing = false;
+
+  double _downloadProgress = 0;
+  Duration _audioPosition = Duration.zero;
+  Duration _audioDuration = Duration.zero;
+
+  String? _audioMessage;
+  final Set<String> _bookmarks = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _loadSavedState();
+    _listenToAudio();
+  }
+
+  void _listenToAudio() {
+    _audioPlayer.playerStateStream.listen((state) {
+      if (!mounted) return;
+      setState(() {
+        _playing = state.playing;
+      });
+    });
+
+    _audioPlayer.positionStream.listen((position) {
+      if (!mounted) return;
+      setState(() {
+        _audioPosition = position;
+      });
+    });
+
+    _audioPlayer.durationStream.listen((duration) {
+      if (!mounted) return;
+      setState(() {
+        _audioDuration = duration ?? Duration.zero;
+      });
+    });
+  }
+
+  Future<void> _loadSavedState() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    if (!mounted) return;
+
+    setState(() {
+      _bookmarks.addAll(prefs.getStringList('quran_bookmarks') ?? []);
+      _lastSurah = prefs.getInt('quran_last_surah') ?? 1;
+      _lastAyah = prefs.getInt('quran_last_ayah') ?? 1;
+
+      if (_lastSurah < 1 || _lastSurah > quran.totalSurahCount) {
+        _lastSurah = 1;
+      }
+
+      final count = quran.getVerseCount(_lastSurah);
+      if (_lastAyah < 1 || _lastAyah > count) {
+        _lastAyah = 1;
+      }
+    });
+  }
+
+  Future<void> _savePosition() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setInt('quran_last_surah', _surah);
+    await prefs.setInt('quran_last_ayah', _startAyah);
+  }
+
+  String _key(int surah, int ayah) => '$surah:$ayah';
+
+  Future<void> _toggleBookmark(int surah, int ayah) async {
+    final key = _key(surah, ayah);
+
+    setState(() {
+      if (_bookmarks.contains(key)) {
+        _bookmarks.remove(key);
+      } else {
+        _bookmarks.add(key);
+      }
+    });
+
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setStringList('quran_bookmarks', _bookmarks.toList());
+  }
+
+  void _openSurah(int number, {int ayah = 1}) {
+    setState(() {
+      _surah = number;
+      _startAyah = ayah;
+      _selectedTab = 0;
+      _searching = false;
+      _query = '';
+      _searchController.clear();
+    });
+
+    _savePosition();
+  }
+
+  void _resumeReading() {
+    _openSurah(_lastSurah, ayah: _lastAyah);
+  }
+
+  String _normalize(String text) {
+    return text
+        .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
+        .replaceAll('أ', 'ا')
+        .replaceAll('إ', 'ا')
+        .replaceAll('آ', 'ا')
+        .replaceAll('ى', 'ي')
+        .replaceAll('ؤ', 'و')
+        .replaceAll('ئ', 'ي')
+        .replaceAll('ة', 'ه')
+        .replaceAll('ٱ', 'ا')
+        .trim();
+  }
+
+  List<_AyahResult> _search(String value) {
+    final results = <_AyahResult>[];
+    final searchText = _normalize(value);
+
+    if (searchText.isEmpty) return results;
+
+    for (int s = 1; s <= quran.totalSurahCount; s++) {
+      final count = quran.getVerseCount(s);
+
+      for (int a = 1; a <= count; a++) {
+        final verse = quran.getVerse(s, a);
+
+        if (_normalize(verse).contains(searchText)) {
+          results.add(_AyahResult(surah: s, ayah: a, text: verse));
+          if (results.length >= 100) return results;
+        }
+      }
+    }
+
+    return results;
+  }
+
+  Future<void> _downloadOrPlayAudio() async {
+    if (_downloading) return;
+
+    setState(() {
+      _downloading = true;
+      _downloadProgress = 0;
+      _audioMessage = 'جاري تجهيز التلاوة...';
+    });
+
+    try {
+      final directory = await getApplicationDocumentsDirectory();
+      final audioDirectory = Directory('${directory.path}/quran_audio');
+
+      if (!await audioDirectory.exists()) {
+        await audioDirectory.create(recursive: true);
+      }
+
+      final file = File(
+        '${audioDirectory.path}/${_selectedReciter}_$_surah.mp3',
+      );
+
+      if (await file.exists()) {
+        await _audioPlayer.setFilePath(file.path);
+        await _audioPlayer.play();
+        if (!mounted) return;
+
+        setState(() {
+          _audioMessage = 'تم تشغيل التلاوة المحفوظة';
+        });
+        return;
+      }
+
+      final response = await Dio().get(
+        'https://www.mp3quran.net/api/v3/reciters?language=ar',
+      );
+
+      final data = response.data;
+      final reciters = data is Map ? data['reciters'] : null;
+
+      if (reciters is! List) {
+        throw Exception('تعذر الوصول إلى قائمة القراء');
+      }
+
+      final selectedName = _reciters[_selectedReciter];
+      Map<String, dynamic>? selected;
+
+      for (final item in reciters) {
+        if (item is! Map) continue;
+
+        final name = item['name']?.toString() ?? '';
+        if (name.contains(selectedName ?? '')) {
+          selected = Map<String, dynamic>.from(item);
+          break;
+        }
+      }
+
+      if (selected == null) {
+        throw Exception('لم يتم العثور على القارئ');
+      }
+
+      final moshafs = selected['moshaf'];
+      if (moshafs is! List || moshafs.isEmpty) {
+        throw Exception('لا توجد تلاوات متاحة لهذا القارئ');
+      }
+
+      Map<String, dynamic>? selectedMoshaf;
+
+      for (final item in moshafs) {
+        if (item is! Map) continue;
+
+        final surahList = item['surah_list']?.toString() ?? '';
+        final available = surahList
+            .split(',')
+            .map((e) => e.trim())
+            .contains(_surah.toString());
+
+        if (available) {
+          selectedMoshaf = Map<String, dynamic>.from(item);
+          break;
+        }
+      }
+
+      selectedMoshaf ??= Map<String, dynamic>.from(moshafs.first);
+
+      final server = selectedMoshaf['server']?.toString() ?? '';
+      if (server.isEmpty) {
+        throw Exception('رابط التلاوة غير متاح');
+      }
+
+      final url = '$server${_surah.toString().padLeft(3, '0')}.mp3';
+
+      await Dio().download(
+        url,
+        file.path,
+        onReceiveProgress: (received, total) {
+          if (total > 0 && mounted) {
+            setState(() {
+              _downloadProgress = received / total;
+              _audioMessage = 'جاري تحميل التلاوة...';
+            });
+          }
+        },
+      );
+
+      await _audioPlayer.setFilePath(file.path);
+      await _audioPlayer.play();
+
+      if (!mounted) return;
+
+      setState(() {
+        _audioMessage = 'تم تحميل التلاوة وتشغيلها';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _audioMessage = 'تعذر تشغيل التلاوة. تحقق من الإنترنت وحاول مجددًا.';
+      });
+    } finally {
+      if (mounted) {
+        setState(() {
+          _downloading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _showJuzPicker() async {
+    final juz = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) {
+        return Container(
+          padding: const EdgeInsets.all(20),
+          decoration: const BoxDecoration(
+            color: _cream,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'اختر الجزء',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.bold,
+                  color: _green,
+                ),
+              ),
+              const SizedBox(height: 16),
+              Flexible(
+                child: GridView.builder(
+                  shrinkWrap: true,
+                  itemCount: 30,
+                  gridDelegate:
+                      const SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: 5,
+                    mainAxisSpacing: 10,
+                    crossAxisSpacing: 10,
+                  ),
+                  itemBuilder: (context, index) {
+                    final number = index + 1;
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => Navigator.pop(context, number),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: _green,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          '$number',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    if (juz == null) return;
+
+    try {
+      final result = quran.getSurahAndVersesFromJuz(juz);
+      final first = result.entries.first;
+
+      final surah = int.tryParse(first.key.toString()) ?? 1;
+      final verseValue = first.value;
+      final ayah = verseValue is int
+          ? verseValue
+          : int.tryParse(verseValue.toString()) ?? 1;
+
+      setState(() {
+        _selectedJuz = juz;
+      });
+
+      _openSurah(surah, ayah: ayah);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('تعذر فتح هذا الجزء')),
+      );
+    }
+  }
+
+  void _showBookmarks() {
+    setState(() {
+      _selectedTab = 2;
+      _searching = false;
+      _query = '';
+      _searchController.clear();
+    });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    _audioPlayer.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final results = _searching ? _search(_query) : <_AyahResult>[];
+
+    return Scaffold(
+      backgroundColor: _cream,
+      appBar: AppBar(
+        backgroundColor: _green,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        centerTitle: true,
+        title: const Text(
+          'القرآن الكريم',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        actions: [
+          IconButton(
+            tooltip: 'الأجزاء',
+            onPressed: _showJuzPicker,
+            icon: const Icon(Icons.menu_book_rounded),
+          ),
+          IconButton(
+            tooltip: 'المفضلة',
+            onPressed: _showBookmarks,
+            icon: const Icon(Icons.bookmark_rounded),
+          ),
+        ],
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            _buildHeader(),
+            _buildTabs(),
+            _buildSearchField(),
+            Expanded(
+              child: _searching
+                  ? _buildSearchResults(results)
+                  : _buildTabContent(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader() {
+    final surahName = quran.getSurahNameArabic(_surah);
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+      decoration: const BoxDecoration(
+        color: _green,
+        borderRadius: BorderRadius.vertical(
+          bottom: Radius.circular(26),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                      style: TextStyle(
+                        color: _gold,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    const Text(
+                      'رحلتك مع القرآن الكريم',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.all(13),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.10),
+                  shape: BoxShape.circle,
+                  border: Border.all(color: _gold.withValues(alpha: 0.5)),
+                ),
+                child: const Icon(
+                  Icons.auto_stories_rounded,
+                  color: _gold,
+                  size: 30,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 18),
+          Container(
+            padding: const EdgeInsets.all(15),
+            decoration: BoxDecoration(
+              color: _deepGreen,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: _gold.withValues(alpha: 0.35)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.menu_book, color: _gold, size: 20),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'متابعة القراءة',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '$_lastAyah / ${quran.getVerseCount(_lastSurah)}',
+                      style: const TextStyle(color: _gold, fontSize: 12),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  quran.getSurahNameArabic(_lastSurah),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 23,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _resumeReading,
+                    icon: const Icon(Icons.play_arrow_rounded),
+                    label: const Text('استكمال من آخر موضع'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _gold,
+                      foregroundColor: _deepGreen,
+                      padding: const EdgeInsets.symmetric(vertical: 11),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'سورة $surahName',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 17,
+                  ),
+                ),
+              ),
+              Text(
+                '${quran.getVerseCount(_surah)} آية',
+                style: const TextStyle(color: Colors.white70),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _buildDropdown<int>(
+                  value: _surah,
+                  items: List.generate(
+                    quran.totalSurahCount,
+                    (i) => DropdownMenuItem(
+                      value: i + 1,
+                      child: Text(
+                        quran.getSurahNameArabic(i + 1),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                  onChanged: (value) {
+                    if (value != null) _openSurah(value);
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _buildDropdown<String>(
+                  value: _selectedReciter,
+                  items: _reciters.entries
+                      .map(
+                        (e) => DropdownMenuItem(
+                          value: e.key,
+                          child: Text(
+                            e.value,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        _selectedReciter = value;
+                      });
+                    }
+                  },
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    const Icon(Icons.headphones, color: _gold),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'استماع للتلاوة',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _downloading ? null : _downloadOrPlayAudio,
+                      icon: Icon(
+                        _downloading
+                            ? Icons.downloading
+                            : Icons.download_rounded,
+                        color: _gold,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _playing
+                          ? () => _audioPlayer.pause()
+                          : (_audioDuration > Duration.zero
+                              ? () => _audioPlayer.play()
+                              : _downloadOrPlayAudio),
+                      icon: Icon(
+                        _playing
+                            ? Icon
