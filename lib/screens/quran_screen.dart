@@ -408,6 +408,20 @@ Row(children: [
             },
             icon: const Icon(Icons.replay_10, color: Colors.white),
           ),
+                    IconButton(
+            onPressed: () {
+              if (_audioPlayer.playing) {
+                _audioPlayer.pause();
+              } else {
+                _audioPlayer.play();
+              }
+            },
+            icon: Icon(
+              _audioPlayer.playing ? Icons.pause_circle : Icons.play_circle,
+              color: Colors.white,
+              size: 32,
+            ),
+          ),
           IconButton(
             onPressed: () {
               final target = _audioPosition + const Duration(seconds: 10);
