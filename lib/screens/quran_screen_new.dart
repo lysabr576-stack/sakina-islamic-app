@@ -445,12 +445,14 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
           children: [
             _buildHeader(),
             _buildTabs(),
-            _buildSearchField(),
-            Expanded(
-              child: _searching
-                  ? _buildSearchResults(results)
-                  : _buildTabContent(),
-            ),
+_buildSearchField(),
+Expanded(
+  child: _readingMode
+      ? _buildReaderView()
+      : (_searching
+          ? _buildSearchResults(results)
+          : _buildTabContent()),
+),
           ],
         ),
       ),
