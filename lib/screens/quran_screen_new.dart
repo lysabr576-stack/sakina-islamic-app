@@ -733,3 +733,130 @@ if (_downloading)
       ),
     );
   }
+  Widget _buildReaderView() {
+  return Column(
+    children: [
+      Row(
+        children: [
+          IconButton(
+            onPressed: () {
+              setState(() {
+                _readingMode = false;
+              });
+            },
+            icon: const Icon(Icons.arrow_back),
+          ),
+          const Text('القرآن الكريم'),
+        ],
+      ),
+      Expanded(child: _buildAyahList()),
+    ],
+  );
+  }
+  Widget _buildAyahList() {
+  final count = quran.getVerseCount(_surah);
+
+  return ListView.builder(
+    key: ValueKey('surah-$_surah'),
+    padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
+    itemCount: count + 1,
+    itemBuilder: (context, index) {
+      if (index == 0) {
+        return Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Column(
+            children: [
+              Text(
+                quran.getSurahNameArabic(_surah),
+                style: const TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.bold,
+                  color: _green,
+                ),
+              ),
+              if (_surah != 1 && _surah != 9)
+                const Padding(
+                  padding: EdgeInsets.only(top: 10),
+                  child: Text(
+                    'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                    style: TextStyle(fontSize: 22, height: 1.8),
+                  ),
+                ),
+            ],
+          ),
+        );
+      }
+
+      final ayah = index;
+      final isBookmarked =
+          _bookmarks.contains(_key(_surah, ayah));
+
+      return Card(
+        margin: const EdgeInsets.only(bottom: 9),
+        child: Padding(
+          padding: const EdgeInsets.all(13),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 32,
+                    height: 32,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: _green.withOpacity(.09),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Text(
+                      '$ayah',
+                      style: const TextStyle(
+                        color: _green,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'حفظ علامة',
+                    onPressed: () => _toggleBookmark(_surah, ayah),
+                    icon: Icon(
+                      isBookmarked
+                          ? Icons.bookmark
+                          : Icons.bookmark_border,
+                      color: isBookmarked ? _gold : null,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'حفظ موضع القراءة',
+                    onPressed: () => _savePosition(_surah, ayah),
+                    icon: const Icon(Icons.my_location_outlined),
+                  ),
+                ],
+              ),
+              Text(
+                quran.getVerse(
+                  _surah,
+                  ayah,
+                  verseEndSymbol: true,
+                ),
+                textAlign: TextAlign.justify,
+                style: const TextStyle(
+                  fontSize: 23,
+                  height: 2.05,
+                  fontFamily: 'serif',
+                ),
+              ),
+              if (quran.isSajdahVerse(_surah, ayah))
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Chip(label: Text('آية سجدة')),
+                ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+  }
+}
