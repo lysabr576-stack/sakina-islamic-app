@@ -46,8 +46,22 @@ Duration _audioDuration = Duration.zero;
   void initState() {
     super.initState();
     _loadSavedState();
+    _listenToAudio();
   }
 
+  void _listenToAudio() {
+  _audioPlayer.positionStream.listen((position) {
+    if (mounted) {
+      setState(() => _audioPosition = position);
+    }
+  });
+
+  _audioPlayer.durationStream.listen((duration) {
+    if (mounted && duration != null) {
+      setState(() => _audioDuration = duration);
+    }
+  });
+  }
   Future<void> _loadSavedState() async {
     final prefs = await SharedPreferences.getInstance();
     final saved = prefs.getStringList('quran_bookmarks') ?? [];
