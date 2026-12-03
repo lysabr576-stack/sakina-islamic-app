@@ -678,4 +678,32 @@ Expanded(
                               : _downloadOrPlayAudio),
                       icon: Icon(
                         _playing
-                            ? Icon
+    ? Icons.pause_rounded
+    : Icons.play_arrow_rounded,
+color: _gold,
+),
+),
+),
+],
+),
+if (_audioMessage != null) ...[
+  const SizedBox(height: 8),
+  Text(
+    _audioMessage!,
+    style: const TextStyle(color: Colors.white70, fontSize: 12),
+  ),
+],
+if (_downloading)
+  LinearProgressIndicator(
+    value: _downloadProgress,
+    color: _gold,
+    backgroundColor: Colors.white24,
+  ),
+],
+),
+),
+],
+),
+),
+);
+  }
