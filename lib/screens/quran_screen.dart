@@ -375,6 +375,57 @@ Row(children: [
           padding: const EdgeInsets.only(top: 6),
           child: Text(_audioMessage!, style: const TextStyle(color: Colors.white70, fontSize: 11)),
         ),
+        if (_audioDuration > Duration.zero) ...[
+  const SizedBox(height: 12),
+  Slider(
+    value: _audioPosition.inSeconds
+        .clamp(0, _audioDuration.inSeconds)
+        .toDouble(),
+    max: _audioDuration.inSeconds.toDouble(),
+    activeColor: _gold,
+    inactiveColor: Colors.white30,
+    onChanged: (value) {
+      _audioPlayer.seek(
+        Duration(seconds: value.round()),
+      );
+    },
+  ),
+  Row(
+    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    children: [
+      Text(
+        '${_audioPosition.inMinutes}:${_audioPosition.inSeconds.remainder(60).toString().padLeft(2, '0')}',
+        style: const TextStyle(color: Colors.white70),
+      ),
+      Row(
+        children: [
+          IconButton(
+            onPressed: () {
+              final target = _audioPosition - const Duration(seconds: 10);
+              _audioPlayer.seek(
+                target < Duration.zero ? Duration.zero : target,
+              );
+            },
+            icon: const Icon(Icons.replay_10, color: Colors.white),
+          ),
+          IconButton(
+            onPressed: () {
+              final target = _audioPosition + const Duration(seconds: 10);
+              _audioPlayer.seek(
+                target > _audioDuration ? _audioDuration : target,
+              );
+            },
+            icon: const Icon(Icons.forward_10, color: Colors.white),
+          ),
+        ],
+      ),
+      Text(
+        '${_audioDuration.inMinutes}:${_audioDuration.inSeconds.remainder(60).toString().padLeft(2, '0')}',
+        style: const TextStyle(color: Colors.white70),
+      ),
+    ],
+  ),
+],
       ]),
     );
   }
