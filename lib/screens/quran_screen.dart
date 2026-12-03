@@ -267,6 +267,7 @@ Future<void> _downloadOrPlayAudio() async {
       ),
       body: Column(children: [
         _buildHeader(),
+        _buildTopTabs(),
         Padding(
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
           child: TextField(
