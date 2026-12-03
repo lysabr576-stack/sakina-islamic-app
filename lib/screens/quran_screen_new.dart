@@ -40,6 +40,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   int _lastSurah = 1;
   int _lastAyah = 1;
   int _selectedJuz = 1;
+  bool _readingMode = false;
 
   String _query = '';
   bool _searching = false;
