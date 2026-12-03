@@ -21,6 +21,7 @@ class _QuranScreenState extends State<QuranScreen> {
   final _searchController = TextEditingController();
   final _audioPlayer = AudioPlayer();
   String _selectedReciter = 'afs';
+  int _selectedTopTab = 0;
 
 final Map<String, String> _reciters = {
   'afs': 'مشاري العفاسي',
