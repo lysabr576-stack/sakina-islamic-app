@@ -445,6 +445,41 @@ Row(children: [
     );
   }
 
+   Widget _buildTopTabs() {
+    final tabs = ['السور', 'الأجزاء', 'المفضلة'];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
+        children: List.generate(tabs.length, (index) {
+          final selected = _selectedTopTab == index;
+
+          return GestureDetector(
+            onTap: () => setState(() => _selectedTopTab = index),
+            child: Column(
+              children: [
+                Text(
+                  tabs[index],
+                  style: TextStyle(
+                    color: selected ? _gold : Colors.white70,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  height: 3,
+                  width: 35,
+                  color: selected ? _gold : Colors.transparent,
+                ),
+              ],
+            ),
+          );
+        }),
+      ),
+    );
+   }
   Widget _buildAyahList() {
     final count = quran.getVerseCount(_surah);
     return ListView.builder(
