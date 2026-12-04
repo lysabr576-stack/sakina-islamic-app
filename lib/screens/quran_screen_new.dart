@@ -933,9 +933,9 @@ color: _gold,
   final count = quran.getVerseCount(_surah);
 
   return ListView.builder(
-    key: ValueKey('surah-$_surah'),
+    key: ValueKey('surah-$_surah-$_startAyah'),
     padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
-    itemCount: count + 1,
+    itemCount: count - _startAyah + 2,
     itemBuilder: (context, index) {
       if (index == 0) {
         return Padding(
@@ -963,7 +963,7 @@ color: _gold,
         );
       }
 
-      final ayah = index;
+      final ayah = _startAyah + index - 1;
       final isBookmarked =
           _bookmarks.contains(_key(_surah, ayah));
 
