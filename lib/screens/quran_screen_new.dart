@@ -712,9 +712,13 @@ Expanded(
                       ),
                     ),
                     Text(
-                      '$_lastAyah / ${quran.getVerseCount(_lastSurah)}',
-                      style: const TextStyle(color: _gold, fontSize: 12),
-                    ),
+  'الآية $_lastAyah من ${quran.getVerseCount(_lastSurah)}',
+  style: const TextStyle(
+    color: _gold,
+    fontSize: 12,
+    fontWeight: FontWeight.bold,
+  ),
+),
                   ],
                 ),
                 const SizedBox(height: 8),
