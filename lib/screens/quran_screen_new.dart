@@ -446,7 +446,8 @@ final ayah = first.value.first;
           ),
         ],
       ),
-      body: SafeArea(
+      body: ArabesqueBackground(
+  child: SafeArea(
         child: Column(
           children: [
             _buildDraggableHeader(),
@@ -461,8 +462,9 @@ Expanded(
 ),
           ],
         ),
-      ),
-    );
+            ),
+    ),
+  );
   }
 
     Widget _buildTabs() {
