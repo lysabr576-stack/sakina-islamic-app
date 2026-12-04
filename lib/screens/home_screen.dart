@@ -44,9 +44,12 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return CustomScrollView(slivers: [
+Widget build(BuildContext context) {
+  final theme = Theme.of(context);
+
+  return ArabesqueBackground(
+    child: CustomScrollView(
+      slivers: [
       SliverToBoxAdapter(child: Container(
         padding: const EdgeInsets.fromLTRB(20, 48, 20, 26),
         decoration: BoxDecoration(
@@ -132,9 +135,11 @@ class _HomeScreenState extends State<HomeScreen> {
         ]))),
         const SizedBox(height: 12),
         const Text('ملاحظة: مواقيت الصلاة تعتمد حاليًا على اختيار مدينة الإسكندرية وطريقة الحساب المصرية. راجع التوقيت المحلي عند الحاجة.', style: TextStyle(color: Colors.grey, fontSize: 11, height: 1.7)),
-      ])),
-    ]);
-  }
+            ])),
+      ],
+    ),
+  );
+}
 
   String _today() => '${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}';
 }
