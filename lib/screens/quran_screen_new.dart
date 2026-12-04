@@ -446,7 +446,7 @@ double _headerDragDistance = 0;
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(),
+            _buildDraggableHeader(),
             _buildTabs(),
 _buildSearchField(),
 Expanded(
