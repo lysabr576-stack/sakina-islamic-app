@@ -889,6 +889,35 @@ color: _gold,
                         color: _gold,
                       ),
                     ),
+                    DropdownButton<double>(
+  value: _playbackSpeed,
+  dropdownColor: _deepGreen,
+  underline: const SizedBox.shrink(),
+  iconEnabledColor: _gold,
+  style: const TextStyle(
+    color: Colors.white,
+    fontSize: 12,
+  ),
+  items: [0.75, 1.0, 1.25, 1.5, 2.0]
+      .map(
+        (speed) => DropdownMenuItem<double>(
+          value: speed,
+          child: Text('${speed}x'),
+        ),
+      )
+      .toList(),
+  onChanged: (speed) async {
+    if (speed == null) return;
+
+    await _audioPlayer.setSpeed(speed);
+
+    if (!mounted) return;
+
+    setState(() {
+      _playbackSpeed = speed;
+    });
+  },
+),
                   ],
                 ),
                 if (_audioMessage != null) ...[
