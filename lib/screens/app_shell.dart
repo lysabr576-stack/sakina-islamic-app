@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sakina/app_colors.dart';
 import '../main.dart';
 import 'home_screen.dart';
 import 'quran_screen_new.dart';
@@ -25,6 +26,18 @@ class _AppShellState extends State<AppShell> {
     return Scaffold(
       body: IndexedStack(index: index, children: pages),
       bottomNavigationBar: NavigationBar(
+  backgroundColor: AppColors.navBarBg,
+        indicatorColor: AppColors.goldBorder,
+        iconTheme: WidgetStatePropertyAll(
+  IconThemeData(color: AppColors.textSecondary),
+),
+        labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
+  (states) => TextStyle(
+    color: states.contains(WidgetState.selected)
+        ? AppColors.goldLight
+        : AppColors.textSecondary,
+  ),
+),
         selectedIndex: index,
         onDestinationSelected: (value) => setState(() => index = value),
         destinations: List.generate(labels.length, (i) => NavigationDestination(
