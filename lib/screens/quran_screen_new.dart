@@ -50,6 +50,8 @@ double _headerDragDistance = 0;
   bool _searching = false;
   bool _downloading = false;
   bool _playing = false;
+double _playbackSpeed = 1.0;
+bool _repeatSurah = false;
 
   double _downloadProgress = 0;
   Duration _audioPosition = Duration.zero;
