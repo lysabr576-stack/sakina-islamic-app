@@ -482,7 +482,7 @@ Expanded(
           child: Text(
             tabs[index],
             style: TextStyle(
-              color: _selectedTab == index ? _gold : _green,
+              color: _selectedTab == index ? Colors.green : Colors.white70,
               fontWeight: FontWeight.bold,
             ),
           ),
