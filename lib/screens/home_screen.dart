@@ -71,16 +71,32 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
           const SizedBox(height: 20),
           const Text('السلام عليكم ورحمة الله', style: TextStyle(color: Colors.white70)),
-          const Text('أهلًا بك في سكينة', style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold)),
+          const Text(
+  'أهلًا بك في سكينة',
+  style: TextStyle(
+    color: AppColors.textPrimary,
+    fontSize: 22,
+    fontWeight: FontWeight.bold,
+  ),
+),
           const SizedBox(height: 5),
           Text(_today(), style: const TextStyle(color: Colors.white70, fontSize: 12)),
         ]),
       )),
       SliverPadding(padding: const EdgeInsets.all(16), sliver: SliverList.list(children: [
-        Card(child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Card(
+  color: AppColors.surface,
+  child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [const Text('الصلاة القادمة', style: TextStyle(color: Colors.grey)), const Spacer(), Text(city, style: theme.textTheme.labelMedium)]),
           const SizedBox(height: 5),
-          Text(loading ? 'جارٍ التحميل...' : _nextPrayer(), style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: Color(0xFFC8A45D))),
+          Text(
+  loading ? 'جارٍ التحميل...' : _nextPrayer(),
+  style: const TextStyle(
+    fontSize: 25,
+    fontWeight: FontWeight.bold,
+    color: AppColors.goldPrimary,
+  ),
+),
           if (error != null) Text('تعذر تحميل المواقيت. تحقق من الإنترنت.', style: theme.textTheme.bodySmall),
           if (data != null) Text('تاريخ المواقيت: ${data!.date}', style: theme.textTheme.bodySmall),
           const SizedBox(height: 12),
@@ -90,14 +106,18 @@ class _HomeScreenState extends State<HomeScreen> {
           Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('تحديث'))),
         ]))),
         const SizedBox(height: 8),
-        const Card(child: Padding(padding: EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Card(
+  color: AppColors.surface,
+  child: const Padding(padding: EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('آية للتدبر', style: TextStyle(fontWeight: FontWeight.bold)),
           SizedBox(height: 12),
-          Text('﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, height: 2, color: Color(0xFFC8A45D))),
+          Text('﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, height: 2, color: AppColors.goldLight
           Center(child: Text('سورة الرعد · الآية ٢٨', style: TextStyle(color: Colors.grey, fontSize: 12))),
         ]))),
         const SizedBox(height: 8),
-        const Card(child: Padding(padding: EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Card(
+  color: AppColors.surface,
+  child: const Padding(padding: EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('ابدأ يومك بالقرب من الله', style: TextStyle(fontWeight: FontWeight.bold)),
           SizedBox(height: 8),
           Text('افتح القرآن، وأكمل أذكارك، واجعل لك وردًا ثابتًا ولو قليلًا.', style: TextStyle(height: 1.8)),
