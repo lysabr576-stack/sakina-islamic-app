@@ -58,7 +58,14 @@ class _HomeScreenState extends State<HomeScreen> {
           Row(children: const [
             Icon(Icons.auto_awesome, color: Color(0xFFC8A45D), size: 30),
             SizedBox(width: 10),
-            Text('سَكِينَة', style: TextStyle(color: Colors.white, fontSize: 24, fontWeight: FontWeight.bold)),
+            Text(
+  'سَكِينَة',
+  style: TextStyle(
+    color: AppColors.textPrimary,
+    fontSize: 24,
+    fontWeight: FontWeight.bold,
+  ),
+),
             Spacer(),
             Icon(Icons.mosque_outlined, color: Color(0xFFC8A45D)),
           ]),
