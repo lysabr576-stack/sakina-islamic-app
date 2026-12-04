@@ -380,11 +380,8 @@ double _headerDragDistance = 0;
       debugPrint('Juz $juz result: $result');
       final first = result.entries.first;
 
-      final surah = int.tryParse(first.key.toString()) ?? 1;
-      final Object verseValue = first.value;
-      final ayah = verseValue is int
-          ? verseValue
-          : int.tryParse(verseValue.toString()) ?? 1;
+      final surah = first.key;
+final ayah = first.value.first;
 
       setState(() {
         _selectedJuz = juz;
