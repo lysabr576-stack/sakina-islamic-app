@@ -377,6 +377,7 @@ double _headerDragDistance = 0;
 
     try {
       final result = quran.getSurahAndVersesFromJuz(juz);
+      debugPrint('Juz $juz result: $result');
       final first = result.entries.first;
 
       final surah = int.tryParse(first.key.toString()) ?? 1;
