@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../main.dart';
 import 'home_screen.dart';
-import 'quran_screen.dart';
+import 'quran_screen_new.dart';
 import 'adhkar_screen.dart';
 import 'tasbeeh_screen.dart';
 import 'settings_screen.dart';
