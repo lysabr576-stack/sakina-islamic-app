@@ -953,6 +953,16 @@ color: _gold,
                   color: _green,
                 ),
               ),
+                            Text(
+                quran.getPlaceOfRevelation(_surah) == 'Makkah'
+                    ? 'مكية'
+                    : 'مدنية',
+                style: const TextStyle(
+                  color: _gold,
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               if (_surah != 1 && _surah != 9)
                 const Padding(
                   padding: EdgeInsets.only(top: 10),
