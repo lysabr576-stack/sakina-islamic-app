@@ -829,7 +829,12 @@ if (_downloading)
                   ),
                   IconButton(
                     tooltip: 'حفظ موضع القراءة',
-                    onPressed: () => _savePosition(_surah, ayah),
+                    onPressed: () {
+  setState(() {
+    _startAyah = ayah;
+  });
+  _savePosition();
+},
                     icon: const Icon(Icons.my_location_outlined),
                   ),
                 ],
