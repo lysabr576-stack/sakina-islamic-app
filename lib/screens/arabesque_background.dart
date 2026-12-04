@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:sakina/app_colors.dart';
-import 'arabesque_background.dart';
 
 class ArabesqueBackground extends StatelessWidget {
   final Widget child;
@@ -32,11 +31,11 @@ class _ArabesquePainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.arabesque
+      ..color = AppColors.goldBorder
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1;
 
-    const spacing = 70.0;
+    const spacing = 90.0;
 
     for (double x = 0; x < size.width + spacing; x += spacing) {
       for (double y = 0; y < size.height + spacing; y += spacing) {
@@ -59,5 +58,5 @@ class _ArabesquePainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
 }
