@@ -74,7 +74,10 @@ Widget build(BuildContext context) {
             Icon(Icons.mosque_outlined, color: AppColors.goldLight),
           ]),
           const SizedBox(height: 20),
-          const Text('السلام عليكم ورحمة الله', style: TextStyle(color: Colors.white70)),
+          Text(
+  'السلام عليكم ورحمة الله',
+  style: TextStyle(color: AppColors.textSecondary),
+),
           Text('أهلًا بك في سكينة',
   style: TextStyle(
     color: AppColors.textPrimary,
@@ -83,14 +86,23 @@ Widget build(BuildContext context) {
   ),
 ),
           const SizedBox(height: 5),
-          Text(_today(), style: const TextStyle(color: Colors.white70, fontSize: 12)),
+          Text(
+  _today(),
+  style: TextStyle(
+    color: AppColors.textSecondary,
+    fontSize: 12,
+  ),
+),
         ]),
       )),
       SliverPadding(padding: const EdgeInsets.all(16), sliver: SliverList.list(children: [
         Card(
   color: AppColors.surface,
   child: Padding(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: [const Text('الصلاة القادمة', style: TextStyle(color: Colors.grey)), const Spacer(), Text(city, style: theme.textTheme.labelMedium)]),
+          Row(children: [Text('الصلاة القادمة', style: TextStyle(color: AppColors.textSecondary)), const Spacer(), Text(
+  city,
+  style: TextStyle(color: AppColors.textSecondary),
+)]),
           const SizedBox(height: 5),
           Text(
   loading ? 'جارٍ التحميل...' : _nextPrayer(),
@@ -100,19 +112,53 @@ Widget build(BuildContext context) {
     color: AppColors.goldPrimary,
   ),
 ),
-          if (error != null) Text('تعذر تحميل المواقيت. تحقق من الإنترنت.', style: theme.textTheme.bodySmall),
-          if (data != null) Text('تاريخ المواقيت: ${data!.date}', style: theme.textTheme.bodySmall),
+          if (error != null)
+  Text(
+    'تعذر تحميل المواقيت. تحقق من الإنترنت.',
+    style: TextStyle(color: AppColors.textSecondary),
+  ),
+          if (data != null)
+  Text(
+    'تاريخ المواقيت: ${data!.date}',
+    style: TextStyle(color: AppColors.textSecondary),
+  ),
           const SizedBox(height: 12),
-          if (loading) const LinearProgressIndicator(),
+          if (loading)
+  LinearProgressIndicator(
+    color: AppColors.goldPrimary,
+    backgroundColor: AppColors.surfaceElevated,
+  ),
           if (data != null) Wrap(spacing: 8, runSpacing: 8, children: PrayerService.names.entries.map((entry) =>
-            Chip(label: Text('${entry.value}  ${data!.times[entry.key] ?? '--:--'}'))).toList()),
-          Align(alignment: Alignment.centerLeft, child: TextButton.icon(onPressed: _load, icon: const Icon(Icons.refresh), label: const Text('تحديث'))),
+            Chip(
+  backgroundColor: AppColors.surfaceElevated,
+  label: Text(
+    '${entry.value}  ${data!.times[entry.key] ?? '--:--'}',
+    style: TextStyle(color: AppColors.textPrimary),
+  ),
+)).toList()),
+          Align(
+  alignment: Alignment.centerLeft,
+  child: TextButton.icon(
+    onPressed: _load,
+    icon: Icon(Icons.refresh, color: AppColors.goldLight),
+    label: Text(
+      'تحديث',
+      style: TextStyle(color: AppColors.goldLight),
+    ),
+  ),
+),
         ]))),
         const SizedBox(height: 8),
         Card(
   color: AppColors.surface,
   child: const Padding(padding: EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('آية للتدبر', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(
+  'آية للتدبر',
+  style: TextStyle(
+    color: AppColors.textPrimary,
+    fontWeight: FontWeight.bold,
+  ),
+),
           SizedBox(height: 12),
           Text(
   '﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
@@ -123,18 +169,45 @@ Widget build(BuildContext context) {
     color: AppColors.goldLight,
   ),
 ),
-          Center(child: Text('سورة الرعد · الآية ٢٨', style: TextStyle(color: Colors.grey, fontSize: 12))),
+          Center(
+  child: Text(
+    'سورة الرعد · الآية ٢٨',
+    style: TextStyle(
+      color: AppColors.textSecondary,
+      fontSize: 12,
+    ),
+  ),
+),
         ]))),
         const SizedBox(height: 8),
         Card(
   color: AppColors.surface,
   child: const Padding(padding: EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text('ابدأ يومك بالقرب من الله', style: TextStyle(fontWeight: FontWeight.bold)),
+          Text(
+  'ابدأ يومك بالقرب من الله',
+  style: TextStyle(
+    color: AppColors.textPrimary,
+    fontWeight: FontWeight.bold,
+  ),
+),
           SizedBox(height: 8),
-          Text('افتح القرآن، وأكمل أذكارك، واجعل لك وردًا ثابتًا ولو قليلًا.', style: TextStyle(height: 1.8)),
+          Text(
+  'افتح القرآن، وأكمل أذكارك، واجعل لك وردًا ثابتًا ولو قليلًا.',
+  style: TextStyle(
+    color: AppColors.textSecondary,
+    height: 1.8,
+  ),
+),
         ]))),
         const SizedBox(height: 12),
-        const Text('ملاحظة: مواقيت الصلاة تعتمد حاليًا على اختيار مدينة الإسكندرية وطريقة الحساب المصرية. راجع التوقيت المحلي عند الحاجة.', style: TextStyle(color: Colors.grey, fontSize: 11, height: 1.7)),
+        Text(
+  'ملاحظة: مواقيت الصلاة تعتمد حاليًا على اختيار مدينة الإسكندرية وطريقة الحساب المصرية. راجع التوقيت المحلي عند الحاجة.',
+  style: TextStyle(
+    color: AppColors.textSecondary,
+    fontSize: 11,
+    height: 1.7,
+  ),
+),
             ])),
       ],
     ),
