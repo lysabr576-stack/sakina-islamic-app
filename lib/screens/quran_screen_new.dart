@@ -3,16 +3,17 @@ import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:sakina/app_colors.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:shared_preferences/shared_preferences.dart';
 
 
-const Color _green = Color(0xFF123D32);
-const Color _deepGreen = Color(0xFF0B2B24);
-const Color _gold = Color(0xFFC8A45D);
-const Color _cream = Color(0xFFF8F5ED);
+const Color _green = AppColors.background;
+const Color _deepGreen = AppColors.surfaceElevated;
+const Color _gold = AppColors.goldPrimary;
+const Color _cream = AppColors.background;
 
 
 class QuranScreenNew extends StatefulWidget {
