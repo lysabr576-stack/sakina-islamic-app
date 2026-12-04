@@ -28,9 +28,6 @@ class _AppShellState extends State<AppShell> {
       bottomNavigationBar: NavigationBar(
   backgroundColor: AppColors.navBarBg,
         indicatorColor: AppColors.goldBorder,
-        iconTheme: WidgetStatePropertyAll(
-  IconThemeData(color: AppColors.textSecondary),
-),
         labelTextStyle: WidgetStateProperty.resolveWith<TextStyle>(
   (states) => TextStyle(
     color: states.contains(WidgetState.selected)
