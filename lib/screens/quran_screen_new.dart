@@ -21,6 +21,8 @@ class QuranScreenNew extends StatefulWidget {
 }
 
 class _QuranScreenNewState extends State<QuranScreenNew> {
+  bool _headerExpanded = true;
+double _headerDragDistance = 0;
   final TextEditingController _searchController = TextEditingController();
   final AudioPlayer _audioPlayer = AudioPlayer();
 
