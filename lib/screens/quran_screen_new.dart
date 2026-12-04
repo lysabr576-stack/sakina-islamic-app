@@ -667,7 +667,8 @@ Expanded(
                         _downloading
                             ? Icons.downloading
                             : Icons.download_rounded,
-                        color: _gold,
+                        
+color: _gold,
                       ),
                     ),
                     IconButton(
@@ -678,41 +679,43 @@ Expanded(
                               : _downloadOrPlayAudio),
                       icon: Icon(
                         _playing
-    ? Icons.pause_rounded
-    : Icons.play_arrow_rounded,
-color: _gold,
-),
-),
-),
-],
-),
-if (_audioMessage != null) ...[
-  const SizedBox(height: 8),
-  Text(
-    _audioMessage!,
-    style: const TextStyle(color: Colors.white70, fontSize: 12),
-  ),
-],
-if (_downloading)
-  LinearProgressIndicator(
-    value: _downloadProgress,
-    color: _gold,
-    backgroundColor: Colors.white24,
-  ),
-],
-),
-),
-],
-),
-),
-);
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: _gold,
+                      ),
+                    ),
+                  ],
+                ),
+                if (_audioMessage != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    _audioMessage!,
+                    style: const TextStyle(
+                      color: Colors.white70,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+                if (_downloading)
+                  LinearProgressIndicator(
+                    value: _downloadProgress,
+                    color: _gold,
+                    backgroundColor: Colors.white24,
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-    Widget _buildDropdown<T>({
+  Widget _buildDropdown<T>({
     required T value,
     required List<DropdownMenuItem<T>> items,
     required ValueChanged<T?> onChanged,
   }) {
+    
     return DropdownButtonFormField<T>(
       value: value,
       items: items,
