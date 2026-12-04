@@ -644,7 +644,7 @@ Expanded(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
       decoration: const BoxDecoration(
-        color: _green,
+        color: const Color(0xFF1E1E1E),
         borderRadius: BorderRadius.vertical(
           bottom: Radius.circular(26),
         ),
