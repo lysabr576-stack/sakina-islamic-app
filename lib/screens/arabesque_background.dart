@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'app_colors.dart';
+import 'package:sakina/app_colors.dart';
 
 class ArabesqueBackground extends StatelessWidget {
   final Widget child;
