@@ -954,15 +954,13 @@ color: _gold,
                 ),
               ),
                             Text(
-                quran.getPlaceOfRevelation(_surah) == 'Makkah'
-                    ? 'مكية'
-                    : 'مدنية',
-                style: const TextStyle(
-                  color: _gold,
-                  fontSize: 14,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
+  '${quran.getPlaceOfRevelation(_surah) == 'Makkah' ? 'مكية' : 'مدنية'} · ${quran.getVerseCount(_surah)} آيات',
+  style: const TextStyle(
+    color: _gold,
+    fontSize: 14,
+    fontWeight: FontWeight.bold,
+  ),
+),
               if (_surah != 1 && _surah != 9)
                 const Padding(
                   padding: EdgeInsets.only(top: 10),
