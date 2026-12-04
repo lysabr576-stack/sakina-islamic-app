@@ -43,7 +43,6 @@ double _headerDragDistance = 0;
   int _lastAyah = 1;
   int _selectedJuz = 1;
   bool _readingMode = false;
-  bool _headerExpanded = true;
 
   String _query = '';
   bool _searching = false;
