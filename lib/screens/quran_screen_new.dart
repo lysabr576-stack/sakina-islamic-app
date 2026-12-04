@@ -802,9 +802,11 @@ Expanded(
                         (e) => DropdownMenuItem(
                           value: e.key,
                           child: Text(
-                            e.value,
-                            overflow: TextOverflow.ellipsis,
-                          ),
+  e.value,
+  overflow: TextOverflow.visible,
+  softWrap: false,
+  style: const TextStyle(fontSize: 12),
+),
                         ),
                       )
                       .toList(),
