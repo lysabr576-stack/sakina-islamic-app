@@ -15,7 +15,7 @@ class AppShell extends StatefulWidget {
 class _AppShellState extends State<AppShell> {
   int index = 0;
   final pages = const [
-    HomeScreen(), QuranScreen(), AdhkarScreen(), TasbeehScreen(), SettingsScreen(),
+    HomeScreen(), QuranScreenNew(), AdhkarScreen(), TasbeehScreen(), SettingsScreen(),
   ];
   final labels = const ['الرئيسية', 'القرآن', 'الأذكار', 'المسبحة', 'الإعدادات'];
   final icons = const [Icons.home_rounded, Icons.menu_book_rounded, Icons.wb_sunny_outlined, Icons.fingerprint, Icons.settings_rounded];
