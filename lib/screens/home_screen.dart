@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:sakina/app_colors.dart';
+import 'arabesque_background.dart';
 import '../services/prayer_service.dart';
 
 class HomeScreen extends StatefulWidget {
