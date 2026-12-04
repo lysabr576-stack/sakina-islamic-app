@@ -14,11 +14,6 @@ const Color _deepGreen = Color(0xFF121212);
 const Color _gold = Color(0xFFC8A45D);
 const Color _cream = Color(0xFF121212);
 
-const Color _green = Color(0xFF1E6F43);
-const Color _deepGreen = Color(0xFF121212);
-const Color _gold = Color(0xFFC8A45D);
-const Color _cream = Color(0xFF121212);
-
 
 class QuranScreenNew extends StatefulWidget {
   const QuranScreenNew({super.key});
