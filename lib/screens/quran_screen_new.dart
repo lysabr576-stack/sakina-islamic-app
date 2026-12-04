@@ -8,10 +8,17 @@ import 'package:path_provider/path_provider.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:shared_preferences/shared_preferences.dart';
 
-const Color _green = Color(0xFF123D32);
-const Color _deepGreen = Color(0xFF0B2B24);
+
+const Color _green = Color(0xFF1E6F43);
+const Color _deepGreen = Color(0xFF121212);
 const Color _gold = Color(0xFFC8A45D);
-const Color _cream = Color(0xFFF8F5ED);
+const Color _cream = Color(0xFF121212);
+
+const Color _green = Color(0xFF1E6F43);
+const Color _deepGreen = Color(0xFF121212);
+const Color _gold = Color(0xFFC8A45D);
+const Color _cream = Color(0xFF121212);
+
 
 class QuranScreenNew extends StatefulWidget {
   const QuranScreenNew({super.key});
