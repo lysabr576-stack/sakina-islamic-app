@@ -56,7 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: const [
-            Icon(Icons.auto_awesome, color: Color(0xFFC8A45D), size: 30),
+            Icon(Icons.auto_awesome, color: AppColors.goldLight, size: 30),
             SizedBox(width: 10),
             Text(
   'سَكِينَة',
@@ -67,7 +67,7 @@ class _HomeScreenState extends State<HomeScreen> {
   ),
 ),
             Spacer(),
-            Icon(Icons.mosque_outlined, color: Color(0xFFC8A45D)),
+            Icon(Icons.mosque_outlined, color: AppColors.goldLight),
           ]),
           const SizedBox(height: 20),
           const Text('السلام عليكم ورحمة الله', style: TextStyle(color: Colors.white70)),
