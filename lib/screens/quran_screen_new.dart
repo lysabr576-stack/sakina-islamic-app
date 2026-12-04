@@ -728,7 +728,10 @@ Expanded(
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(
-                    onPressed: _resumeReading,
+                    onPressed: () async {
+  await _loadSavedState();
+  _resumeReading();
+},
                     icon: const Icon(Icons.play_arrow_rounded),
                     label: const Text('استكمال من آخر موضع'),
                     style: ElevatedButton.styleFrom(
