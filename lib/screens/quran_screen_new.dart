@@ -462,29 +462,48 @@ Expanded(
   }
 
     Widget _buildTabs() {
-    final tabs = ['السور', 'الأجزاء', 'المحفوظات'];
+  final tabs = ['السور', 'الأجزاء', 'المحفوظات'];
 
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-      children: List.generate(tabs.length, (index) {
-        return TextButton(
-          onPressed: () {
+  return Row(
+    children: List.generate(tabs.length, (index) {
+      final isSelected = _selectedTab == index;
+
+      return Expanded(
+        child: InkWell(
+          onTap: () {
             setState(() {
               _selectedTab = index;
               _searching = false;
             });
           },
-          child: Text(
-            tabs[index],
-            style: TextStyle(
-              color: _selectedTab == index ? Colors.green : Colors.white70,
-              fontWeight: FontWeight.bold,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? _green.withOpacity(0.2)
+                  : Colors.transparent,
+              border: Border(
+                bottom: BorderSide(
+                  color: isSelected ? _gold : Colors.transparent,
+                  width: 3,
+                ),
+              ),
+            ),
+            child: Text(
+              tabs[index],
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: isSelected ? _gold : Colors.white70,
+                fontWeight: FontWeight.bold,
+                fontSize: 14,
+              ),
             ),
           ),
-        );
-      }),
-    );
-  }
+        ),
+      );
+    }),
+  );
+    }
 
   Widget _buildSearchField() {
     return Padding(
