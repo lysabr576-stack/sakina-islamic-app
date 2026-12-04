@@ -378,7 +378,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       final first = result.entries.first;
 
       final surah = int.tryParse(first.key.toString()) ?? 1;
-      final verseValue = first.value;
+      final Object verseValue = first.value;
       final ayah = verseValue is int
           ? verseValue
           : int.tryParse(verseValue.toString()) ?? 1;
@@ -459,6 +459,139 @@ Expanded(
     );
   }
 
+    Widget _buildTabs() {
+    final tabs = ['السور', 'الأجزاء', 'المحفوظات'];
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+      children: List.generate(tabs.length, (index) {
+        return TextButton(
+          onPressed: () {
+            setState(() {
+              _selectedTab = index;
+              _searching = false;
+            });
+          },
+          child: Text(
+            tabs[index],
+            style: TextStyle(
+              color: _selectedTab == index ? _gold : _green,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        );
+      }),
+    );
+  }
+
+  Widget _buildSearchField() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      child: TextField(
+        controller: _searchController,
+        textDirection: TextDirection.rtl,
+        decoration: InputDecoration(
+          hintText: 'ابحث في آيات القرآن الكريم',
+          prefixIcon: const Icon(Icons.search),
+          suffixIcon: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: () {
+              _searchController.clear();
+              setState(() {
+                _query = '';
+                _searching = false;
+              });
+            },
+          ),
+          filled: true,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+        ),
+        onChanged: (value) {
+          setState(() {
+            _query = value;
+            _searching = false;
+          });
+        },
+        onSubmitted: (value) {
+          setState(() {
+            _query = value;
+            _searching = value.trim().isNotEmpty;
+          });
+        },
+      ),
+    );
+  }
+
+  Widget _buildSearchResults(List<_AyahResult> results) {
+    if (results.isEmpty) {
+      return const Center(child: Text('لا توجد نتائج مطابقة'));
+    }
+
+    return ListView.builder(
+      itemCount: results.length,
+      itemBuilder: (context, index) {
+        final item = results[index];
+
+        return ListTile(
+          title: Text(
+            item.text,
+            textAlign: TextAlign.right,
+            style: const TextStyle(fontSize: 20, height: 1.8),
+          ),
+          subtitle: Text(
+            '${quran.getSurahNameArabic(item.surah)} · الآية ${item.ayah}',
+          ),
+          onTap: () {
+            _openSurah(item.surah, ayah: item.ayah);
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildTabContent() {
+    if (_selectedTab == 0) {
+      return _buildAyahList();
+    }
+
+    if (_selectedTab == 1) {
+      return Center(
+        child: ElevatedButton.icon(
+          onPressed: _showJuzPicker,
+          icon: const Icon(Icons.menu_book),
+          label: const Text('اختر الجزء'),
+        ),
+      );
+    }
+
+    final entries = _bookmarks.toList()..sort();
+
+    if (entries.isEmpty) {
+      return const Center(child: Text('لم تحفظ أي آيات بعد'));
+    }
+
+    return ListView(
+      children: entries.map((entry) {
+        final parts = entry.split(':');
+        final surah = int.tryParse(parts[0]) ?? 1;
+        final ayah = int.tryParse(parts[1]) ?? 1;
+
+        return ListTile(
+          leading: const Icon(Icons.bookmark, color: _gold),
+          title: Text(quran.getSurahNameArabic(surah)),
+          subtitle: Text('الآية $ayah'),
+          onTap: () => _openSurah(surah, ayah: ayah),
+          trailing: IconButton(
+            icon: const Icon(Icons.delete_outline),
+            onPressed: () => _toggleBookmark(surah, ayah),
+          ),
+        );
+      }).toList(),
+    );
+  }
   Widget _buildHeader() {
     final surahName = quran.getSurahNameArabic(_surah);
 
@@ -867,4 +1000,15 @@ color: _gold,
     },
   );
   }
+}
+class _AyahResult {
+  final int surah;
+  final int ayah;
+  final String text;
+
+  const _AyahResult({
+    required this.surah,
+    required this.ayah,
+    required this.text,
+  });
 }
