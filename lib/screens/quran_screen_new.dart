@@ -514,16 +514,18 @@ Expanded(
         decoration: InputDecoration(
           hintText: 'ابحث في آيات القرآن الكريم',
           prefixIcon: const Icon(Icons.search),
-          suffixIcon: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () {
-              _searchController.clear();
-              setState(() {
-                _query = '';
-                _searching = false;
-              });
-            },
-          ),
+          suffixIcon: _searchController.text.isNotEmpty
+    ? IconButton(
+        icon: const Icon(Icons.close),
+        onPressed: () {
+          _searchController.clear();
+          setState(() {
+            _query = '';
+            _searching = false;
+          });
+        },
+      )
+    : null,
           filled: true,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
