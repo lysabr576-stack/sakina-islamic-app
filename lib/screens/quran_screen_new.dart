@@ -594,6 +594,44 @@ Expanded(
       }).toList(),
     );
   }
+    Widget _buildDraggableHeader() {
+    return GestureDetector(
+      onVerticalDragEnd: (details) {
+        final velocity = details.primaryVelocity ?? 0;
+
+        if (velocity < -100) {
+          setState(() => _headerExpanded = false);
+        } else if (velocity > 100) {
+          setState(() => _headerExpanded = true);
+        }
+      },
+      child: AnimatedSize(
+        duration: const Duration(milliseconds: 350),
+        curve: Curves.easeInOut,
+        child: _headerExpanded
+            ? _buildHeader()
+            : GestureDetector(
+                onTap: () {
+                  setState(() => _headerExpanded = true);
+                },
+                child: Container(
+                  height: 58,
+                  width: double.infinity,
+                  color: _green,
+                  child: const Center(
+                    child: Text(
+                      '⌄ إظهار مشغل التلاوة',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+      ),
+    );
+    }
   Widget _buildHeader() {
     final surahName = quran.getSurahNameArabic(_surah);
 
