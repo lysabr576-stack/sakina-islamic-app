@@ -49,7 +49,9 @@ class _HomeScreenState extends State<HomeScreen> {
       SliverToBoxAdapter(child: Container(
         padding: const EdgeInsets.fromLTRB(20, 48, 20, 26),
         decoration: const BoxDecoration(
-          gradient: LinearGradient(colors: [Color(0xFF0D3028), Color(0xFF1C5748)]),
+          gradient: LinearGradient(
+  colors: [AppColors.background, AppColors.surfaceElevated],
+),
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
