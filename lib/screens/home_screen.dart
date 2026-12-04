@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:sakina/app_colors.dart';
 import '../services/prayer_service.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -48,14 +49,14 @@ class _HomeScreenState extends State<HomeScreen> {
     return CustomScrollView(slivers: [
       SliverToBoxAdapter(child: Container(
         padding: const EdgeInsets.fromLTRB(20, 48, 20, 26),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
   colors: [AppColors.background, AppColors.surfaceElevated],
 ),
           borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Row(children: const [
+          Row(children: [
             Icon(Icons.auto_awesome, color: AppColors.goldLight, size: 30),
             SizedBox(width: 10),
             Text(
@@ -71,8 +72,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ]),
           const SizedBox(height: 20),
           const Text('السلام عليكم ورحمة الله', style: TextStyle(color: Colors.white70)),
-          const Text(
-  'أهلًا بك في سكينة',
+          Text('أهلًا بك في سكينة',
   style: TextStyle(
     color: AppColors.textPrimary,
     fontSize: 22,
@@ -91,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 5),
           Text(
   loading ? 'جارٍ التحميل...' : _nextPrayer(),
-  style: const TextStyle(
+  style: TextStyle(
     fontSize: 25,
     fontWeight: FontWeight.bold,
     color: AppColors.goldPrimary,
@@ -111,7 +111,15 @@ class _HomeScreenState extends State<HomeScreen> {
   child: const Padding(padding: EdgeInsets.all(18), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('آية للتدبر', style: TextStyle(fontWeight: FontWeight.bold)),
           SizedBox(height: 12),
-          Text('﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾', textAlign: TextAlign.center, style: TextStyle(fontSize: 20, height: 2, color: AppColors.goldLight
+          Text(
+  '﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾',
+  textAlign: TextAlign.center,
+  style: TextStyle(
+    fontSize: 20,
+    height: 2,
+    color: AppColors.goldLight,
+  ),
+),
           Center(child: Text('سورة الرعد · الآية ٢٨', style: TextStyle(color: Colors.grey, fontSize: 12))),
         ]))),
         const SizedBox(height: 8),
