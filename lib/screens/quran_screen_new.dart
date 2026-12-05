@@ -1249,13 +1249,12 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     ayah,
                     verseEndSymbol: true,
                   ),
-                  textAlign: TextAlign.justify,
+                                    textAlign: TextAlign.justify,
                   style: const TextStyle(
                     fontSize: 23,
                     height: 2.05,
-                    fontFamily: 'UthmanicHafs',
-                   
-                   color: Color(0xFFF6F3EB),
+                    fontFamily: 'quran',
+                    color: Color(0xFFF6F3EB),
                   ),
                 ),
                 if (quran.isSajdahVerse(_surah, ayah))
@@ -1263,6 +1262,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     alignment: Alignment.centerLeft,
                     child: Chip(label: Text('آية سجدة')),
                   ),
+                
                 const Divider(
                   color: Color(0x59C59B27),
                   thickness: 0.7,
