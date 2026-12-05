@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:sakina/app_colors.dart';
-import '../services/prayer_service.dart';
 
 class AppColors {
   AppColors._();
 
-  // الخلفيات
+  // الخلفيات الزمردية
   static const Color background = Color(0xFF0A1F18);
   static const Color surface = Color(0xFF112E24);
   static const Color surfaceElevated = Color(0xFF173B2E);
@@ -21,7 +19,7 @@ class AppColors {
   static const Color textSecondary = Color(0xFFA8B8B0);
   static const Color textOnGold = Color(0xFF0A1F18);
 
-  // الحدود
+  // الحدود وشريط التنقل
   static const Color divider = Color(0x26A8B8B0);
   static const Color navBarBg = Color(0xFF081813);
 
