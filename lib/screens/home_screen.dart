@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:math' as math;
-import 'dart:ui';
+import 'dart:ui' as ui;
 import 'package:adhan/adhan.dart' as adhan;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -169,7 +169,7 @@ class _HomeScreenState extends State<HomeScreen> {
           : 'تم تحديث المواقيت محلياً بدون إنترنت';
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(msg, textDirection: TextDirection.rtl),
+          content: Text(msg, textDirection: ui.TextDirection.rtl),
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
         ),
@@ -568,7 +568,7 @@ class _PrayerTimesCard extends StatelessWidget {
     const Color goldAccent = Color(0xFFD9BE6B);
 
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: ui.TextDirection.rtl,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 4),
         decoration: BoxDecoration(
@@ -603,8 +603,272 @@ class _PrayerTimesCard extends StatelessWidget {
                 ),
               ),
               Positioned(
-                bottom: -45,
+                                bottom: -45,
                 right: -35,
                 child: _IslamicStarPattern(
                   size: 150,
-                  color: goldAccent.withValues(
+                  color: goldAccent.withValues(alpha: 0.12),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'الصلاة القادمة',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: 0.75),
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              nextPrayerName,
+                              style: const TextStyle(
+                                color: goldAccent,
+                                fontSize: 32,
+                                fontWeight: FontWeight.bold,
+                                height: 1.2,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.location_on_outlined,
+                                color: goldAccent,
+                                size: 15,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                city,
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'تاريخ المواقيت: $dateText',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: 0.75),
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: prayers.length,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 12,
+                        mainAxisSpacing: 12,
+                        childAspectRatio: 2.9,
+                      ),
+                      itemBuilder: (context, index) {
+                        return _PrayerTile(item: prayers[index]);
+                      },
+                    ),
+                    const SizedBox(height: 18),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: InkWell(
+                        onTap: onRefresh,
+                        borderRadius: BorderRadius.circular(12),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: const [
+                              Text(
+                                'تحديث',
+                                style: TextStyle(
+                                  color: goldAccent,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              SizedBox(width: 6),
+                              Icon(
+                                Icons.refresh_rounded,
+                                color: goldAccent,
+                                size: 20,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PrayerTile extends StatelessWidget {
+  final _PrayerItem item;
+
+  const _PrayerTile({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    const Color goldAccent = Color(0xFFD9BE6B);
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: BackdropFilter(
+        filter: ui.ImageFilter.blur(sigmaX: 6, sigmaY: 6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            gradient: item.isNext
+                ? LinearGradient(
+                    colors: [
+                      goldAccent.withValues(alpha: 0.24),
+                      const Color(0xFF2B5845).withValues(alpha: 0.85),
+                    ],
+                  )
+                : null,
+            color: item.isNext
+                ? null
+                : const Color(0xFF2A5442).withValues(alpha: 0.75),
+            border: Border.all(
+              color: item.isNext
+                  ? goldAccent
+                  : Colors.white.withValues(alpha: 0.12),
+              width: item.isNext ? 1.5 : 1.0,
+            ),
+            boxShadow: item.isNext
+                ? [
+                    BoxShadow(
+                      color: goldAccent.withValues(alpha: 0.22),
+                      blurRadius: 12,
+                      spreadRadius: 1,
+                    ),
+                  ]
+                : null,
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                item.icon,
+                color: goldAccent,
+                size: 18,
+              ),
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  '${item.name} ${item.time}',
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: item.isNext ? goldAccent : Colors.white,
+                    fontSize: 14,
+                    fontWeight: item.isNext ? FontWeight.bold : FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _IslamicStarPattern extends StatelessWidget {
+  final double size;
+  final Color color;
+
+  const _IslamicStarPattern({required this.size, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size(size, size),
+      painter: _StarPainter(color: color),
+    );
+  }
+}
+
+class _StarPainter extends CustomPainter {
+  final Color color;
+  _StarPainter({required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+
+    for (int r = 0; r < 3; r++) {
+      final currentRadius = radius * (1 - r * 0.25);
+      _drawOctagram(canvas, center, currentRadius, paint);
+    }
+  }
+
+  void _drawOctagram(Canvas canvas, Offset center, double radius, Paint paint) {
+    for (int square = 0; square < 2; square++) {
+      final path = Path();
+      final angleOffset = square * (math.pi / 4);
+      for (int i = 0; i < 4; i++) {
+        final angle = angleOffset + i * (math.pi / 2);
+        final point = Offset(
+          center.dx + radius * math.cos(angle),
+          center.dy + radius * math.sin(angle),
+        );
+        if (i == 0) {
+          path.moveTo(point.dx, point.dy);
+        } else {
+          path.lineTo(point.dx, point.dy);
+        }
+      }
+      path.close();
+      canvas.drawPath(path, paint);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
