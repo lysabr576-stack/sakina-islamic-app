@@ -151,7 +151,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   void _resumeReading() {
     _openSurah(_lastSurah, ayah: _lastAyah);
   }
-  String _normalize(String text) {
+    String _normalize(String text) {
     return text
         .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
         .replaceAll('أ', 'ا')
@@ -413,6 +413,8 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   @override
   void dispose() {
     _searchController.dispose();
+
+    ();
     _audioPlayer.dispose();
     super.dispose();
   }
@@ -422,6 +424,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
   }
+
   @override
   Widget build(BuildContext context) {
     final results = _searching ? _search(_query) : <_AyahResult>[];
@@ -1020,6 +1023,11 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                       style:
                           const TextStyle(color: Colors.white70, fontSize: 11),
                     ),
+                                     Text(
+                      _formatDuration(_audioDuration),
+                      style:
+                          const TextStyle(color: Colors.white70, fontSize: 11),
+                    ),
                   ],
                 ),
                 if (_audioMessage != null) ...[
@@ -1045,6 +1053,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       ),
     );
   }
+
   Widget _buildDropdown<T>({
     required T value,
     required List<DropdownMenuItem<T>> items,
