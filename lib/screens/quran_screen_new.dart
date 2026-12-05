@@ -418,6 +418,11 @@ final ayah = first.value.first;
     super.dispose();
   }
 
+  String _formatDuration(Duration duration) {
+  final minutes = duration.inMinutes.toString().padLeft(2, '0');
+  final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+  return '$minutes:$seconds';
+  }
   @override
   Widget build(BuildContext context) {
     final results = _searching ? _search(_query) : <_AyahResult>[];
