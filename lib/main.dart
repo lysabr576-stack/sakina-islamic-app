@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:sakina/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/app_shell.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  runApp(SakinaApp(isDark: prefs.getBool('dark_mode') ?? false));
+  runApp(SakinaApp(isDark: prefs.getBool('dark_mode') ?? true));
 }
 
 class SakinaApp extends StatefulWidget {
@@ -30,13 +31,6 @@ class SakinaAppState extends State<SakinaApp> {
 
   @override
   Widget build(BuildContext context) {
-    const emeraldPrimary = Color(0xFF0D3B29);
-    const emeraldDarkBg = Color(0xFF072318);
-    const emeraldCardDark = Color(0xFF124632);
-    const emeraldLightBg = Color(0xFFF5F3ED);
-    const emeraldCardLight = Color(0xFFFFFEFA);
-    const gold = Color(0xFFD4AF37);
-
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'سكينة',
@@ -46,54 +40,54 @@ class SakinaAppState extends State<SakinaApp> {
         useMaterial3: true,
         fontFamily: 'Cairo',
         colorScheme: ColorScheme.fromSeed(
-          seedColor: emeraldPrimary,
-          primary: emeraldPrimary,
-          secondary: gold,
+          seedColor: AppColors.surfaceElevated,
+          primary: AppColors.surfaceElevated,
+          secondary: AppColors.goldPrimary,
           brightness: Brightness.light,
         ),
-        scaffoldBackgroundColor: emeraldLightBg,
+        scaffoldBackgroundColor: const Color(0xFFF5F3ED),
         appBarTheme: const AppBarTheme(
-          backgroundColor: emeraldPrimary,
+          backgroundColor: AppColors.surfaceElevated,
           foregroundColor: Colors.white,
           centerTitle: true,
         ),
         cardTheme: CardThemeData(
-          color: emeraldCardLight,
+          color: const Color(0xFFFFFEFA),
           elevation: 1,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
         ),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: gold,
-          foregroundColor: Color(0xFF072318),
+          backgroundColor: AppColors.goldPrimary,
+          foregroundColor: AppColors.textOnGold,
         ),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Cairo',
         colorScheme: ColorScheme.fromSeed(
-          seedColor: emeraldPrimary,
-          primary: emeraldPrimary,
-          secondary: gold,
+          seedColor: AppColors.surfaceElevated,
+          primary: AppColors.surfaceElevated,
+          secondary: AppColors.goldPrimary,
           brightness: Brightness.dark,
         ),
-        scaffoldBackgroundColor: emeraldDarkBg,
+        scaffoldBackgroundColor: AppColors.background,
         appBarTheme: const AppBarTheme(
-          backgroundColor: emeraldPrimary,
+          backgroundColor: AppColors.surfaceElevated,
           foregroundColor: Colors.white,
           centerTitle: true,
         ),
         cardTheme: CardThemeData(
-          color: emeraldCardDark,
+          color: AppColors.surface,
           elevation: 2,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
         ),
         floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: gold,
-          foregroundColor: Color(0xFF072318),
+          backgroundColor: AppColors.goldPrimary,
+          foregroundColor: AppColors.textOnGold,
         ),
       ),
       builder: (context, child) {
