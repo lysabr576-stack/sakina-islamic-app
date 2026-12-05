@@ -943,6 +943,19 @@ color: _gold,
         }
       : null,
 ),
+                Row(
+  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+  children: [
+    Text(
+      _formatDuration(_audioPosition),
+      style: const TextStyle(color: Colors.white70, fontSize: 11),
+    ),
+    Text(
+      _formatDuration(_audioDuration),
+      style: const TextStyle(color: Colors.white70, fontSize: 11),
+    ),
+  ],
+),
                 if (_audioMessage != null) ...[
                   const SizedBox(height: 8),
                   Text(
