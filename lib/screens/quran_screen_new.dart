@@ -852,7 +852,7 @@ Expanded(
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
+              color: _deepGreen,
               borderRadius: BorderRadius.circular(15),
             ),
             child: Column(
