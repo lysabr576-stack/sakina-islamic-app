@@ -952,7 +952,9 @@ color: _gold,
   activeColor: _gold,
   inactiveColor: Colors.white24,
                   thumbColor: _gold,
-                  overlayColor: _gold.withOpacity(0.15),
+                  overlayColor: WidgetStatePropertyAll(
+  _gold.withOpacity(0.15),
+),
   onChanged: _audioDuration > Duration.zero
       ? (value) {
           _audioPlayer.seek(
