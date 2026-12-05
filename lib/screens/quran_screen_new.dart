@@ -1,21 +1,18 @@
-import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
-import 'package:sakina/app_colors.dart';
-import 'arabesque_background.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:quran/quran.dart' as quran;
+import 'package:sakina/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
+import 'arabesque_background.dart';
 
 const Color _green = AppColors.background;
 const Color _deepGreen = AppColors.surfaceElevated;
 const Color _gold = AppColors.goldPrimary;
 const Color _cream = AppColors.background;
-
 
 class QuranScreenNew extends StatefulWidget {
   const QuranScreenNew({super.key});
@@ -26,7 +23,6 @@ class QuranScreenNew extends StatefulWidget {
 
 class _QuranScreenNewState extends State<QuranScreenNew> {
   bool _headerExpanded = true;
-double _headerDragDistance = 0;
   final TextEditingController _searchController = TextEditingController();
   final AudioPlayer _audioPlayer = AudioPlayer();
 
@@ -45,6 +41,7 @@ double _headerDragDistance = 0;
   int _startAyah = 1;
   int _lastSurah = 1;
   int _lastAyah = 1;
+  // ignore: unused_field
   int _selectedJuz = 1;
   bool _readingMode = false;
 
@@ -52,8 +49,7 @@ double _headerDragDistance = 0;
   bool _searching = false;
   bool _downloading = false;
   bool _playing = false;
-double _playbackSpeed = 1.0;
-bool _repeatSurah = false;
+  double _playbackSpeed = 1.0;
 
   double _downloadProgress = 0;
   Duration _audioPosition = Duration.zero;
@@ -98,7 +94,9 @@ bool _repeatSurah = false;
     if (!mounted) return;
 
     setState(() {
-      _bookmarks.addAll(prefs.getStringList('quran_bookmarks') ?? []);
+      _bookmarks
+        ..clear()
+        ..addAll(prefs.getStringList('quran_bookmarks') ?? []);
       _lastSurah = prefs.getInt('quran_last_surah') ?? 1;
       _lastAyah = prefs.getInt('quran_last_ayah') ?? 1;
 
@@ -153,7 +151,6 @@ bool _repeatSurah = false;
   void _resumeReading() {
     _openSurah(_lastSurah, ayah: _lastAyah);
   }
-
   String _normalize(String text) {
     return text
         .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
@@ -302,7 +299,7 @@ bool _repeatSurah = false;
       setState(() {
         _audioMessage = 'تم تحميل التلاوة وتشغيلها';
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _audioMessage = 'تعذر تشغيل التلاوة. تحقق من الإنترنت وحاول مجددًا.';
@@ -323,9 +320,10 @@ bool _repeatSurah = false;
       builder: (context) {
         return Container(
           padding: const EdgeInsets.all(20),
-          decoration: const BoxDecoration(
-            color: _cream,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+          decoration: BoxDecoration(
+            color: _deepGreen,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+            border: Border.all(color: _gold.withValues(alpha: 0.35)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -335,7 +333,7 @@ bool _repeatSurah = false;
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: _green,
+                  color: _gold,
                 ),
               ),
               const SizedBox(height: 16),
@@ -343,8 +341,7 @@ bool _repeatSurah = false;
                 child: GridView.builder(
                   shrinkWrap: true,
                   itemCount: 30,
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
+                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 5,
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
@@ -358,6 +355,9 @@ bool _repeatSurah = false;
                         decoration: BoxDecoration(
                           color: _green,
                           borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _gold.withValues(alpha: 0.4),
+                          ),
                         ),
                         alignment: Alignment.center,
                         child: Text(
@@ -383,11 +383,9 @@ bool _repeatSurah = false;
 
     try {
       final result = quran.getSurahAndVersesFromJuz(juz);
-      debugPrint('Juz $juz result: $result');
       final first = result.entries.first;
-
       final surah = first.key;
-final ayah = first.value.first;
+      final ayah = first.value.first;
 
       setState(() {
         _selectedJuz = juz;
@@ -405,6 +403,7 @@ final ayah = first.value.first;
   void _showBookmarks() {
     setState(() {
       _selectedTab = 2;
+      _readingMode = false;
       _searching = false;
       _query = '';
       _searchController.clear();
@@ -419,9 +418,9 @@ final ayah = first.value.first;
   }
 
   String _formatDuration(Duration duration) {
-  final minutes = duration.inMinutes.toString().padLeft(2, '0');
-  final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
-  return '$minutes:$seconds';
+    final minutes = duration.inMinutes.toString().padLeft(2, '0');
+    final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
   }
   @override
   Widget build(BuildContext context) {
@@ -452,69 +451,72 @@ final ayah = first.value.first;
         ],
       ),
       body: ArabesqueBackground(
-  child: SafeArea(
-        child: Column(
-          children: [
-            _buildDraggableHeader(),
-            _buildTabs(),
-_buildSearchField(),
-Expanded(
-  child: _readingMode
-      ? _buildReaderView()
-      : (_searching
-          ? _buildSearchResults(results)
-          : _buildTabContent()),
-),
-          ],
+        child: SafeArea(
+          child: Column(
+            children: [
+              _buildDraggableHeader(),
+              _buildTabs(),
+              _buildSearchField(),
+              Expanded(
+                child: _readingMode
+                    ? _buildReaderView()
+                    : (_searching
+                        ? _buildSearchResults(results)
+                        : _buildTabContent()),
+              ),
+            ],
+          ),
         ),
-            ),
-    ),
-  );
+      ),
+    );
   }
 
-    Widget _buildTabs() {
-  final tabs = ['السور', 'الأجزاء', 'المحفوظات'];
+  Widget _buildTabs() {
+    final tabs = ['السور', 'الأجزاء', 'المحفوظات'];
 
-  return Row(
-    children: List.generate(tabs.length, (index) {
-      final isSelected = _selectedTab == index;
+    return Row(
+      children: List.generate(tabs.length, (index) {
+        final isSelected = _selectedTab == index;
 
-      return Expanded(
-        child: InkWell(
-          onTap: () {
-            setState(() {
-              _selectedTab = index;
-              _searching = false;
-            });
-          },
-          child: Container(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? _green.withOpacity(0.2)
-                  : Colors.transparent,
-              border: Border(
-                bottom: BorderSide(
-                  color: isSelected ? _gold : Colors.transparent,
-                  width: 3,
+        return Expanded(
+          child: InkWell(
+            onTap: () {
+              setState(() {
+                _selectedTab = index;
+                _searching = false;
+                if (index == 1) {
+                  _readingMode = false;
+                }
+              });
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 12),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? _gold.withValues(alpha: 0.14)
+                    : Colors.transparent,
+                border: Border(
+                  bottom: BorderSide(
+                    color: isSelected ? _gold : Colors.white12,
+                    width: isSelected ? 2.5 : 1,
+                  ),
+                ),
+              ),
+              child: Text(
+                tabs[index],
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: isSelected ? _gold : Colors.white70,
+                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
+                  fontSize: 14,
                 ),
               ),
             ),
-            child: Text(
-              tabs[index],
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: isSelected ? _gold : Colors.white70,
-                fontWeight: FontWeight.bold,
-                fontSize: 14,
-              ),
-            ),
           ),
-        ),
-      );
-    }),
-  );
-    }
+        );
+      }),
+    );
+  }
 
   Widget _buildSearchField() {
     return Padding(
@@ -522,25 +524,32 @@ Expanded(
       child: TextField(
         controller: _searchController,
         textDirection: TextDirection.rtl,
+        style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
           hintText: 'ابحث في آيات القرآن الكريم',
-          prefixIcon: const Icon(Icons.search),
+          hintStyle: const TextStyle(color: Colors.white60, fontSize: 13.5),
+          prefixIcon: const Icon(Icons.search, color: _gold),
           suffixIcon: _searchController.text.isNotEmpty
-    ? IconButton(
-        icon: const Icon(Icons.close),
-        onPressed: () {
-          _searchController.clear();
-          setState(() {
-            _query = '';
-            _searching = false;
-          });
-        },
-      )
-    : null,
+              ? IconButton(
+                  icon: const Icon(Icons.close, color: Colors.white70),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {
+                      _query = '';
+                      _searching = false;
+                    });
+                  },
+                )
+              : null,
           filled: true,
-          border: OutlineInputBorder(
+          fillColor: _deepGreen,
+          enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide.none,
+            borderSide: BorderSide(color: _gold.withValues(alpha: 0.25)),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: const BorderSide(color: _gold, width: 1.2),
           ),
         ),
         onChanged: (value) {
@@ -561,7 +570,12 @@ Expanded(
 
   Widget _buildSearchResults(List<_AyahResult> results) {
     if (results.isEmpty) {
-      return const Center(child: Text('لا توجد نتائج مطابقة'));
+      return const Center(
+        child: Text(
+          'لا توجد نتائج مطابقة',
+          style: TextStyle(color: Colors.white70),
+        ),
+      );
     }
 
     return ListView.builder(
@@ -573,10 +587,15 @@ Expanded(
           title: Text(
             item.text,
             textAlign: TextAlign.right,
-            style: const TextStyle(fontSize: 20, height: 1.8),
+            style: const TextStyle(
+              fontSize: 20,
+              height: 1.8,
+              color: Color(0xFFF6F3EB),
+            ),
           ),
           subtitle: Text(
             '${quran.getSurahNameArabic(item.surah)} · الآية ${item.ayah}',
+            style: const TextStyle(color: _gold),
           ),
           onTap: () {
             _openSurah(item.surah, ayah: item.ayah);
@@ -597,6 +616,10 @@ Expanded(
           onPressed: _showJuzPicker,
           icon: const Icon(Icons.menu_book),
           label: const Text('اختر الجزء'),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _gold,
+            foregroundColor: _green,
+          ),
         ),
       );
     }
@@ -604,7 +627,12 @@ Expanded(
     final entries = _bookmarks.toList()..sort();
 
     if (entries.isEmpty) {
-      return const Center(child: Text('لم تحفظ أي آيات بعد'));
+      return const Center(
+        child: Text(
+          'لم تحفظ أي آيات بعد',
+          style: TextStyle(color: Colors.white70),
+        ),
+      );
     }
 
     return ListView(
@@ -615,18 +643,25 @@ Expanded(
 
         return ListTile(
           leading: const Icon(Icons.bookmark, color: _gold),
-          title: Text(quran.getSurahNameArabic(surah)),
-          subtitle: Text('الآية $ayah'),
+          title: Text(
+            quran.getSurahNameArabic(surah),
+            style: const TextStyle(color: Colors.white),
+          ),
+          subtitle: Text(
+            'الآية $ayah',
+            style: const TextStyle(color: Colors.white70),
+          ),
           onTap: () => _openSurah(surah, ayah: ayah),
           trailing: IconButton(
-            icon: const Icon(Icons.delete_outline),
+            icon: const Icon(Icons.delete_outline, color: Colors.white70),
             onPressed: () => _toggleBookmark(surah, ayah),
           ),
         );
       }).toList(),
     );
   }
-    Widget _buildDraggableHeader() {
+
+  Widget _buildDraggableHeader() {
     return GestureDetector(
       onVerticalDragEnd: (details) {
         final velocity = details.primaryVelocity ?? 0;
@@ -642,19 +677,19 @@ Expanded(
         curve: Curves.easeInOut,
         child: _headerExpanded
             ? _buildHeader()
-            : GestureDetector(
+            : InkWell(
                 onTap: () {
                   setState(() => _headerExpanded = true);
                 },
                 child: Container(
-                  height: 58,
+                  height: 52,
                   width: double.infinity,
-                  color: _green,
+                  color: _deepGreen,
                   child: const Center(
                     child: Text(
                       '⌄ إظهار مشغل التلاوة',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: _gold,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -663,17 +698,28 @@ Expanded(
               ),
       ),
     );
-    }
+  }
+
   Widget _buildHeader() {
     final surahName = quran.getSurahNameArabic(_surah);
 
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
-      decoration: const BoxDecoration(
-        color: const Color(0xFF1E1E1E),
-        borderRadius: BorderRadius.vertical(
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            _deepGreen,
+            _green,
+          ],
+        ),
+        borderRadius: const BorderRadius.vertical(
           bottom: Radius.circular(26),
+        ),
+        border: Border(
+          bottom: BorderSide(color: _gold.withValues(alpha: 0.3)),
         ),
       ),
       child: Column(
@@ -681,11 +727,11 @@ Expanded(
         children: [
           Row(
             children: [
-              Expanded(
+              const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
                       style: TextStyle(
                         color: _gold,
@@ -693,8 +739,8 @@ Expanded(
                         fontWeight: FontWeight.bold,
                       ),
                     ),
-                    const SizedBox(height: 9),
-                    const Text(
+                    SizedBox(height: 8),
+                    Text(
                       'رحلتك مع القرآن الكريم',
                       style: TextStyle(
                         color: Colors.white70,
@@ -707,14 +753,14 @@ Expanded(
               Container(
                 padding: const EdgeInsets.all(13),
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.10),
+                  color: _deepGreen,
                   shape: BoxShape.circle,
-                  border: Border.all(color: _gold.withValues(alpha: 0.5)),
+                  border: Border.all(color: _gold.withValues(alpha: 0.55)),
                 ),
                 child: const Icon(
                   Icons.auto_stories_rounded,
                   color: _gold,
-                  size: 30,
+                  size: 28,
                 ),
               ),
             ],
@@ -744,13 +790,13 @@ Expanded(
                       ),
                     ),
                     Text(
-  'الآية $_lastAyah من ${quran.getVerseCount(_lastSurah)}',
-  style: const TextStyle(
-    color: _gold,
-    fontSize: 12,
-    fontWeight: FontWeight.bold,
-  ),
-),
+                      'الآية $_lastAyah من ${quran.getVerseCount(_lastSurah)}',
+                      style: const TextStyle(
+                        color: _gold,
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 8),
@@ -767,14 +813,17 @@ Expanded(
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: () async {
-  await _loadSavedState();
-  _resumeReading();
-},
+                      await _loadSavedState();
+                      _resumeReading();
+                    },
                     icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text('استكمال من آخر موضع'),
+                    label: const Text(
+                      'استكمال من آخر موضع',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _gold,
-                      foregroundColor: _deepGreen,
+                      foregroundColor: _green,
                       padding: const EdgeInsets.symmetric(vertical: 11),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -792,7 +841,7 @@ Expanded(
                 child: Text(
                   'سورة $surahName',
                   style: const TextStyle(
-                    color: Colors.white,
+                    color: _gold,
                     fontWeight: FontWeight.bold,
                     fontSize: 17,
                   ),
@@ -834,11 +883,10 @@ Expanded(
                         (e) => DropdownMenuItem(
                           value: e.key,
                           child: Text(
-  e.value,
-  overflow: TextOverflow.visible,
-  softWrap: false,
-  style: const TextStyle(fontSize: 12),
-),
+                            e.value,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13),
+                          ),
                         ),
                       )
                       .toList(),
@@ -859,17 +907,17 @@ Expanded(
             decoration: BoxDecoration(
               color: _deepGreen,
               borderRadius: BorderRadius.circular(15),
-border: Border.all(
-  color: _gold.withOpacity(0.4),
-  width: 1,
-),
+              border: Border.all(
+                color: _gold.withValues(alpha: 0.4),
+                width: 1,
+              ),
               boxShadow: [
-  BoxShadow(
-    color: _gold.withOpacity(0.08),
-    blurRadius: 12,
-    spreadRadius: 1,
-  ),
-],
+                BoxShadow(
+                  color: _gold.withValues(alpha: 0.08),
+                  blurRadius: 12,
+                  spreadRadius: 1,
+                ),
+              ],
             ),
             child: Column(
               children: [
@@ -892,8 +940,7 @@ border: Border.all(
                         _downloading
                             ? Icons.downloading
                             : Icons.download_rounded,
-                        
-color: _gold,
+                        color: _gold,
                       ),
                     ),
                     IconButton(
@@ -910,72 +957,71 @@ color: _gold,
                       ),
                     ),
                     DropdownButton<double>(
-  value: _playbackSpeed,
-  dropdownColor: _deepGreen,
-  underline: const SizedBox.shrink(),
-  iconEnabledColor: _gold,
-  style: const TextStyle(
-    color: Colors.white,
-    fontSize: 12,
-  ),
-  items: [0.75, 1.0, 1.25, 1.5, 2.0]
-      .map(
-        (speed) => DropdownMenuItem<double>(
-          value: speed,
-          child: Text('${speed}x'),
-        ),
-      )
-      .toList(),
-  onChanged: (speed) async {
-    if (speed == null) return;
-
-    await _audioPlayer.setSpeed(speed);
-
-    if (!mounted) return;
-
-    setState(() {
-      _playbackSpeed = speed;
-    });
-  },
-),
+                      value: _playbackSpeed,
+                      dropdownColor: _deepGreen,
+                      underline: const SizedBox.shrink(),
+                      iconEnabledColor: _gold,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                      ),
+                      items: [0.75, 1.0, 1.25, 1.5, 2.0]
+                          .map(
+                            (speed) => DropdownMenuItem<double>(
+                              value: speed,
+                              child: Text('${speed}x'),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (speed) async {
+                        if (speed == null) return;
+                        await _audioPlayer.setSpeed(speed);
+                        if (!mounted) return;
+                        setState(() {
+                          _playbackSpeed = speed;
+                        });
+                      },
+                    ),
                   ],
                 ),
                 Slider(
-  value: _audioDuration.inMilliseconds > 0
-      ? _audioPosition.inMilliseconds
-          .clamp(0, _audioDuration.inMilliseconds)
-          .toDouble()
-      : 0,
-  max: _audioDuration.inMilliseconds > 0
-      ? _audioDuration.inMilliseconds.toDouble()
-      : 1,
-  activeColor: _gold,
-  inactiveColor: Colors.white24,
+                  value: _audioDuration.inMilliseconds > 0
+                      ? _audioPosition.inMilliseconds
+                          .clamp(0, _audioDuration.inMilliseconds)
+                          .toDouble()
+                      : 0,
+                  max: _audioDuration.inMilliseconds > 0
+                      ? _audioDuration.inMilliseconds.toDouble()
+                      : 1,
+                  activeColor: _gold,
+                  inactiveColor: Colors.white24,
                   thumbColor: _gold,
                   overlayColor: WidgetStatePropertyAll(
-  _gold.withOpacity(0.15),
-),
-  onChanged: _audioDuration > Duration.zero
-      ? (value) {
-          _audioPlayer.seek(
-            Duration(milliseconds: value.round()),
-          );
-        }
-      : null,
-),
+                    _gold.withValues(alpha: 0.15),
+                  ),
+                  onChanged: _audioDuration > Duration.zero
+                      ? (value) {
+                          _audioPlayer.seek(
+                            Duration(milliseconds: value.round()),
+                          );
+                        }
+                      : null,
+                ),
                 Row(
-  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-  children: [
-    Text(
-      _formatDuration(_audioPosition),
-      style: const TextStyle(color: Colors.white70, fontSize: 11),
-    ),
-    Text(
-      _formatDuration(_audioDuration),
-      style: const TextStyle(color: Colors.white70, fontSize: 11),
-    ),
-  ],
-),
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      _formatDuration(_audioPosition),
+                      style:
+                          const TextStyle(color: Colors.white70, fontSize: 11),
+                    ),
+                    Text(
+                      _formatDuration(_audioDuration),
+                      style:
+                          const TextStyle(color: Colors.white70, fontSize: 11),
+                    ),
+                  ],
+                ),
                 if (_audioMessage != null) ...[
                   const SizedBox(height: 8),
                   Text(
@@ -999,216 +1045,228 @@ color: _gold,
       ),
     );
   }
-
   Widget _buildDropdown<T>({
     required T value,
     required List<DropdownMenuItem<T>> items,
     required ValueChanged<T?> onChanged,
   }) {
-    
-    return DropdownButtonFormField<T>(
-      value: value,
-      items: items,
-      onChanged: onChanged,
-      isExpanded: true,
-      dropdownColor: _cream,
-      decoration: InputDecoration(
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 12,
-          vertical: 8,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: _deepGreen,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _gold.withValues(alpha: 0.5)),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<T>(
+          value: value,
+          items: items,
+          onChanged: onChanged,
+          isExpanded: true,
+          dropdownColor: _deepGreen,
+          iconEnabledColor: _gold,
+          style: const TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w600,
+          ),
         ),
       ),
     );
   }
-  Widget _buildReaderView() {
-  return Column(
-    children: [
-      Row(
-        children: [
-          IconButton(
-            onPressed: () {
-              setState(() {
-                _readingMode = false;
-              });
-            },
-            icon: const Icon(Icons.arrow_back),
-          ),
-          const Text('القرآن الكريم'),
-        ],
-      ),
-      Expanded(child: _buildAyahList()),
-    ],
-  );
-  }
-  Widget _buildAyahList() {
-  final count = quran.getVerseCount(_surah);
 
-  return ListView.builder(
-    key: ValueKey('surah-$_surah-$_startAyah'),
-    padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
-    itemCount: count - _startAyah + 2,
-    itemBuilder: (context, index) {
-      if (index == 0) {
-        return Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Container(
-  decoration: BoxDecoration(
-    color: const Color(0xFF112E24),
-    borderRadius: BorderRadius.circular(16),
-    border: Border.all(
-      color: _gold.withOpacity(0.4),
-      width: 1,
-    ),
-  ),
-padding: const EdgeInsets.all(16),
-            child: Column(
-                children: [
-    Container(
-      width: 70,
-      height: 2,
-      color: _gold,
-    ),
-                  const SizedBox(height: 8),
-              Text(
-                quran.getSurahNameArabic(_surah),
-                style: const TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.bold,
-                  color: const Color(0xFFF6F3EB),
+  Widget _buildReaderView() {
+    return Column(
+      children: [
+        Row(
+          children: [
+            IconButton(
+              onPressed: () {
+                setState(() {
+                  _readingMode = false;
+                });
+              },
+              icon: const Icon(Icons.arrow_back, color: _gold),
+            ),
+            const Text(
+              'القرآن الكريم',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ],
+        ),
+        Expanded(child: _buildAyahList()),
+      ],
+    );
+  }
+
+  Widget _buildAyahList() {
+    final count = quran.getVerseCount(_surah);
+
+    return ListView.builder(
+      key: ValueKey('surah-$_surah-$_startAyah'),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
+      itemCount: count - _startAyah + 2,
+      itemBuilder: (context, index) {
+        if (index == 0) {
+          return Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Container(
+              decoration: BoxDecoration(
+                color: const Color(0xFF112E24),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: _gold.withValues(alpha: 0.4),
+                  width: 1,
                 ),
               ),
-                      const SizedBox(height: 8),
-    Container(
-      width: 70,
-      height: 2,
-      color: _gold,
-    ),
-                  const SizedBox(height: 6),
-                            Text(
-  '${quran.getPlaceOfRevelation(_surah) == 'Makkah' ? 'مكية' : 'مدنية'} · ${quran.getVerseCount(_surah)} آيات',
-  style: const TextStyle(
-    color: _gold,
-    fontSize: 14,
-    fontWeight: FontWeight.bold,
-  ),
-),
-              if (_surah != 1 && _surah != 9)
-                const Padding(
-                  padding: EdgeInsets.only(top: 10),
-                  child: Text(
-                    'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                    style: TextStyle(fontSize: 22, height: 1.8),
-                  ),
-                ),
-                       ],
-          ),
-        ),
-      );
-      }
-
-      final ayah = _startAyah + index - 1;
-      final isBookmarked =
-          _bookmarks.contains(_key(_surah, ayah));
-
-      return Card(
-  color: const Color(0xFF112E24),
-  elevation: 0,
-  shape: RoundedRectangleBorder(
-    borderRadius: BorderRadius.circular(14),
-    side: BorderSide(
-      color: _gold.withOpacity(0.35),
-      width: 1,
-    ),
-  ),
-  margin: const EdgeInsets.only(bottom: 12),
-        child: Padding(
-          padding: const EdgeInsets.all(13),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+              padding: const EdgeInsets.all(16),
+              child: Column(
                 children: [
                   Container(
-                    width: 32,
-                    height: 32,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      color: _gold.withOpacity(0.15),
-border: Border.all(
-  color: _gold.withOpacity(0.5),
-  width: 1,
-),
-                      shape: BoxShape.circle,
+                    width: 70,
+                    height: 2,
+                    color: _gold,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    quran.getSurahNameArabic(_surah),
+                    style: const TextStyle(
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFFF6F3EB),
                     ),
-                    child: Text(
-                      '$ayah',
-                      style: const TextStyle(
-                        color: _green,
-                        fontWeight: FontWeight.bold,
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    width: 70,
+                    height: 2,
+                    color: _gold,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    '${quran.getPlaceOfRevelation(_surah) == 'Makkah' ? 'مكية' : 'مدنية'} · ${quran.getVerseCount(_surah)} آيات',
+                    style: const TextStyle(
+                      color: _gold,
+                      fontSize: 14,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  if (_surah != 1 && _surah != 9)
+                    const Padding(
+                      padding: EdgeInsets.only(top: 10),
+                      child: Text(
+                        'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                        style: TextStyle(
+                          fontSize: 22,
+                          height: 1.8,
+                          color: Color(0xFFF6F3EB),
+                        ),
                       ),
                     ),
-                  ),
-                  const Spacer(),
-                  IconButton(
-                    tooltip: 'حفظ علامة',
-                    onPressed: () => _toggleBookmark(_surah, ayah),
-                    icon: Icon(
-                      isBookmarked
-                          ? Icons.bookmark
-                          : Icons.bookmark_border,
-                      color: isBookmarked ? _gold : null,
-                    ),
-                  ),
-                  IconButton(
-                    tooltip: 'حفظ موضع القراءة',
-                    onPressed: () {
-  setState(() {
-    _startAyah = ayah;
-  });
-  _savePosition();
-},
-                    icon: const Icon(Icons.my_location_outlined),
-                  ),
                 ],
               ),
-              Text(
-                quran.getVerse(
-                  _surah,
-                  ayah,
-                  verseEndSymbol: true,
-                ),
-                textAlign: TextAlign.justify,
-                style: const TextStyle(
-                  fontSize: 23,
-height: 2.05,
-fontFamily: 'serif',
-color: const Color(0xFFF6F3EB),
-                ),
-              ),
-              if (quran.isSajdahVerse(_surah, ayah))
-                const Align(
-                  alignment: Alignment.centerLeft,
-                  child: Chip(label: Text('آية سجدة')),
-                ),
-              const Divider(
-  color: Color(0x59C59B27),
-  thickness: 0.7,
-  height: 1,
-),
-            ],
+            ),
+          );
+        }
+
+        final ayah = _startAyah + index - 1;
+        final isBookmarked = _bookmarks.contains(_key(_surah, ayah));
+
+        return Card(
+          color: const Color(0xFF112E24),
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: _gold.withValues(alpha: 0.35),
+              width: 1,
+            ),
           ),
-        ),
-      );
-    },
-  );
+          margin: const EdgeInsets.only(bottom: 12),
+          child: Padding(
+            padding: const EdgeInsets.all(13),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 32,
+                      height: 32,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: _gold.withValues(alpha: 0.16),
+                        border: Border.all(
+                          color: _gold.withValues(alpha: 0.55),
+                          width: 1,
+                        ),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        '$ayah',
+                        style: const TextStyle(
+                          color: _gold,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: 'حفظ علامة',
+                      onPressed: () => _toggleBookmark(_surah, ayah),
+                      icon: Icon(
+                        isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                        color: isBookmarked ? _gold : Colors.white70,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'حفظ موضع القراءة',
+                      onPressed: () {
+                        setState(() {
+                          _startAyah = ayah;
+                        });
+                        _savePosition();
+                      },
+                      icon: const Icon(
+                        Icons.my_location_outlined,
+                        color: Colors.white70,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  quran.getVerse(
+                    _surah,
+                    ayah,
+                    verseEndSymbol: true,
+                  ),
+                  textAlign: TextAlign.justify,
+                  style: const TextStyle(
+                    fontSize: 23,
+                    height: 2.05,
+                    fontFamily: 'serif',
+                    color: Color(0xFFF6F3EB),
+                  ),
+                ),
+                if (quran.isSajdahVerse(_surah, ayah))
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Chip(label: Text('آية سجدة')),
+                  ),
+                const Divider(
+                  color: Color(0x59C59B27),
+                  thickness: 0.7,
+                  height: 1,
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 }
+
 class _AyahResult {
   final int surah;
   final int ayah;
