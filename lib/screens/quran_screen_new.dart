@@ -1253,8 +1253,9 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                   style: const TextStyle(
                     fontSize: 23,
                     height: 2.05,
-                    fontFamily: 'serif',
-                    color: Color(0xFFF6F3EB),
+                    fontFamily: 'UthmanicHafs',
+                   
+                   color: Color(0xFFF6F3EB),
                   ),
                 ),
                 if (quran.isSajdahVerse(_surah, ayah))
