@@ -951,6 +951,8 @@ color: _gold,
       : 1,
   activeColor: _gold,
   inactiveColor: Colors.white24,
+                  thumbColor: _gold,
+                  overlayColor: _gold.withOpacity(0.15),
   onChanged: _audioDuration > Duration.zero
       ? (value) {
           _audioPlayer.seek(
