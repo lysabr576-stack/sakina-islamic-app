@@ -924,6 +924,25 @@ color: _gold,
 ),
                   ],
                 ),
+                Slider(
+  value: _audioDuration.inMilliseconds > 0
+      ? _audioPosition.inMilliseconds
+          .clamp(0, _audioDuration.inMilliseconds)
+          .toDouble()
+      : 0,
+  max: _audioDuration.inMilliseconds > 0
+      ? _audioDuration.inMilliseconds.toDouble()
+      : 1,
+  activeColor: _gold,
+  inactiveColor: Colors.white24,
+  onChanged: _audioDuration > Duration.zero
+      ? (value) {
+          _audioPlayer.seek(
+            Duration(milliseconds: value.round()),
+          );
+        }
+      : null,
+),
                 if (_audioMessage != null) ...[
                   const SizedBox(height: 8),
                   Text(
