@@ -15,9 +15,20 @@ class ArabesqueBackground extends StatelessWidget {
       children: [
         Positioned.fill(
           child: Container(
-            color: AppColors.background,
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                stops: [0.0, 0.45, 1.0],
+                colors: [
+                  Color(0xFF428E7E),
+                  Color(0xFF0F3B31),
+                  Color(0xFF061612),
+                ],
+              ),
+            ),
             child: CustomPaint(
-              painter: _ArabesquePainter(),
+              painter: const _SubtlePatternPainter(),
             ),
           ),
         ),
@@ -27,36 +38,34 @@ class ArabesqueBackground extends StatelessWidget {
   }
 }
 
-class _ArabesquePainter extends CustomPainter {
+class _SubtlePatternPainter extends CustomPainter {
+  const _SubtlePatternPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = AppColors.goldBorder
+      ..color = AppColors.goldLight.withValues(alpha: 0.05)
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1;
+      ..strokeWidth = 0.7;
 
-    const spacing = 90.0;
+    const step = 76.0;
 
-    for (double x = 0; x < size.width + spacing; x += spacing) {
-      for (double y = 0; y < size.height + spacing; y += spacing) {
-        final path = Path()
-          ..moveTo(x, y - 20)
-          ..lineTo(x + 20, y)
-          ..lineTo(x, y + 20)
-          ..lineTo(x - 20, y)
-          ..close();
-
-        canvas.drawPath(path, paint);
-
-        canvas.drawCircle(
-          Offset(x, y),
-          7,
+    for (double x = 0; x < size.width + step; x += step) {
+      for (double y = size.height * 0.35; y < size.height + step; y += step) {
+        final rect = Rect.fromCenter(center: Offset(x, y), width: 34, height: 34);
+        canvas.drawRect(rect, paint);
+        canvas.save();
+        canvas.translate(x, y);
+        canvas.rotate(0.785398);
+        canvas.drawRect(
+          Rect.fromCenter(center: Offset.zero, width: 34, height: 34),
           paint,
         );
+        canvas.restore();
       }
     }
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => true;
+  bool shouldRepaint(covariant _SubtlePatternPainter oldDelegate) => false;
 }
