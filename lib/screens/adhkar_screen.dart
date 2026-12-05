@@ -32,14 +32,14 @@ class _ZikrEntry {
   });
 }
 
-class AzkarScreen extends StatefulWidget {
-  const AzkarScreen({super.key});
+class AdhkarScreen extends StatefulWidget {
+  const AdhkarScreen({super.key});
 
   @override
-  State<AzkarScreen> createState() => _AzkarScreenState();
+  State<AdhkarScreen> createState() => _AdhkarScreenState();
 }
 
-class _AzkarScreenState extends State<AzkarScreen> {
+class _AdhkarScreenState extends State<AdhkarScreen> {
   static const Map<String, String> _categoryNotes = {
     'sleep':
         'وصية: لا تجعل هذه الأذكار مجرد كلمات ترددها بسرعة، بل استحضر أنك تودع يومك وتستودع نفسك لله سبحانه وتعالى.\n\nاللهم باسمك نموت ونحيا، اللهم احفظنا بحفظك، واغفر لنا ذنوبنا، وارحمنا برحمتك، واجعل آخر كلامنا من الدنيا شهادة أن لا إله إلا الله وأن محمدًا رسول الله.',
@@ -78,6 +78,106 @@ class _AzkarScreenState extends State<AzkarScreen> {
       title: 'أدعية رمضان',
       icon: Icons.star_border,
     ),
+    _AzkarCategory(
+      id: 'wake_up',
+      title: 'أذكار الاستيقاظ',
+      icon: Icons.alarm_on_outlined,
+    ),
+    _AzkarCategory(
+      id: 'opening_takbeer',
+      title: 'دعاء الاستفتاح',
+      icon: Icons.pan_tool_alt_outlined,
+    ),
+    _AzkarCategory(
+      id: 'tashahhud',
+      title: 'أذكار التشهد',
+      icon: Icons.airline_seat_recline_normal,
+    ),
+    _AzkarCategory(
+      id: 'ruku',
+      title: 'أدعية الركوع',
+      icon: Icons.trending_down,
+    ),
+    _AzkarCategory(
+      id: 'sujood',
+      title: 'أدعية السجود',
+      icon: Icons.self_improvement,
+    ),
+    _AzkarCategory(
+      id: 'between_sujood',
+      title: 'بين السجدتين',
+      icon: Icons.pause_circle_outline,
+    ),
+    _AzkarCategory(
+      id: 'athan',
+      title: 'أذكار سماع الأذان',
+      icon: Icons.campaign_outlined,
+    ),
+    _AzkarCategory(
+      id: 'enter_mosque',
+      title: 'دخول المسجد',
+      icon: Icons.login,
+    ),
+    _AzkarCategory(
+      id: 'leave_mosque',
+      title: 'الخروج من المسجد',
+      icon: Icons.logout,
+    ),
+    _AzkarCategory(
+      id: 'before_wudu',
+      title: 'قبل الوضوء',
+      icon: Icons.water_drop_outlined,
+    ),
+    _AzkarCategory(
+      id: 'after_wudu',
+      title: 'بعد الوضوء',
+      icon: Icons.clean_hands_outlined,
+    ),
+    _AzkarCategory(
+      id: 'food_drink',
+      title: 'الطعام والشراب',
+      icon: Icons.restaurant_outlined,
+    ),
+    _AzkarCategory(
+      id: 'istikharah',
+      title: 'دعاء الاستخارة',
+      icon: Icons.auto_awesome_outlined,
+    ),
+    _AzkarCategory(
+      id: 'enter_home',
+      title: 'دخول المنزل',
+      icon: Icons.home_outlined,
+    ),
+    _AzkarCategory(
+      id: 'leave_home',
+      title: 'الخروج من المنزل',
+      icon: Icons.directions_walk,
+    ),
+    _AzkarCategory(
+      id: 'new_clothes',
+      title: 'لبس الثوب الجديد',
+      icon: Icons.checkroom_outlined,
+    ),
+    _AzkarCategory(
+      id: 'dressing',
+      title: 'اللبس والخلع',
+      icon: Icons.dry_cleaning_outlined,
+    ),
+    _AzkarCategory(
+      id: 'enter_restroom',
+      title: 'دخول الخلاء',
+      icon: Icons.door_front_door_outlined,
+    ),
+    _AzkarCategory(
+      id: 'leave_restroom',
+      title: 'الخروج من الخلاء',
+      icon: Icons.exit_to_app,
+    ),
+    _AzkarCategory(
+      id: 'quran_completion',
+      title: 'دعاء ختم القرآن',
+      icon: Icons.menu_book_outlined,
+    ),
   ];
 
   static const List<_ZikrEntry> _entries = [
@@ -93,8 +193,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
     _ZikrEntry(
       id: 'morning_2',
       categoryId: 'morning',
-      text:
-          'حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.',
+      text: 'حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم.',
       sanad: 'رواه ابن السني موقوفاً على أبي الدرداء ورفعه بعضهم',
       target: 7,
     ),
@@ -144,7 +243,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
       sanad: 'رواه أحمد والدارمي وصححه الألباني',
       target: 1,
     ),
-        _ZikrEntry(
+    _ZikrEntry(
       id: 'morning_9',
       categoryId: 'morning',
       text: 'سبحان الله وبحمده.',
@@ -204,8 +303,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
       sanad: 'متفق عليه (الصيغة الإبراهيمية)',
       target: 10,
     ),
-
-    // أذكار المساء
+        // أذكار المساء
     _ZikrEntry(
       id: 'evening_1',
       categoryId: 'evening',
@@ -351,7 +449,8 @@ class _AzkarScreenState extends State<AzkarScreen> {
       sanad: 'متفق عليه (أربع وثلاثون تكبيرة)',
       target: 34,
     ),
-        // أذكار بعد الصلاة
+
+    // أذكار بعد الصلاة
     _ZikrEntry(
       id: 'prayer_1',
       categoryId: 'after_prayer',
@@ -477,6 +576,259 @@ class _AzkarScreenState extends State<AzkarScreen> {
       sanad: 'دعاء مأثور في قيام رمضان والصيام والمغفرة',
       target: 10,
     ),
+        // أذكار الاستيقاظ
+    _ZikrEntry(
+      id: 'wake_1',
+      categoryId: 'wake_up',
+      text: 'الحمد لله الذي أحيانا بعدما أماتنا وإليه النشور.',
+      sanad: 'رواه البخاري ومسلم من حديث حذيفة رضي الله عنه',
+      target: 1,
+    ),
+    _ZikrEntry(
+      id: 'wake_2',
+      categoryId: 'wake_up',
+      text:
+          'لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير، سبحان الله، والحمد لله، ولا إله إلا الله، والله أكبر، ولا حول ولا قوة إلا بالله، ثم قال: اللهم اغفر لي.',
+      sanad: 'رواه البخاري من حديث عبادة بن الصامت رضي الله عنه',
+      target: 1,
+    ),
+
+    // دعاء الاستفتاح
+    _ZikrEntry(
+      id: 'opening_1',
+      categoryId: 'opening_takbeer',
+      text: 'سبحانك اللهم وبحمدك، وتبارك اسمك، وتعالى جدك، ولا إله غيرك.',
+      sanad: 'رواه أبو داود والترمذي والنسائي وصححه الألباني',
+      target: 1,
+    ),
+    _ZikrEntry(
+      id: 'opening_2',
+      categoryId: 'opening_takbeer',
+      text:
+          'اللهم باعد بيني وبين خطاياي كما باعدت بين المشرق والمغرب، اللهم نقني من خطاياي كما ينقى الثوب الأبيض من الدنس.',
+      sanad: 'متفق عليه من حديث أبي هريرة رضي الله عنه',
+      target: 1,
+    ),
+
+    // أذكار التشهد
+    _ZikrEntry(
+      id: 'tashahhud_1',
+      categoryId: 'tashahhud',
+      text:
+          'التحيات لله والصلوات والطيبات، السلام عليك أيها النبي ورحمة الله وبركاته، السلام علينا وعلى عباد الله الصالحين، أشهد أن لا إله إلا الله وأشهد أن محمداً عبده ورسوله.',
+      sanad: 'متفق عليه من حديث ابن مسعود رضي الله عنه',
+      target: 1,
+    ),
+    _ZikrEntry(
+      id: 'tashahhud_2',
+      categoryId: 'tashahhud',
+      text:
+          'اللهم صل على محمد وعلى آل محمد كما صليت على إبراهيم وعلى آل إبراهيم إنك حميد مجيد، وبارك على محمد وعلى آل محمد كما باركت على إبراهيم وعلى آل إبراهيم إنك حميد مجيد.',
+      sanad: 'متفق عليه (الصلاة الإبراهيمية في التشهد الأخير)',
+      target: 1,
+    ),
+
+    // أدعية الركوع
+    _ZikrEntry(
+      id: 'ruku_1',
+      categoryId: 'ruku',
+      text: 'سبحان ربي العظيم.',
+      sanad: 'رواه أبو داود والترمذي والنسائي وأحمد',
+      target: 3,
+    ),
+    _ZikrEntry(
+      id: 'ruku_2',
+      categoryId: 'ruku',
+      text: 'سبحانك اللهم ربنا وبحمدك، اللهم اغفر لي.',
+      sanad: 'متفق عليه من حديث عائشة رضي الله عنها',
+      target: 1,
+    ),
+
+    // أدعية السجود
+    _ZikrEntry(
+      id: 'sujood_1',
+      categoryId: 'sujood',
+      text: 'سبحان ربي الأعلى.',
+      sanad: 'رواه أبو داود والترمذي والنسائي وأحمد',
+      target: 3,
+    ),
+    _ZikrEntry(
+      id: 'sujood_2',
+      categoryId: 'sujood',
+      text: 'سبحانك اللهم ربنا وبحمدك، اللهم اغفر لي.',
+      sanad: 'متفق عليه من حديث عائشة رضي الله عنها',
+      target: 1,
+    ),
+
+    // بين السجدتين
+    _ZikrEntry(
+      id: 'between_sujood_1',
+      categoryId: 'between_sujood',
+      text: 'رب اغفر لي، رب اغفر لي.',
+      sanad: 'رواه أبو داود وابن ماجه وصححه الألباني',
+      target: 1,
+    ),
+    _ZikrEntry(
+      id: 'between_sujood_2',
+      categoryId: 'between_sujood',
+      text: 'اللهم اغفر لي، وارحمني، واهدني، واجبرني، وعافني، وارزقني.',
+      sanad: 'رواه أبو داود والترمذي وابن ماجه وحسنه الألباني',
+      target: 1,
+    ),
+
+    // أذكار سماع الأذان
+    _ZikrEntry(
+      id: 'athan_1',
+      categoryId: 'athan',
+      text: 'يقول مثل ما يقول المؤذن، ثم يصلي على النبي ﷺ.',
+      sanad: 'رواه مسلم (ترديد الأذان والصلاة على النبي ﷺ)',
+      target: 1,
+    ),
+    _ZikrEntry(
+      id: 'athan_2',
+      categoryId: 'athan',
+      text:
+          'اللهم رب هذه الدعوة التامة والصلاة القائمة، آت محمداً الوسيلة والفضيلة، وابعثه مقاماً محموداً الذي وعدته.',
+      sanad: 'رواه البخاري من حديث جابر رضي الله عنه',
+      target: 1,
+    ),
+
+    // دخول المسجد
+    _ZikrEntry(
+      id: 'enter_mosque_1',
+      categoryId: 'enter_mosque',
+      text:
+          'بسم الله والصلاة والسلام على رسول الله، اللهم افتح لي أبواب رحمتك.',
+      sanad: 'رواه مسلم وأبو داود وصححه الألباني',
+      target: 1,
+    ),
+
+    // الخروج من المسجد
+    _ZikrEntry(
+      id: 'leave_mosque_1',
+      categoryId: 'leave_mosque',
+      text: 'بسم الله والصلاة والسلام على رسول الله، اللهم إني أسألك من فضلك.',
+      sanad: 'رواه مسلم وأبو داود وصححه الألباني',
+      target: 1,
+    ),
+
+    // قبل الوضوء
+    _ZikrEntry(
+      id: 'before_wudu_1',
+      categoryId: 'before_wudu',
+      text: 'بسم الله.',
+      sanad: 'رواه أبو داود وابن ماجه وأحمد وحسنه الألباني',
+      target: 1,
+    ),
+
+    // بعد الوضوء
+    _ZikrEntry(
+      id: 'after_wudu_1',
+      categoryId: 'after_wudu',
+      text:
+          'أشهد أن لا إله إلا الله وحده لا شريك له، وأشهد أن محمداً عبده ورسوله.',
+      sanad: 'رواه مسلم من حديث عمر بن الخطاب رضي الله عنه',
+      target: 1,
+    ),
+    _ZikrEntry(
+      id: 'after_wudu_2',
+      categoryId: 'after_wudu',
+      text: 'اللهم اجعلني من التوابين، واجعلني من المتطهرين.',
+      sanad: 'رواه الترمذي وصححه الألباني',
+      target: 1,
+    ),
+
+    // الطعام والشراب
+    _ZikrEntry(
+      id: 'food_1',
+      categoryId: 'food_drink',
+      text: 'بسم الله.',
+      sanad: 'رواه البخاري ومسلم (فإذا نسي فليقل: بسم الله في أوله وآخره)',
+      target: 1,
+    ),
+    _ZikrEntry(
+      id: 'food_2',
+      categoryId: 'food_drink',
+      text: 'الحمد لله الذي أطعمني هذا ورزقنيه من غير حول مني ولا قوة.',
+      sanad: 'رواه أبو داود والترمذي وابن ماجه وحسنه الألباني',
+      target: 1,
+    ),
+
+    // دعاء الاستخارة
+    _ZikrEntry(
+      id: 'istikharah_1',
+      categoryId: 'istikharah',
+      text:
+          'اللهم إني أستخيرك بعلمك، وأستقدرك بقدرتك، وأسألك من فضلك العظيم، فإنك تقدر ولا أقدر، وتعلم ولا أعلم، وأنت علام الغيوب.',
+      sanad: 'رواه البخاري من حديث جابر رضي الله عنه',
+      target: 1,
+    ),
+
+    // دخول المنزل
+    _ZikrEntry(
+      id: 'enter_home_1',
+      categoryId: 'enter_home',
+      text:
+          'بسم الله ولجنا، وبسم الله خرجنا، وعلى الله ربنا توكلنا، ثم ليسلم على أهله.',
+      sanad: 'رواه أبو داود وحسنه الألباني',
+      target: 1,
+    ),
+
+    // الخروج من المنزل
+    _ZikrEntry(
+      id: 'leave_home_1',
+      categoryId: 'leave_home',
+      text: 'بسم الله، توكلت على الله، ولا حول ولا قوة إلا بالله.',
+      sanad: 'رواه أبو داود والترمذي وصححه الألباني',
+      target: 1,
+    ),
+
+    // لبس الثوب الجديد
+    _ZikrEntry(
+      id: 'new_clothes_1',
+      categoryId: 'new_clothes',
+      text:
+          'اللهم لك الحمد أنت كسوتنيه، أسألك من خيره وخير ما صنع له، وأعوذ بك من شره وشر ما صنع له.',
+      sanad: 'رواه أبو داود والترمذي وصححه الألباني',
+      target: 1,
+    ),
+
+    // اللبس والخلع
+    _ZikrEntry(
+      id: 'dressing_1',
+      categoryId: 'dressing',
+      text: 'بسم الله الذي لا إله إلا هو.',
+      sanad: 'رواه ابن السني والطبري وحسنه بعض أهل العلم عند وضع الثوب',
+      target: 1,
+    ),
+
+    // دخول الخلاء
+    _ZikrEntry(
+      id: 'enter_restroom_1',
+      categoryId: 'enter_restroom',
+      text: 'بسم الله، اللهم إني أعوذ بك من الخبث والخبائث.',
+      sanad: 'متفق عليه وزيادة التسمية رواها سعيد بن منصور وصححها الألباني',
+      target: 1,
+    ),
+
+    // الخروج من الخلاء
+    _ZikrEntry(
+      id: 'leave_restroom_1',
+      categoryId: 'leave_restroom',
+      text: 'غفرانك.',
+      sanad: 'رواه أبو داود والترمذي وابن ماجه وصححه الألباني',
+      target: 1,
+    ),
+
+    // دعاء ختم القرآن
+    _ZikrEntry(
+      id: 'quran_completion_1',
+      categoryId: 'quran_completion',
+      text:
+          'اللهم ارحمني بالقرآن واجعله لي إماماً ونوراً وهدى ورحمة، اللهم ذكرني منه ما نسيت وعلمني منه ما جهلت وارزقني تلاوته آناء الليل وأطراف النهار واجعله لي حجة يا رب العالمين.',
+      sanad: 'دعاء مأثور في ختام القرآن الكريم',
+      target: 1,
+    ),
   ];
 
   String _selectedCategoryId = 'morning';
@@ -507,7 +859,7 @@ class _AzkarScreenState extends State<AzkarScreen> {
   void _incrementZikr(_ZikrEntry item) {
     final current = _counts[item.id] ?? 0;
     if (current >= item.target) {
-      return; // يقف العداد عند اكتمال العدد المطلوب حتى يتم إعادة الدورة
+      return;
     }
 
     final next = current + 1;
@@ -804,103 +1156,3 @@ class _AzkarScreenState extends State<AzkarScreen> {
     );
   }
 }
-    _AzkarCategory(
-      id: 'wake_up',
-      title: 'أذكار الاستيقاظ',
-      icon: Icons.alarm_on_outlined,
-    ),
-    _AzkarCategory(
-      id: 'opening_takbeer',
-      title: 'دعاء الاستفتاح',
-      icon: Icons.pan_tool_alt_outlined,
-    ),
-    _AzkarCategory(
-      id: 'tashahhud',
-      title: 'أذكار التشهد',
-      icon: Icons.airline_seat_recline_normal,
-    ),
-    _AzkarCategory(
-      id: 'ruku',
-      title: 'أدعية الركوع',
-      icon: Icons.trending_down,
-    ),
-    _AzkarCategory(
-      id: 'sujood',
-      title: 'أدعية السجود',
-      icon: Icons.self_improvement,
-    ),
-    _AzkarCategory(
-      id: 'between_sujood',
-      title: 'بين السجدتين',
-      icon: Icons.pause_circle_outline,
-    ),
-    _AzkarCategory(
-      id: 'athan',
-      title: 'أذكار سماع الأذان',
-      icon: Icons.campaign_outlined,
-    ),
-    _AzkarCategory(
-      id: 'enter_mosque',
-      title: 'دخول المسجد',
-      icon: Icons.login,
-    ),
-    _AzkarCategory(
-      id: 'leave_mosque',
-      title: 'الخروج من المسجد',
-      icon: Icons.logout,
-    ),
-    _AzkarCategory(
-      id: 'before_wudu',
-      title: 'قبل الوضوء',
-      icon: Icons.water_drop_outlined,
-    ),
-    _AzkarCategory(
-      id: 'after_wudu',
-      title: 'بعد الوضوء',
-      icon: Icons.clean_hands_outlined,
-    ),
-    _AzkarCategory(
-      id: 'food_drink',
-      title: 'الطعام والشراب',
-      icon: Icons.restaurant_outlined,
-    ),
-    _AzkarCategory(
-      id: 'istikharah',
-      title: 'دعاء الاستخارة',
-      icon: Icons.auto_awesome_outlined,
-    ),
-    _AzkarCategory(
-      id: 'enter_home',
-      title: 'دخول المنزل',
-      icon: Icons.home_outlined,
-    ),
-    _AzkarCategory(
-      id: 'leave_home',
-      title: 'الخروج من المنزل',
-      icon: Icons.directions_walk,
-    ),
-    _AzkarCategory(
-      id: 'new_clothes',
-      title: 'لبس الثوب الجديد',
-      icon: Icons.checkroom_outlined,
-    ),
-    _AzkarCategory(
-      id: 'dressing',
-      title: 'اللبس والخلع',
-      icon: Icons.dry_cleaning_outlined,
-    ),
-    _AzkarCategory(
-      id: 'enter_restroom',
-      title: 'دخول الخلاء',
-      icon: Icons.door_front_door_outlined,
-    ),
-    _AzkarCategory(
-      id: 'leave_restroom',
-      title: 'الخروج من الخلاء',
-      icon: Icons.exit_to_app,
-    ),
-    _AzkarCategory(
-      id: 'quran_completion',
-      title: 'دعاء ختم القرآن',
-      icon: Icons.menu_book_outlined,
-    ),
