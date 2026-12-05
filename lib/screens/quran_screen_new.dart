@@ -1068,15 +1068,28 @@ color: _gold,
   ),
 padding: const EdgeInsets.all(16),
             child: Column(
-            children: [
+                children: [
+    Container(
+      width: 70,
+      height: 2,
+      color: _gold,
+    ),
+                  const SizedBox(height: 8),
               Text(
                 quran.getSurahNameArabic(_surah),
                 style: const TextStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.bold,
-                  color: const Color(0xFFD9B44A),
+                  color: const Color(0xFFF6F3EB),
                 ),
               ),
+                      const SizedBox(height: 8),
+    Container(
+      width: 70,
+      height: 2,
+      color: _gold,
+    ),
+                  const SizedBox(height: 6),
                             Text(
   '${quran.getPlaceOfRevelation(_surah) == 'Makkah' ? 'مكية' : 'مدنية'} · ${quran.getVerseCount(_surah)} آيات',
   style: const TextStyle(
