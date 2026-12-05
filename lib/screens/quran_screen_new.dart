@@ -1091,7 +1091,16 @@ color: _gold,
           _bookmarks.contains(_key(_surah, ayah));
 
       return Card(
-        margin: const EdgeInsets.only(bottom: 9),
+  color: const Color(0xFF112E24),
+  elevation: 0,
+  shape: RoundedRectangleBorder(
+    borderRadius: BorderRadius.circular(14),
+    side: BorderSide(
+      color: _gold.withOpacity(0.35),
+      width: 1,
+    ),
+  ),
+  margin: const EdgeInsets.only(bottom: 12),
         child: Padding(
           padding: const EdgeInsets.all(13),
           child: Column(
@@ -1104,7 +1113,11 @@ color: _gold,
                     height: 32,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: _green.withOpacity(.09),
+                      color: _gold.withOpacity(0.15),
+border: Border.all(
+  color: _gold.withOpacity(0.5),
+  width: 1,
+),
                       shape: BoxShape.circle,
                     ),
                     child: Text(
@@ -1147,8 +1160,9 @@ color: _gold,
                 textAlign: TextAlign.justify,
                 style: const TextStyle(
                   fontSize: 23,
-                  height: 2.05,
-                  fontFamily: 'serif',
+height: 2.05,
+fontFamily: 'serif',
+color: const Color(0xFFF6F3EB),
                 ),
               ),
               if (quran.isSajdahVerse(_surah, ayah))
@@ -1156,6 +1170,11 @@ color: _gold,
                   alignment: Alignment.centerLeft,
                   child: Chip(label: Text('آية سجدة')),
                 ),
+              const Divider(
+  color: Color(0x59C59B27),
+  thickness: 0.7,
+  height: 1,
+),
             ],
           ),
         ),
