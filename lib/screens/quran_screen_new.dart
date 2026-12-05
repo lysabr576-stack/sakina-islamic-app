@@ -1057,14 +1057,24 @@ color: _gold,
       if (index == 0) {
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
-          child: Column(
+          child: Container(
+  decoration: BoxDecoration(
+    color: const Color(0xFF112E24),
+    borderRadius: BorderRadius.circular(16),
+    border: Border.all(
+      color: _gold.withOpacity(0.4),
+      width: 1,
+    ),
+  ),
+padding: const EdgeInsets.all(16),
+            child: Column(
             children: [
               Text(
                 quran.getSurahNameArabic(_surah),
                 style: const TextStyle(
                   fontSize: 25,
                   fontWeight: FontWeight.bold,
-                  color: _green,
+                  color: const Color(0xFFD9B44A),
                 ),
               ),
                             Text(
@@ -1083,9 +1093,10 @@ color: _gold,
                     style: TextStyle(fontSize: 22, height: 1.8),
                   ),
                 ),
-            ],
+                       ],
           ),
-        );
+        ),
+      );
       }
 
       final ayah = _startAyah + index - 1;
