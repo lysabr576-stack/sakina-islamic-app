@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'dart:math' as math;
+import 'dart:ui';
 import 'package:adhan/adhan.dart' as adhan;
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
@@ -7,7 +9,6 @@ import 'package:quran/quran.dart' as quran;
 import 'package:sakina/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'arabesque_background.dart';
-import 'prayer_times_card.dart';
 
 class _VerseRef {
   final int surah;
@@ -50,11 +51,25 @@ const List<_VerseRef> _curatedVerses = [
   _VerseRef(24, 35), // الله نور السماوات والأرض
 ];
 
+class _PrayerItem {
+  final String name;
+  final String time;
+  final IconData icon;
+  final bool isNext;
+
+  const _PrayerItem({
+    required this.name,
+    required this.time,
+    required this.icon,
+    this.isNext = false,
+  });
+}
+
 class _PrayerBoardState {
   final String city;
   final String nextPrayerName;
   final String dateText;
-  final List<PrayerItem> prayers;
+  final List<_PrayerItem> prayers;
   final bool updatedOnline;
 
   const _PrayerBoardState({
@@ -90,7 +105,7 @@ class _PrayerBoardState {
       prayers: list.map((item) {
         final code =
             item['iconCode'] as int? ?? Icons.mosque_outlined.codePoint;
-        return PrayerItem(
+        return _PrayerItem(
           name: item['name'] ?? '',
           time: item['time'] ?? '',
           icon: IconData(code, fontFamily: 'MaterialIcons'),
@@ -128,11 +143,9 @@ class _HomeScreenState extends State<HomeScreen> {
     final now = DateTime.now();
     _PrayerBoardState? resolved;
 
-    // 1. محاولة التحديث عبر الإنترنت أولاً
     try {
       resolved = await _fetchOnline(now);
     } catch (_) {
-      // 2. عند عدم توفر إنترنت يتم الحساب محلياً بدون إنترنت
       try {
         resolved = _calculateOffline(now);
       } catch (_) {
@@ -177,8 +190,8 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     final decoded = jsonDecode(response.body) as Map<String, dynamic>;
-    final timings =
-        (decoded['data'] as Map<String, dynamic>)['timings'] as Map<String, dynamic>;
+    final timings = (decoded['data'] as Map<String, dynamic>)['timings']
+        as Map<String, dynamic>;
 
     String cleanTime(String raw) => raw.split(' ').first.substring(0, 5);
 
@@ -233,39 +246,39 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<PrayerItem> _buildItems(Map<String, String> times, String nextName) {
+  List<_PrayerItem> _buildItems(Map<String, String> times, String nextName) {
     return [
-      PrayerItem(
+      _PrayerItem(
         name: 'الفجر',
         time: times['الفجر'] ?? '--:--',
         icon: Icons.mosque_outlined,
         isNext: nextName == 'الفجر',
       ),
-      PrayerItem(
+      _PrayerItem(
         name: 'الشروق',
         time: times['الشروق'] ?? '--:--',
         icon: Icons.wb_twilight_rounded,
         isNext: nextName == 'الشروق',
       ),
-      PrayerItem(
+      _PrayerItem(
         name: 'الظهر',
         time: times['الظهر'] ?? '--:--',
         icon: Icons.wb_sunny_rounded,
         isNext: nextName == 'الظهر',
       ),
-      PrayerItem(
+      _PrayerItem(
         name: 'العصر',
         time: times['العصر'] ?? '--:--',
         icon: Icons.sunny_snowing,
         isNext: nextName == 'العصر',
       ),
-      PrayerItem(
+      _PrayerItem(
         name: 'المغرب',
         time: times['المغرب'] ?? '--:--',
         icon: Icons.nights_stay_outlined,
         isNext: nextName == 'المغرب',
       ),
-      PrayerItem(
+      _PrayerItem(
         name: 'العشاء',
         time: times['العشاء'] ?? '--:--',
         icon: Icons.dark_mode_rounded,
@@ -331,13 +344,38 @@ class _HomeScreenState extends State<HomeScreen> {
     final verseText = quran.getVerse(ref.surah, ref.verse);
     final surahName = quran.getSurahNameArabic(ref.surah);
 
-    final fallbackPrayers = const [
-      PrayerItem(name: 'الفجر', time: '--:--', icon: Icons.mosque_outlined, isNext: true),
-      PrayerItem(name: 'الشروق', time: '--:--', icon: Icons.wb_twilight_rounded),
-      PrayerItem(name: 'الظهر', time: '--:--', icon: Icons.wb_sunny_rounded),
-      PrayerItem(name: 'العصر', time: '--:--', icon: Icons.sunny_snowing),
-      PrayerItem(name: 'المغرب', time: '--:--', icon: Icons.nights_stay_outlined),
-      PrayerItem(name: 'العشاء', time: '--:--', icon: Icons.dark_mode_rounded),
+    final fallbackPrayers = <_PrayerItem>[
+      const _PrayerItem(
+        name: 'الفجر',
+        time: '--:--',
+        icon: Icons.mosque_outlined,
+        isNext: true,
+      ),
+      const _PrayerItem(
+        name: 'الشروق',
+        time: '--:--',
+        icon: Icons.wb_twilight_rounded,
+      ),
+      const _PrayerItem(
+        name: 'الظهر',
+        time: '--:--',
+        icon: Icons.wb_sunny_rounded,
+      ),
+      const _PrayerItem(
+        name: 'العصر',
+        time: '--:--',
+        icon: Icons.sunny_snowing,
+      ),
+      const _PrayerItem(
+        name: 'المغرب',
+        time: '--:--',
+        icon: Icons.nights_stay_outlined,
+      ),
+      const _PrayerItem(
+        name: 'العشاء',
+        time: '--:--',
+        icon: Icons.dark_mode_rounded,
+      ),
     ];
 
     return ArabesqueBackground(
@@ -410,12 +448,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       backgroundColor: AppColors.surfaceElevated,
                     ),
                   ),
-                PrayerTimesCard(
+                _PrayerTimesCard(
                   city: _prayerBoard?.city ?? city,
-                  nextPrayerName:
-                      loading && _prayerBoard == null
-                          ? 'جارٍ التحميل...'
-                          : (_prayerBoard?.nextPrayerName ?? 'الفجر'),
+                  nextPrayerName: loading && _prayerBoard == null
+                      ? 'جارٍ التحميل...'
+                      : (_prayerBoard?.nextPrayerName ?? 'الفجر'),
                   dateText: _prayerBoard?.dateText ?? _today(),
                   prayers: _prayerBoard?.prayers ?? fallbackPrayers,
                   onRefresh: () => _load(showFeedback: true),
@@ -508,3 +545,66 @@ class _HomeScreenState extends State<HomeScreen> {
   String _today() =>
       '${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}';
 }
+
+class _PrayerTimesCard extends StatelessWidget {
+  final String city;
+  final String nextPrayerName;
+  final String dateText;
+  final List<_PrayerItem> prayers;
+  final VoidCallback onRefresh;
+
+  const _PrayerTimesCard({
+    required this.city,
+    required this.nextPrayerName,
+    required this.dateText,
+    required this.prayers,
+    required this.onRefresh,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const Color cardBgTop = Color(0xFF285543);
+    const Color cardBgBottom = Color(0xFF1A3D2F);
+    const Color goldAccent = Color(0xFFD9BE6B);
+
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Container(
+        margin: const EdgeInsets.symmetric(vertical: 4),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(24),
+          gradient: const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [cardBgTop, cardBgBottom],
+          ),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.14),
+            width: 1.2,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.28),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(24),
+          child: Stack(
+            children: [
+              Positioned(
+                top: -35,
+                left: -35,
+                child: _IslamicStarPattern(
+                  size: 160,
+                  color: goldAccent.withValues(alpha: 0.14),
+                ),
+              ),
+              Positioned(
+                bottom: -45,
+                right: -35,
+                child: _IslamicStarPattern(
+                  size: 150,
+                  color: goldAccent.withValues(
