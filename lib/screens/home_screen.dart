@@ -17,52 +17,72 @@ class _VerseRef {
   const _VerseRef(this.surah, this.verse);
 }
 
-// قائمة آيات مختارة للتدبر من حزمة quran (تعمل 100% بدون إنترنت)
 const List<_VerseRef> _curatedVerses = [
-  _VerseRef(13, 28), // ألا بذكر الله تطمئن القلوب
-  _VerseRef(94, 5), // فإن مع العسر يسرا
-  _VerseRef(94, 6), // إن مع العسر يسرا
-  _VerseRef(93, 5), // ولسوف يعطيك ربك فترضى
-  _VerseRef(57, 4), // وهو معكم أين ما كنتم
-  _VerseRef(3, 173), // حسبنا الله ونعم الوكيل
-  _VerseRef(40, 60), // ادعوني أستجب لكم
-  _VerseRef(12, 87), // ولا تيأسوا من روح الله
-  _VerseRef(12, 100), // إن ربي لطيف لما يشاء
-  _VerseRef(20, 114), // وقل رب زدني علما
-  _VerseRef(2, 152), // فاذكروني أذكركم واشكروا لي
-  _VerseRef(2, 186), // وإذا سألك عبادي عني فإني قريب
-  _VerseRef(2, 286), // لا يكلف الله نفسا إلا وسعها
-  _VerseRef(3, 139), // ولا تهنوا ولا تحزنوا وأنتم الأعلون
-  _VerseRef(4, 147), // ما يفعل الله بعذابكم إن شكرتم وآمنتم
-  _VerseRef(5, 3), // اليوم أكملت لكم دينكم
-  _VerseRef(6, 59), // وعنده مفاتح الغيب لا يعلمها إلا هو
-  _VerseRef(7, 56), // إن رحمت الله قريب من المحسنين
-  _VerseRef(8, 29), // إن تتقوا الله يجعل لكم فرقانا
-  _VerseRef(9, 51), // قل لن يصيبنا إلا ما كتب الله لنا
-  _VerseRef(10, 62), // ألا إن أولياء الله لا خوف عليهم
-  _VerseRef(11, 6), // وما من دابة في الأرض إلا على الله رزقها
-  _VerseRef(14, 7), // لئن شكرتم لأزيدنكم
-  _VerseRef(15, 9), // إنا نحن نزلنا الذكر وإنا له لحافظون
-  _VerseRef(16, 97), // من عمل صالحا من ذكر أو أنثى وهو مؤمن فلنحيينه حياة طيبة
-  _VerseRef(17, 82), // وننزل من القرآن ما هو شفاء ورحمة للمؤمنين
-  _VerseRef(18, 10), // ربنا آتنا من لدنك رحمة وهيئ لنا من أمرنا رشدا
-  _VerseRef(19, 96), // إن الذين آمنوا وعملوا الصالحات سيجعل لهم الرحمن ودا
-  _VerseRef(21, 87), // لا إله إلا أنت سبحانك إني كنت من الظالمين
-  _VerseRef(24, 35), // الله نور السماوات والأرض
+  _VerseRef(13, 28),
+  _VerseRef(94, 5),
+  _VerseRef(94, 6),
+  _VerseRef(93, 5),
+  _VerseRef(57, 4),
+  _VerseRef(3, 173),
+  _VerseRef(40, 60),
+  _VerseRef(12, 87),
+  _VerseRef(12, 100),
+  _VerseRef(20, 114),
+  _VerseRef(2, 152),
+  _VerseRef(2, 186),
+  _VerseRef(2, 286),
+  _VerseRef(3, 139),
+  _VerseRef(4, 147),
+  _VerseRef(5, 3),
+  _VerseRef(6, 59),
+  _VerseRef(7, 56),
+  _VerseRef(8, 29),
+  _VerseRef(9, 51),
+  _VerseRef(10, 62),
+  _VerseRef(11, 6),
+  _VerseRef(14, 7),
+  _VerseRef(15, 9),
+  _VerseRef(16, 97),
+  _VerseRef(17, 82),
+  _VerseRef(18, 10),
+  _VerseRef(19, 96),
+  _VerseRef(21, 87),
+  _VerseRef(24, 35),
 ];
 
 class _PrayerItem {
   final String name;
   final String time;
   final IconData icon;
+  final String iconKey;
   final bool isNext;
 
   const _PrayerItem({
     required this.name,
     required this.time,
     required this.icon,
+    required this.iconKey,
     this.isNext = false,
   });
+
+  static IconData iconFromKey(String key) {
+    switch (key) {
+      case 'fajr':
+        return Icons.mosque_outlined;
+      case 'sunrise':
+        return Icons.wb_twilight_rounded;
+      case 'dhuhr':
+        return Icons.wb_sunny_rounded;
+      case 'asr':
+        return Icons.sunny_snowing;
+      case 'maghrib':
+        return Icons.nights_stay_outlined;
+      case 'isha':
+        return Icons.dark_mode_rounded;
+      default:
+        return Icons.mosque_outlined;
+    }
+  }
 }
 
 class _PrayerBoardState {
@@ -89,7 +109,7 @@ class _PrayerBoardState {
             .map((p) => {
                   'name': p.name,
                   'time': p.time,
-                  'iconCode': p.icon.codePoint,
+                  'iconKey': p.iconKey,
                   'isNext': p.isNext,
                 })
             .toList(),
@@ -103,12 +123,12 @@ class _PrayerBoardState {
       dateText: json['dateText'] ?? '',
       updatedOnline: json['updatedOnline'] ?? false,
       prayers: list.map((item) {
-        final code =
-            item['iconCode'] as int? ?? Icons.mosque_outlined.codePoint;
+        final key = (item['iconKey'] as String?) ?? 'fajr';
         return _PrayerItem(
           name: item['name'] ?? '',
           time: item['time'] ?? '',
-          icon: IconData(code, fontFamily: 'MaterialIcons'),
+          icon: _PrayerItem.iconFromKey(key),
+          iconKey: key,
           isNext: item['isNext'] ?? false,
         );
       }).toList(),
@@ -252,36 +272,42 @@ class _HomeScreenState extends State<HomeScreen> {
         name: 'الفجر',
         time: times['الفجر'] ?? '--:--',
         icon: Icons.mosque_outlined,
+        iconKey: 'fajr',
         isNext: nextName == 'الفجر',
       ),
       _PrayerItem(
         name: 'الشروق',
         time: times['الشروق'] ?? '--:--',
         icon: Icons.wb_twilight_rounded,
+        iconKey: 'sunrise',
         isNext: nextName == 'الشروق',
       ),
       _PrayerItem(
         name: 'الظهر',
         time: times['الظهر'] ?? '--:--',
         icon: Icons.wb_sunny_rounded,
+        iconKey: 'dhuhr',
         isNext: nextName == 'الظهر',
       ),
       _PrayerItem(
         name: 'العصر',
         time: times['العصر'] ?? '--:--',
         icon: Icons.sunny_snowing,
+        iconKey: 'asr',
         isNext: nextName == 'العصر',
       ),
       _PrayerItem(
         name: 'المغرب',
         time: times['المغرب'] ?? '--:--',
         icon: Icons.nights_stay_outlined,
+        iconKey: 'maghrib',
         isNext: nextName == 'المغرب',
       ),
       _PrayerItem(
         name: 'العشاء',
         time: times['العشاء'] ?? '--:--',
         icon: Icons.dark_mode_rounded,
+        iconKey: 'isha',
         isNext: nextName == 'العشاء',
       ),
     ];
@@ -349,32 +375,38 @@ class _HomeScreenState extends State<HomeScreen> {
         name: 'الفجر',
         time: '--:--',
         icon: Icons.mosque_outlined,
+        iconKey: 'fajr',
         isNext: true,
       ),
       const _PrayerItem(
         name: 'الشروق',
         time: '--:--',
         icon: Icons.wb_twilight_rounded,
+        iconKey: 'sunrise',
       ),
       const _PrayerItem(
         name: 'الظهر',
         time: '--:--',
         icon: Icons.wb_sunny_rounded,
+        iconKey: 'dhuhr',
       ),
       const _PrayerItem(
         name: 'العصر',
         time: '--:--',
         icon: Icons.sunny_snowing,
+        iconKey: 'asr',
       ),
       const _PrayerItem(
         name: 'المغرب',
         time: '--:--',
         icon: Icons.nights_stay_outlined,
+        iconKey: 'maghrib',
       ),
       const _PrayerItem(
         name: 'العشاء',
         time: '--:--',
         icon: Icons.dark_mode_rounded,
+        iconKey: 'isha',
       ),
     ];
 
@@ -545,7 +577,6 @@ class _HomeScreenState extends State<HomeScreen> {
   String _today() =>
       '${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}';
 }
-
 class _PrayerTimesCard extends StatelessWidget {
   final String city;
   final String nextPrayerName;
@@ -603,7 +634,7 @@ class _PrayerTimesCard extends StatelessWidget {
                 ),
               ),
               Positioned(
-                                bottom: -45,
+                bottom: -45,
                 right: -35,
                 child: _IslamicStarPattern(
                   size: 150,
