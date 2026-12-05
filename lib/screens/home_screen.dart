@@ -1,8 +1,13 @@
+import 'dart:convert';
+import 'package:adhan/adhan.dart' as adhan;
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:quran/quran.dart' as quran;
 import 'package:sakina/app_colors.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'arabesque_background.dart';
-import '../services/prayer_service.dart';
+import 'prayer_times_card.dart';
 
 class _VerseRef {
   final int surah;
@@ -14,29 +19,29 @@ class _VerseRef {
 // قائمة آيات مختارة للتدبر من حزمة quran (تعمل 100% بدون إنترنت)
 const List<_VerseRef> _curatedVerses = [
   _VerseRef(13, 28), // ألا بذكر الله تطمئن القلوب
-  _VerseRef(94, 5),  // فإن مع العسر يسرا
-  _VerseRef(94, 6),  // إن مع العسر يسرا
-  _VerseRef(93, 5),  // ولسوف يعطيك ربك فترضى
-  _VerseRef(57, 4),  // وهو معكم أين ما كنتم
+  _VerseRef(94, 5), // فإن مع العسر يسرا
+  _VerseRef(94, 6), // إن مع العسر يسرا
+  _VerseRef(93, 5), // ولسوف يعطيك ربك فترضى
+  _VerseRef(57, 4), // وهو معكم أين ما كنتم
   _VerseRef(3, 173), // حسبنا الله ونعم الوكيل
   _VerseRef(40, 60), // ادعوني أستجب لكم
   _VerseRef(12, 87), // ولا تيأسوا من روح الله
-  _VerseRef(12, 100),// إن ربي لطيف لما يشاء
-  _VerseRef(20, 114),// وقل رب زدني علما
+  _VerseRef(12, 100), // إن ربي لطيف لما يشاء
+  _VerseRef(20, 114), // وقل رب زدني علما
   _VerseRef(2, 152), // فاذكروني أذكركم واشكروا لي
   _VerseRef(2, 186), // وإذا سألك عبادي عني فإني قريب
   _VerseRef(2, 286), // لا يكلف الله نفسا إلا وسعها
   _VerseRef(3, 139), // ولا تهنوا ولا تحزنوا وأنتم الأعلون
   _VerseRef(4, 147), // ما يفعل الله بعذابكم إن شكرتم وآمنتم
-  _VerseRef(5, 3),   // اليوم أكملت لكم دينكم
-  _VerseRef(6, 59),  // وعنده مفاتح الغيب لا يعلمها إلا هو
-  _VerseRef(7, 56),  // إن رحمت الله قريب من المحسنين
-  _VerseRef(8, 29),  // إن تتقوا الله يجعل لكم فرقانا
-  _VerseRef(9, 51),  // قل لن يصيبنا إلا ما كتب الله لنا
+  _VerseRef(5, 3), // اليوم أكملت لكم دينكم
+  _VerseRef(6, 59), // وعنده مفاتح الغيب لا يعلمها إلا هو
+  _VerseRef(7, 56), // إن رحمت الله قريب من المحسنين
+  _VerseRef(8, 29), // إن تتقوا الله يجعل لكم فرقانا
+  _VerseRef(9, 51), // قل لن يصيبنا إلا ما كتب الله لنا
   _VerseRef(10, 62), // ألا إن أولياء الله لا خوف عليهم
-  _VerseRef(11, 6),  // وما من دابة في الأرض إلا على الله رزقها
-  _VerseRef(14, 7),  // لئن شكرتم لأزيدنكم
-  _VerseRef(15, 9),  // إنا نحن نزلنا الذكر وإنا له لحافظون
+  _VerseRef(11, 6), // وما من دابة في الأرض إلا على الله رزقها
+  _VerseRef(14, 7), // لئن شكرتم لأزيدنكم
+  _VerseRef(15, 9), // إنا نحن نزلنا الذكر وإنا له لحافظون
   _VerseRef(16, 97), // من عمل صالحا من ذكر أو أنثى وهو مؤمن فلنحيينه حياة طيبة
   _VerseRef(17, 82), // وننزل من القرآن ما هو شفاء ورحمة للمؤمنين
   _VerseRef(18, 10), // ربنا آتنا من لدنك رحمة وهيئ لنا من أمرنا رشدا
@@ -45,6 +50,57 @@ const List<_VerseRef> _curatedVerses = [
   _VerseRef(24, 35), // الله نور السماوات والأرض
 ];
 
+class _PrayerBoardState {
+  final String city;
+  final String nextPrayerName;
+  final String dateText;
+  final List<PrayerItem> prayers;
+  final bool updatedOnline;
+
+  const _PrayerBoardState({
+    required this.city,
+    required this.nextPrayerName,
+    required this.dateText,
+    required this.prayers,
+    required this.updatedOnline,
+  });
+
+  Map<String, dynamic> toJson() => {
+        'city': city,
+        'nextPrayerName': nextPrayerName,
+        'dateText': dateText,
+        'updatedOnline': updatedOnline,
+        'prayers': prayers
+            .map((p) => {
+                  'name': p.name,
+                  'time': p.time,
+                  'iconCode': p.icon.codePoint,
+                  'isNext': p.isNext,
+                })
+            .toList(),
+      };
+
+  factory _PrayerBoardState.fromJson(Map<String, dynamic> json) {
+    final list = (json['prayers'] as List<dynamic>? ?? []);
+    return _PrayerBoardState(
+      city: json['city'] ?? 'Alexandria',
+      nextPrayerName: json['nextPrayerName'] ?? 'الفجر',
+      dateText: json['dateText'] ?? '',
+      updatedOnline: json['updatedOnline'] ?? false,
+      prayers: list.map((item) {
+        final code =
+            item['iconCode'] as int? ?? Icons.mosque_outlined.codePoint;
+        return PrayerItem(
+          name: item['name'] ?? '',
+          time: item['time'] ?? '',
+          icon: IconData(code, fontFamily: 'MaterialIcons'),
+          isNext: item['isNext'] ?? false,
+        );
+      }).toList(),
+    );
+  }
+}
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -52,37 +108,214 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final service = PrayerService();
-  PrayerTimes? data;
+  static const String _cacheKey = 'sakina_prayer_card_cache_v1';
+  static const double _defaultLat = 31.2001;
+  static const double _defaultLng = 29.9187;
+
+  _PrayerBoardState? _prayerBoard;
   bool loading = true;
-  String? error;
-  String city = 'Alexandria';
+  final String city = 'Alexandria';
 
   @override
   void initState() {
     super.initState();
-    _load();
+    _load(showFeedback: false);
   }
 
-  Future<void> _load() async {
-    setState(() {
-      loading = true;
-      error = null;
-    });
+  Future<void> _load({required bool showFeedback}) async {
+    setState(() => loading = true);
+
+    final now = DateTime.now();
+    _PrayerBoardState? resolved;
+
+    // 1. محاولة التحديث عبر الإنترنت أولاً
     try {
-      final result = await service.byCity(city: city);
-      if (!mounted) return;
-      setState(() {
-        data = result;
-        loading = false;
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        error = e.toString();
-        loading = false;
-      });
+      resolved = await _fetchOnline(now);
+    } catch (_) {
+      // 2. عند عدم توفر إنترنت يتم الحساب محلياً بدون إنترنت
+      try {
+        resolved = _calculateOffline(now);
+      } catch (_) {
+        resolved = await _loadCached();
+      }
     }
+
+    if (resolved != null) {
+      await _saveCached(resolved);
+    }
+
+    if (!mounted) return;
+    setState(() {
+      if (resolved != null) _prayerBoard = resolved;
+      loading = false;
+    });
+
+    if (showFeedback && resolved != null) {
+      final msg = resolved.updatedOnline
+          ? 'تم تحديث مواقيت الصلاة عبر الإنترنت'
+          : 'تم تحديث المواقيت محلياً بدون إنترنت';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(msg, textDirection: TextDirection.rtl),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 2),
+        ),
+      );
+    }
+  }
+
+  Future<_PrayerBoardState> _fetchOnline(DateTime now) async {
+    final formattedDate = DateFormat('dd-MM-yyyy').format(now);
+    final uri = Uri.parse(
+      'https://api.aladhan.com/v1/timings/$formattedDate'
+      '?latitude=$_defaultLat&longitude=$_defaultLng&method=5',
+    );
+
+    final response = await http.get(uri).timeout(const Duration(seconds: 6));
+    if (response.statusCode != 200) {
+      throw Exception('API error');
+    }
+
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    final timings =
+        (decoded['data'] as Map<String, dynamic>)['timings'] as Map<String, dynamic>;
+
+    String cleanTime(String raw) => raw.split(' ').first.substring(0, 5);
+
+    final timesMap = <String, String>{
+      'الفجر': cleanTime(timings['Fajr'] as String),
+      'الشروق': cleanTime(timings['Sunrise'] as String),
+      'الظهر': cleanTime(timings['Dhuhr'] as String),
+      'العصر': cleanTime(timings['Asr'] as String),
+      'المغرب': cleanTime(timings['Maghrib'] as String),
+      'العشاء': cleanTime(timings['Isha'] as String),
+    };
+
+    final nextName = _detectNextPrayer(timesMap, now);
+    final dateText = DateFormat('dd MMM yyyy', 'en').format(now);
+
+    return _PrayerBoardState(
+      city: city,
+      nextPrayerName: nextName,
+      dateText: dateText,
+      updatedOnline: true,
+      prayers: _buildItems(timesMap, nextName),
+    );
+  }
+
+  _PrayerBoardState _calculateOffline(DateTime now) {
+    final coordinates = adhan.Coordinates(_defaultLat, _defaultLng);
+    final params = adhan.CalculationMethod.egyptian.getParameters();
+    params.madhab = adhan.Madhab.shafi;
+
+    final prayerTimes =
+        adhan.PrayerTimes(coordinates, adhan.DateComponents.from(now), params);
+    final formatter = DateFormat('HH:mm');
+
+    final timesMap = <String, String>{
+      'الفجر': formatter.format(prayerTimes.fajr),
+      'الشروق': formatter.format(prayerTimes.sunrise),
+      'الظهر': formatter.format(prayerTimes.dhuhr),
+      'العصر': formatter.format(prayerTimes.asr),
+      'المغرب': formatter.format(prayerTimes.maghrib),
+      'العشاء': formatter.format(prayerTimes.isha),
+    };
+
+    final nextName = _mapAdhanNext(prayerTimes.nextPrayer());
+    final dateText = DateFormat('dd MMM yyyy', 'en').format(now);
+
+    return _PrayerBoardState(
+      city: city,
+      nextPrayerName: nextName,
+      dateText: dateText,
+      updatedOnline: false,
+      prayers: _buildItems(timesMap, nextName),
+    );
+  }
+
+  List<PrayerItem> _buildItems(Map<String, String> times, String nextName) {
+    return [
+      PrayerItem(
+        name: 'الفجر',
+        time: times['الفجر'] ?? '--:--',
+        icon: Icons.mosque_outlined,
+        isNext: nextName == 'الفجر',
+      ),
+      PrayerItem(
+        name: 'الشروق',
+        time: times['الشروق'] ?? '--:--',
+        icon: Icons.wb_twilight_rounded,
+        isNext: nextName == 'الشروق',
+      ),
+      PrayerItem(
+        name: 'الظهر',
+        time: times['الظهر'] ?? '--:--',
+        icon: Icons.wb_sunny_rounded,
+        isNext: nextName == 'الظهر',
+      ),
+      PrayerItem(
+        name: 'العصر',
+        time: times['العصر'] ?? '--:--',
+        icon: Icons.sunny_snowing,
+        isNext: nextName == 'العصر',
+      ),
+      PrayerItem(
+        name: 'المغرب',
+        time: times['المغرب'] ?? '--:--',
+        icon: Icons.nights_stay_outlined,
+        isNext: nextName == 'المغرب',
+      ),
+      PrayerItem(
+        name: 'العشاء',
+        time: times['العشاء'] ?? '--:--',
+        icon: Icons.dark_mode_rounded,
+        isNext: nextName == 'العشاء',
+      ),
+    ];
+  }
+
+  String _detectNextPrayer(Map<String, String> times, DateTime now) {
+    final currentMinutes = now.hour * 60 + now.minute;
+    for (final entry in times.entries) {
+      final parts = entry.value.split(':');
+      final h = int.tryParse(parts[0]) ?? 0;
+      final m = int.tryParse(parts[1]) ?? 0;
+      if ((h * 60 + m) > currentMinutes) {
+        return entry.key;
+      }
+    }
+    return 'الفجر';
+  }
+
+  String _mapAdhanNext(adhan.Prayer prayer) {
+    switch (prayer) {
+      case adhan.Prayer.fajr:
+        return 'الفجر';
+      case adhan.Prayer.sunrise:
+        return 'الشروق';
+      case adhan.Prayer.dhuhr:
+        return 'الظهر';
+      case adhan.Prayer.asr:
+        return 'العصر';
+      case adhan.Prayer.maghrib:
+        return 'المغرب';
+      case adhan.Prayer.isha:
+        return 'العشاء';
+      case adhan.Prayer.none:
+        return 'الفجر';
+    }
+  }
+
+  Future<void> _saveCached(_PrayerBoardState state) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_cacheKey, jsonEncode(state.toJson()));
+  }
+
+  Future<_PrayerBoardState?> _loadCached() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_cacheKey);
+    if (raw == null || raw.isEmpty) return null;
+    return _PrayerBoardState.fromJson(jsonDecode(raw) as Map<String, dynamic>);
   }
 
   _VerseRef _todayVerseRef() {
@@ -92,24 +325,20 @@ class _HomeScreenState extends State<HomeScreen> {
     return _curatedVerses[dayOfYear % _curatedVerses.length];
   }
 
-  String _nextPrayer() {
-    if (data == null) return '—';
-    final now = TimeOfDay.now();
-    final minutes = now.hour * 60 + now.minute;
-    const order = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
-    for (final key in order) {
-      final parts = (data!.times[key] ?? '00:00').split(':');
-      final value = int.parse(parts[0]) * 60 + int.parse(parts[1]);
-      if (value > minutes) return PrayerService.names[key]!;
-    }
-    return 'الفجر';
-  }
-
   @override
   Widget build(BuildContext context) {
     final ref = _todayVerseRef();
     final verseText = quran.getVerse(ref.surah, ref.verse);
     final surahName = quran.getSurahNameArabic(ref.surah);
+
+    final fallbackPrayers = const [
+      PrayerItem(name: 'الفجر', time: '--:--', icon: Icons.mosque_outlined, isNext: true),
+      PrayerItem(name: 'الشروق', time: '--:--', icon: Icons.wb_twilight_rounded),
+      PrayerItem(name: 'الظهر', time: '--:--', icon: Icons.wb_sunny_rounded),
+      PrayerItem(name: 'العصر', time: '--:--', icon: Icons.sunny_snowing),
+      PrayerItem(name: 'المغرب', time: '--:--', icon: Icons.nights_stay_outlined),
+      PrayerItem(name: 'العشاء', time: '--:--', icon: Icons.dark_mode_rounded),
+    ];
 
     return ArabesqueBackground(
       child: CustomScrollView(
@@ -173,83 +402,23 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.all(16),
             sliver: SliverList.list(
               children: [
-                Card(
-                  color: AppColors.surface,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            Text(
-                              'الصلاة القادمة',
-                              style: TextStyle(color: AppColors.textSecondary),
-                            ),
-                            const Spacer(),
-                            Text(
-                              city,
-                              style: TextStyle(color: AppColors.textSecondary),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          loading ? 'جارٍ التحميل...' : _nextPrayer(),
-                          style: TextStyle(
-                            fontSize: 25,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.goldPrimary,
-                          ),
-                        ),
-                        if (error != null)
-                          Text(
-                            'تعذر تحميل المواقيت. تحقق من الإنترنت.',
-                            style: TextStyle(color: AppColors.textSecondary),
-                          ),
-                        if (data != null)
-                          Text(
-                            'تاريخ المواقيت: ${data!.date}',
-                            style: TextStyle(color: AppColors.textSecondary),
-                          ),
-                        const SizedBox(height: 12),
-                        if (loading)
-                          LinearProgressIndicator(
-                            color: AppColors.goldPrimary,
-                            backgroundColor: AppColors.surfaceElevated,
-                          ),
-                        if (data != null)
-                          Wrap(
-                            spacing: 8,
-                            runSpacing: 8,
-                            children: PrayerService.names.entries
-                                .map(
-                                  (entry) => Chip(
-                                    backgroundColor: AppColors.surfaceElevated,
-                                    label: Text(
-                                      '${entry.value}  ${data!.times[entry.key] ?? '--:--'}',
-                                      style: TextStyle(
-                                          color: AppColors.textPrimary),
-                                    ),
-                                  ),
-                                )
-                                .toList(),
-                          ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton.icon(
-                            onPressed: _load,
-                            icon:
-                                Icon(Icons.refresh, color: AppColors.goldLight),
-                            label: Text(
-                              'تحديث',
-                              style: TextStyle(color: AppColors.goldLight),
-                            ),
-                          ),
-                        ),
-                      ],
+                if (loading && _prayerBoard == null)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: LinearProgressIndicator(
+                      color: AppColors.goldPrimary,
+                      backgroundColor: AppColors.surfaceElevated,
                     ),
                   ),
+                PrayerTimesCard(
+                  city: _prayerBoard?.city ?? city,
+                  nextPrayerName:
+                      loading && _prayerBoard == null
+                          ? 'جارٍ التحميل...'
+                          : (_prayerBoard?.nextPrayerName ?? 'الفجر'),
+                  dateText: _prayerBoard?.dateText ?? _today(),
+                  prayers: _prayerBoard?.prayers ?? fallbackPrayers,
+                  onRefresh: () => _load(showFeedback: true),
                 ),
                 const SizedBox(height: 8),
                 Card(
