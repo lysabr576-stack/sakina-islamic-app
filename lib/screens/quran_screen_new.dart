@@ -859,6 +859,17 @@ Expanded(
             decoration: BoxDecoration(
               color: _deepGreen,
               borderRadius: BorderRadius.circular(15),
+border: Border.all(
+  color: _gold.withOpacity(0.4),
+  width: 1,
+),
+              boxShadow: [
+  BoxShadow(
+    color: _gold.withOpacity(0.08),
+    blurRadius: 12,
+    spreadRadius: 1,
+  ),
+],
             ),
             child: Column(
               children: [
