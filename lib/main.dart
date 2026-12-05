@@ -30,8 +30,13 @@ class SakinaAppState extends State<SakinaApp> {
 
   @override
   Widget build(BuildContext context) {
-    const green = Color(0xFF123D32);
-    const gold = Color(0xFFC8A45D);
+    const emeraldPrimary = Color(0xFF0D3B29);
+    const emeraldDarkBg = Color(0xFF072318);
+    const emeraldCardDark = Color(0xFF124632);
+    const emeraldLightBg = Color(0xFFF5F3ED);
+    const emeraldCardLight = Color(0xFFFFFEFA);
+    const gold = Color(0xFFD4AF37);
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
       title: 'سكينة',
@@ -40,27 +45,64 @@ class SakinaAppState extends State<SakinaApp> {
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Cairo',
-        colorScheme: ColorScheme.fromSeed(seedColor: green, brightness: Brightness.light),
-        scaffoldBackgroundColor: const Color(0xFFF5F3ED),
-        appBarTheme: const AppBarTheme(backgroundColor: green, foregroundColor: Colors.white),
-        cardTheme: CardThemeData(
-          color: const Color(0xFFFFFEFA),
-          elevation: 1,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: emeraldPrimary,
+          primary: emeraldPrimary,
+          secondary: gold,
+          brightness: Brightness.light,
         ),
-        floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: gold),
+        scaffoldBackgroundColor: emeraldLightBg,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: emeraldPrimary,
+          foregroundColor: Colors.white,
+          centerTitle: true,
+        ),
+        cardTheme: CardThemeData(
+          color: emeraldCardLight,
+          elevation: 1,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: gold,
+          foregroundColor: Color(0xFF072318),
+        ),
       ),
       darkTheme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: green, brightness: Brightness.dark),
-        scaffoldBackgroundColor: const Color(0xFF101B17),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF123D32), foregroundColor: Colors.white),
+        fontFamily: 'Cairo',
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: emeraldPrimary,
+          primary: emeraldPrimary,
+          secondary: gold,
+          brightness: Brightness.dark,
+        ),
+        scaffoldBackgroundColor: emeraldDarkBg,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: emeraldPrimary,
+          foregroundColor: Colors.white,
+          centerTitle: true,
+        ),
         cardTheme: CardThemeData(
-          color: const Color(0xFF192720),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+          color: emeraldCardDark,
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(
+          backgroundColor: gold,
+          foregroundColor: Color(0xFF072318),
         ),
       ),
-      builder: (context, child) => Directionality(textDirection: TextDirection.rtl, child: child!),
+      builder: (context, child) {
+        final safeChild = child ?? const SizedBox.shrink();
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: safeChild,
+        );
+      },
       home: const AppShell(),
     );
   }
