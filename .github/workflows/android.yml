@@ -293,6 +293,35 @@ jobs:
 
           echo "Desugaring setup completed."
           
+      # فحص ملف Gradle الفعلي
+      - name: Debug Android Gradle Configuration
+        shell: bash
+        run: |
+          set -e
+
+          APP="$PROJECT_DIR/android/app"
+
+          echo "========== APP GRADLE FILES =========="
+
+          ls -la "$APP"
+
+          if [ -f "$APP/build.gradle.kts" ]; then
+            FILE="$APP/build.gradle.kts"
+          elif [ -f "$APP/build.gradle" ]; then
+            FILE="$APP/build.gradle"
+          else
+            echo "ERROR: Gradle file not found!"
+            exit 1
+          fi
+
+          echo "========== ACTUAL GRADLE CONTENT =========="
+
+          cat "$FILE"
+
+          echo "========== DESUGARING CHECK =========="
+
+          grep -n -i "desugar" "$FILE" || true
+                   
 
       # 11. تحميل مكتبات Flutter
       - name: Get Flutter dependencies
