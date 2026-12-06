@@ -710,7 +710,7 @@ class _QuickServicesGrid extends StatelessWidget {
                 openSakinaService(context, item.label);
               },
             );
-          }).toList(),
+                    }).toList<Widget>(),
         ),
       ),
     );
