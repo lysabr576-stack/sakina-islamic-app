@@ -14,6 +14,7 @@ import 'package:sakina/services/prayer_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'arabesque_background.dart';
+import 'islamic_services_screen.dart';
 
 class _VerseRef {
   final int surah;
@@ -301,7 +302,8 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
   }
-    Future<_PrayerBoardState> _fetchOnline(
+
+  Future<_PrayerBoardState> _fetchOnline(
     DateTime now,
     _LocationInfo loc,
   ) async {
@@ -626,15 +628,58 @@ class _HomeScreenState extends State<HomeScreen> {
       '${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}';
 }
 
+void openSakinaService(BuildContext context, String serviceTitle) {
+  Widget? targetScreen;
+
+  switch (serviceTitle.trim()) {
+    case 'التقويم':
+      targetScreen = const IslamicCalendarScreen();
+      break;
+    case 'الأدعية':
+      targetScreen = const DuasScreen();
+      break;
+    case 'أسماء الله الحسنى':
+      targetScreen = const AsmaAlHusnaScreen();
+      break;
+    case 'الشهادة':
+      targetScreen = const ShahadaScreen();
+      break;
+    case 'المتعقب':
+      targetScreen = const PrayerTrackerScreen();
+      break;
+    case 'صيام':
+      targetScreen = const FastingTrackerScreen();
+      break;
+    default:
+      targetScreen = null;
+  }
+
+  if (targetScreen == null) return;
+
+  Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => targetScreen!),
+  );
+}
+
 class _QuickServicesGrid extends StatelessWidget {
   const _QuickServicesGrid();
+
+  static const List> _services = [
+    {'icon': Icons.calendar_month_rounded, 'label': 'التقويم'},
+    {'icon': Icons.menu_book_rounded, 'label': 'الأدعية'},
+    {'icon': Icons.auto_awesome_rounded, 'label': 'أسماء الله الحسنى'},
+    {'icon': Icons.verified_user_outlined, 'label': 'الشهادة'},
+    {'icon': Icons.checklist_rtl_rounded, 'label': 'المتعقب'},
+    {'icon': Icons.nights_stay_outlined, 'label': 'صيام'},
+    {'icon': Icons.nights_stay_rounded, 'label': 'الأذكار'},
+  ];
 
   @override
   Widget build(BuildContext context) {
     const Color goldAccent = Color(0xFFD9BE6B);
 
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+            textDirection: ui.TextDirection.rtl,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -642,22 +687,25 @@ class _QuickServicesGrid extends StatelessWidget {
           color: const Color(0xFF1A3D2F).withValues(alpha: 0.85),
           border: Border.all(color: goldAccent.withValues(alpha: 0.28)),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: const [
-            _QuickServiceItem(
-              icon: Icons.menu_book_outlined,
-              label: 'القرآن',
-            ),
-            _QuickServiceItem(
-              icon: Icons.explore_outlined,
-              label: 'القبلة',
-            ),
-            _QuickServiceItem(
-              icon: Icons.nights_stay_outlined,
-              label: 'الأذكار',
-            ),
-          ],
+        child: Wrap(
+          spacing: 12,
+          runSpacing: 14,
+          alignment: WrapAlignment.spaceAround,
+          children: _services.map((item) {
+            final label = item['label'] as String;
+            final icon = item['icon'] as IconData;
+            return _QuickServiceItem(
+              icon: icon,
+              label: label,
+              onTap: () {
+                if (label == 'الأذكار') {
+                  // يُترك مسار الأذكار كما هو
+                  return;
+                }
+                openSakinaService(context, label);
+              },
+            );
+          }).toList(),
         ),
       ),
     );
@@ -667,42 +715,58 @@ class _QuickServicesGrid extends StatelessWidget {
 class _QuickServiceItem extends StatelessWidget {
   final IconData icon;
   final String label;
+  final VoidCallback onTap;
 
   const _QuickServiceItem({
     required this.icon,
     required this.label,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     const Color goldAccent = Color(0xFFD9BE6B);
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: goldAccent.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(13),
-            border: Border.all(color: goldAccent.withValues(alpha: 0.35)),
+    return SizedBox(
+      width: 78,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: goldAccent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: goldAccent.withValues(alpha: 0.35)),
+                ),
+                child: Icon(icon, color: goldAccent, size: 21),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
           ),
-          child: Icon(icon, color: goldAccent, size: 21),
         ),
-        const SizedBox(height: 6),
-        Text(
-          label,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 12,
-            fontWeight: FontWeight.w500,
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
+
 class _InteractivePrayerTimesCard extends StatefulWidget {
   final String city;
   final String nextPrayerName;
@@ -1172,7 +1236,7 @@ class _InteractivePrayerTileState extends State<_InteractivePrayerTile> {
                     ),
                     const SizedBox(width: 7),
                     Flexible(
-                      child: Text(
+                                            child: Text(
                         '${widget.item.name} ${widget.item.time}',
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -1258,7 +1322,7 @@ class _InteractiveDailyVerseCardState
         if (!savedList.contains(_verseKey)) {
           savedList.add(_verseKey);
         }
-            } else {
+      } else {
         savedList.remove(_verseKey);
       }
 
