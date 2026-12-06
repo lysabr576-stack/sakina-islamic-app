@@ -10,6 +10,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      
       # 1. تحميل المشروع
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -21,18 +22,25 @@ jobs:
           set -e
 
           mkdir -p /tmp/sakina
+
           unzip -o sakina_flutter_source.zip -d /tmp/sakina
 
-          PROJECT_DIR=$(find /tmp/sakina -name pubspec.yaml -printf '%h\n' -print -quit)
+          PUBSPEC=$(find /tmp/sakina -name pubspec.yaml -type f -print -quit)
 
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: Flutter project not found!"
+          if [ -z "$PUBSPEC" ]; then
+            echo "ERROR: pubspec.yaml not found!"
             exit 1
           fi
 
+          PROJECT_DIR=$(dirname "$PUBSPEC")
+
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-          echo "Flutter project: $PROJECT_DIR"
+          echo "Flutter project found:"
+          echo "$PROJECT_DIR"
+
+          echo "Checking pubspec.yaml:"
+          ls -l "$PUBSPEC"
 
       # 3. إعداد Java 17
       - name: Setup Java 17
