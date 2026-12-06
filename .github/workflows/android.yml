@@ -58,7 +58,10 @@ jobs:
 
       # 5. تجهيز Android SDK
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
+          accept-android-sdk-licenses: true
 
       # 6. تثبيت مكونات Android SDK
       - name: Install Android SDK components
@@ -67,14 +70,12 @@ jobs:
           set -e
 
           sdkmanager --install \
-            "platform-tools" \
             "platforms;android-33" \
             "platforms;android-35" \
             "build-tools;35.0.0"
 
-          yes | sdkmanager --licenses || true
-
-          echo "Android SDK components installed."
+          echo "Android SDK components installed successfully."
+          
 
       # 7. إنشاء ملفات Android
       - name: Generate Android platform
