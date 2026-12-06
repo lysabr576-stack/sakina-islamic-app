@@ -203,7 +203,6 @@ jobs:
           a_start, a_end = android_block
           android_body = content[a_start + 1:a_end]
 
-          # تحديث compileSdk داخل بلوك android إن وُجد
           android_body = re.sub(
               r'(?m)^[ \t]*compileSdk(?:\s*=|\s+).*?(?:\r?\n)?',
               '',
@@ -211,7 +210,6 @@ jobs:
           )
           android_body = f"\n    {compile_sdk_line}\n" + android_body.lstrip("\r\n")
 
-          # ضبط compileOptions
           compile_block = find_block(android_body, "compileOptions")
           if compile_block is None:
               android_body = android_body.rstrip() + "\n\n    compileOptions {\n    }\n"
@@ -237,7 +235,6 @@ jobs:
           android_body = android_body[:o_start + 1] + options_body + android_body[o_end:]
           content = content[:a_start + 1] + android_body + content[a_end:]
 
-          # ضبط dependencies
           deps_block = find_block(content, "dependencies")
           if deps_block is None:
               content = content.rstrip() + f"\n\ndependencies {{\n    {desugar_dep}\n}}\n"
@@ -255,7 +252,6 @@ jobs:
           with open(path, "w", encoding="utf-8") as f:
               f.write(content)
 
-          # تحديث compileSdk لأي مكتبة فرعية (مثل geocoding_android) إذا كان أقل من 35
           for prop_name in ("gradle.properties", "local.properties"):
               prop_path = os.path.join(android_dir, prop_name)
               if os.path.exists(prop_path):
