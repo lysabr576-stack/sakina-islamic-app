@@ -25,6 +25,17 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Cache Gradle and Android SDK
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.android
+          key: ${{ runner.os }}-sakina-cache-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-sakina-cache-
+
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
@@ -38,15 +49,12 @@ jobs:
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
-
           path = "android/app/src/main/AndroidManifest.xml"
           ns = "http://schemas.android.com/apk/res/android"
           ET.register_namespace("android", ns)
-
           tree = ET.parse(path)
           root = tree.getroot()
           existing = {e.attrib.get(f"{{{ns}}}name") for e in root.findall("uses-permission")}
-
           perms = [
               "android.permission.INTERNET",
               "android.permission.ACCESS_FINE_LOCATION",
@@ -56,14 +64,12 @@ jobs:
               "android.permission.RECEIVE_BOOT_COMPLETED",
               "android.permission.WAKE_LOCK",
           ]
-
           app_idx = next((i for i, c in enumerate(root) if c.tag == "application"), len(root))
           added = 0
           for p in perms:
               if p not in existing:
                   root.insert(app_idx + added, ET.Element("uses-permission", {f"{{{ns}}}name": p}))
                   added += 1
-
           ET.indent(tree, space="    ")
           tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
@@ -72,20 +78,16 @@ jobs:
         run: |
           python3 - <<'PY'
           import os, re
-
           app_dir = "android/app"
           gradle_path = os.path.join(app_dir, "build.gradle.kts") if os.path.exists(os.path.join(app_dir, "build.gradle.kts")) else os.path.join(app_dir, "build.gradle")
           is_kts = gradle_path.endswith(".kts")
-
           with open(gradle_path, encoding="utf-8") as f:
               text = f.read()
-
           sdk_line = "compileSdk = 36" if is_kts else "compileSdk 36"
           src_line = "sourceCompatibility = JavaVersion.VERSION_17" if is_kts else "sourceCompatibility JavaVersion.VERSION_17"
           tgt_line = "targetCompatibility = JavaVersion.VERSION_17" if is_kts else "targetCompatibility JavaVersion.VERSION_17"
           desugar_line = "isCoreLibraryDesugaringEnabled = true" if is_kts else "coreLibraryDesugaringEnabled true"
           desugar_dep = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' if is_kts else "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
-
           def get_block(src, name):
               m = re.search(r'(?m)^[ \t]*' + re.escape(name) + r'[ \t]*\{', src)
               if not m:
@@ -100,12 +102,10 @@ jobs:
                       if depth == 0:
                           return start, i
               raise RuntimeError(f"Unclosed block: {name}")
-
           a_start, a_end = get_block(text, "android")
           a_body = text[a_start + 1:a_end]
           a_body = re.sub(r'(?m)^[ \t]*compileSdk(?:\s*=|\s+).*?(?:\r?\n)?', '', a_body)
           a_body = f"\n    {sdk_line}\n" + a_body.lstrip("\r\n")
-
           c_block = get_block(a_body, "compileOptions")
           if not c_block:
               a_body = a_body.rstrip() + "\n\n    compileOptions {\n    }\n"
@@ -116,9 +116,7 @@ jobs:
               c_body = re.sub(r'(?m)^[ \t]*' + k + r'\b.*(?:\r?\n)?', '', c_body)
           c_body = c_body.rstrip() + f"\n        {src_line}\n        {tgt_line}\n        {desugar_line}\n    "
           a_body = a_body[:c_start + 1] + c_body + a_body[c_end:]
-
           text = text[:a_start + 1] + a_body + text[a_end:]
-
           d_block = get_block(text, "dependencies")
           if not d_block:
               text = text.rstrip() + f"\n\ndependencies {{\n    {desugar_dep}\n}}\n"
@@ -128,10 +126,8 @@ jobs:
               d_body = re.sub(r'(?m)^[ \t]*coreLibraryDesugaring\b.*(?:\r?\n)?', '', d_body)
               d_body = d_body.rstrip() + f"\n    {desugar_dep}\n"
               text = text[:d_start + 1] + d_body + text[d_end:]
-
           with open(gradle_path, "w", encoding="utf-8") as f:
               f.write(text)
-
           root_kts = "android/build.gradle.kts"
           root_groovy = "android/build.gradle"
           if os.path.exists(root_kts):
