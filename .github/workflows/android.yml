@@ -67,6 +67,82 @@ jobs:
           tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
 
+      - name: Enable core library desugaring for notifications
+        run: |
+          python3 - "$PROJECT_DIR/android/app" <<'PY'
+          import os, re, sys
+
+          app_dir = sys.argv[1]
+          kts_path = os.path.join(app_dir, "build.gradle.kts")
+          groovy_path = os.path.join(app_dir, "build.gradle")
+
+          if os.path.exists(kts_path):
+              with open(kts_path, "r", encoding="utf-8") as f:
+                  content = f.read()
+
+              if "isCoreLibraryDesugaringEnabled" not in content:
+                  if "compileOptions {" in content:
+                      content = content.replace(
+                          "compileOptions {",
+                          "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
+                          1,
+                      )
+                  elif "android {" in content:
+                      content = content.replace(
+                          "android {",
+                          "android {\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n    }",
+                          1,
+                      )
+
+              desugar_line = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+              if "desugar_jdk_libs" not in content:
+                  if re.search(r"dependencies\s*\{", content):
+                      content = re.sub(
+                          r"(dependencies\s*\{)",
+                          r"\1\n" + desugar_line,
+                          content,
+                          count=1,
+                      )
+                  else:
+                      content += f"\ndependencies {{\n{desugar_line}\n}}\n"
+
+              with open(kts_path, "w", encoding="utf-8") as f:
+                  f.write(content)
+
+          elif os.path.exists(groovy_path):
+              with open(groovy_path, "r", encoding="utf-8") as f:
+                  content = f.read()
+
+              if "coreLibraryDesugaringEnabled" not in content:
+                  if "compileOptions {" in content:
+                      content = content.replace(
+                          "compileOptions {",
+                          "compileOptions {\n        coreLibraryDesugaringEnabled true",
+                          1,
+                      )
+                  elif "android {" in content:
+                      content = content.replace(
+                          "android {",
+                          "android {\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n    }",
+                          1,
+                      )
+
+              desugar_line = "    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+              if "desugar_jdk_libs" not in content:
+                  if re.search(r"dependencies\s*\{", content):
+                      content = re.sub(
+                          r"(dependencies\s*\{)",
+                          r"\1\n" + desugar_line,
+                          content,
+                          count=1,
+                      )
+                  else:
+                      content += f"\ndependencies {{\n{desugar_line}\n}}\n"
+
+              with open(groovy_path, "w", encoding="utf-8") as f:
+                  f.write(content)
+          PY
+
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
@@ -77,4 +153,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: sakina-android-apk
-          path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
+          path: ${{env.PROJECT_DIR}}/build/app/outputs/flutter-apk/app-release.apk
+          
