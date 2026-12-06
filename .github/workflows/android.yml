@@ -29,11 +29,13 @@ jobs:
 
       - name: Configure Android permissions for location and Adhan notifications
         run: |
-          MANIFEST="$PROJECT_DIR/android/app/src/main/AndroidManifest.xml"
-          python3 - <<'PY'
-          import os, xml.etree.ElementTree as ET
+          python3 - "$PROJECT_DIR/android/app/src/main/AndroidManifest.xml" <<'PY'
+          import os, sys, xml.etree.ElementTree as ET
 
-          path = os.environ["MANIFEST"]
+          path = sys.argv[1]
+          if not os.path.exists(path):
+              raise FileNotFoundError(f"AndroidManifest.xml not found at: {path}")
+
           ET.register_namespace("android", "http://schemas.android.com/apk/res/android")
           tree = ET.parse(path)
           root = tree.getroot()
@@ -76,4 +78,3 @@ jobs:
         with:
           name: sakina-android-apk
           path: ${{ env.PROJECT_DIR }}/build/app/outputs/flutter-apk/app-release.apk
-          
