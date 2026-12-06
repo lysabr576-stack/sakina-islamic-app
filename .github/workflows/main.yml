@@ -32,8 +32,9 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ~/.android
-          key: ${{ runner.os }}-sakina-cache-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
+          key: ${{ runner.os }}-sakina-cache-v2-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
           restore-keys: |
+            ${{ runner.os }}-sakina-cache-v2-
             ${{ runner.os }}-sakina-cache-
 
       - name: Setup Android SDK
@@ -134,20 +135,48 @@ jobs:
               with open(root_kts, encoding="utf-8") as f:
                   r = f.read()
               if "subprojects {" not in r:
-                  r += '\nsubprojects {\n    afterEvaluate {\n        val ext = extensions.findByName("android")\n        if (ext != null) {\n            try {\n                val cur = ext.javaClass.getMethod("getCompileSdk").invoke(ext) as? Int\n                if (cur != null && cur < 36) {\n                    ext.javaClass.getMethod("setCompileSdk", Int::class.javaPrimitiveType).invoke(ext, 36)\n                }\n            } catch (_: Exception) {}\n        }\n    }\n}\n'
+                  r += '\nsubprojects {\n    afterEvaluate {\n        val ext = extensions.findByName("android")\n        if (ext != null) {\n            try {\n                ext.javaClass.getMethod("setCompileSdk", Int::class.javaPrimitiveType).invoke(ext, 36)\n            } catch (_: Exception) {}\n        }\n    }\n}\n'
                   with open(root_kts, "w", encoding="utf-8") as f:
                       f.write(r)
           elif os.path.exists(root_groovy):
               with open(root_groovy, encoding="utf-8") as f:
                   r = f.read()
               if "subprojects {" not in r:
-                  r += '\nsubprojects {\n    afterEvaluate {\n        if (project.hasProperty("android")) {\n            def cur = project.android.compileSdk\n            if (cur != null && cur < 36) project.android.compileSdk = 36\n        }\n    }\n}\n'
+                  r += '\nsubprojects {\n    afterEvaluate {\n        if (project.hasProperty("android")) {\n            project.android.compileSdk = 36\n        }\n    }\n}\n'
                   with open(root_groovy, "w", encoding="utf-8") as f:
                       f.write(r)
           PY
 
-      - name: Install dependencies
-        run: flutter pub get
+      - name: Install dependencies and patch geocoding SDK
+        run: |
+          flutter pub get
+          python3 - <<'PY'
+          import glob, os, re
+
+          roots = [
+              os.path.expanduser("~/.pub-cache"),
+              "/opt/hostedtoolcache/flutter",
+          ]
+          pub_cache = os.environ.get("PUB_CACHE")
+          if pub_cache:
+              roots.insert(0, pub_cache)
+
+          patched = 0
+          for root in roots:
+              if not os.path.exists(root):
+                  continue
+              for path in glob.glob(os.path.join(root, "**", "geocoding_android*", "**", "build.gradle*"), recursive=True):
+                  with open(path, encoding="utf-8") as f:
+                      src = f.read()
+                  new_src = re.sub(r'\bcompileSdk(?:Version)?\s*=?\s*\d+', 'compileSdk = 36', src)
+                  new_src = re.sub(r'\bcompileSdk(?:Version)?\s+\d+', 'compileSdk 36', new_src)
+                  if new_src != src:
+                      with open(path, "w", encoding="utf-8") as f:
+                          f.write(new_src)
+                      patched += 1
+                      print("Patched:", path)
+          print("Patched files:", patched)
+          PY
 
       - name: Build APK
         run: flutter build apk --release
