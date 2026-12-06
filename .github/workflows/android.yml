@@ -247,13 +247,14 @@ jobs:
                   val androidExt = extensions.findByName("android")
                   if (androidExt != null) {
                       try {
-                          val getCompileSdk = androidExt.javaClass.getMethod("getCompileSdk")
-                          val current = getCompileSdk.invoke(androidExt) as? Int
-                          if (current != null && current < 36) {
-                              val setCompileSdk = androidExt.javaClass.getMethod("setCompileSdk", Int::class.javaPrimitiveType)
-                              setCompileSdk.invoke(androidExt, 36)
-                          }
-                      } catch (_: Exception) {}
+                          val setCompileSdk = androidExt.javaClass.getMethod("setCompileSdk", Int::class.javaPrimitiveType)
+                          setCompileSdk.invoke(androidExt, 36)
+                      } catch (_: Exception) {
+                          try {
+                              val setCompileSdkVersion = androidExt.javaClass.getMethod("setCompileSdkVersion", Int::class.javaPrimitiveType)
+                              setCompileSdkVersion.invoke(androidExt, 36)
+                          } catch (_: Exception) {}
+                      }
                   }
               }
           }
@@ -268,10 +269,7 @@ jobs:
           subprojects {
               afterEvaluate {
                   if (project.hasProperty("android")) {
-                      def current = project.android.compileSdk
-                      if (current != null && current < 36) {
-                          project.android.compileSdk = 36
-                      }
+                      project.android.compileSdk = 36
                   }
               }
           }
