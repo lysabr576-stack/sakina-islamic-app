@@ -694,11 +694,11 @@ class _QuickServicesGrid extends StatelessWidget {
           color: const Color(0xFF1A3D2F).withValues(alpha: 0.85),
           border: Border.all(color: goldAccent.withValues(alpha: 0.28)),
         ),
-        child: Wrap(
+                child: Wrap(
           spacing: 12,
           runSpacing: 14,
           alignment: WrapAlignment.spaceAround,
-          children: _services.map((item) {
+          children: _services.map<Widget>((item) {
             return _QuickServiceItem(
               icon: item.icon,
               label: item.label,
@@ -710,7 +710,7 @@ class _QuickServicesGrid extends StatelessWidget {
                 openSakinaService(context, item.label);
               },
             );
-                    }).toList<Widget>(),
+          }).toList(),
         ),
       ),
     );
