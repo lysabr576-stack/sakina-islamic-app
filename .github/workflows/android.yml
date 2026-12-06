@@ -19,22 +19,18 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-
           if [ ! -f "sakina_flutter_source.zip" ]; then
             echo "ERROR: sakina_flutter_source.zip not found!"
             exit 1
           fi
-
           rm -rf /tmp/sakina
           mkdir -p /tmp/sakina
           unzip -q -o sakina_flutter_source.zip -d /tmp/sakina
-
           PUBSPEC=$(find /tmp/sakina -name "pubspec.yaml" -type f -print -quit)
           if [ -z "$PUBSPEC" ]; then
             echo "ERROR: pubspec.yaml not found inside archive!"
             exit 1
           fi
-
           PROJECT_DIR=$(dirname "$PUBSPEC")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
           echo "Flutter project directory: $PROJECT_DIR"
@@ -53,22 +49,23 @@ jobs:
           channel: stable
           cache: true
 
-      # 5. تخزين ملفات Gradle مؤقتًا لتسريع البناء
-      - name: Cache Gradle packages
+      # 5. تخزين ملفات Gradle و Android SDK مؤقتًا لتسريع البناء
+      - name: Cache Gradle and Android SDK
         uses: actions/cache@v4
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+            ~/.android
+          key: ${{ runner.os }}-sakina-cache-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/pubspec.lock') }}
           restore-keys: |
-            ${{ runner.os }}-gradle-
+            ${{ runner.os }}-sakina-cache-
 
       # 6. تجهيز Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
           accept-android-sdk-licenses: true
 
       # 7. توليد ملفات Android
@@ -77,7 +74,6 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-
           flutter create \
             --platforms=android \
             --org com.sakina \
@@ -92,18 +88,14 @@ jobs:
           import os
           import sys
           import xml.etree.ElementTree as ET
-
           path = sys.argv[1]
           if not os.path.exists(path):
               raise FileNotFoundError(f"Manifest not found: {path}")
-
           ANDROID_NS = "http://schemas.android.com/apk/res/android"
           ET.register_namespace("android", ANDROID_NS)
-
           tree = ET.parse(path)
           root = tree.getroot()
           ns_prefix = f"{{{ANDROID_NS}}}"
-
           permissions = [
               "android.permission.INTERNET",
               "android.permission.ACCESS_FINE_LOCATION",
@@ -113,37 +105,32 @@ jobs:
               "android.permission.RECEIVE_BOOT_COMPLETED",
               "android.permission.WAKE_LOCK",
           ]
-
           existing = {
               elem.attrib.get(f"{ns_prefix}name")
               for elem in root.findall("uses-permission")
           }
-
           app_index = next(
               (i for i, child in enumerate(root) if child.tag == "application"),
               len(root)
           )
-
           added = 0
           for perm in permissions:
               if perm not in existing:
                   elem = ET.Element("uses-permission", {f"{ns_prefix}name": perm})
                   root.insert(app_index + added, elem)
                   added += 1
-
           ET.indent(tree, space="    ")
           tree.write(path, encoding="utf-8", xml_declaration=True)
           print(f"Configured AndroidManifest.xml successfully ({added} permissions added).")
           PY
 
-      # 9. ضبط compileSdk=35، Java 17، و Core Library Desugaring
-      - name: Configure Android SDK 35, Java 17, and Desugaring
+      # 9. ضبط compileSdk=36، Java 17، و Core Library Desugaring
+      - name: Configure Android SDK 36, Java 17, and Desugaring
         shell: bash
         run: |
           set -euo pipefail
           ANDROID_DIR="$PROJECT_DIR/android"
           APP_DIR="$ANDROID_DIR/app"
-
           if [ -f "$APP_DIR/build.gradle.kts" ]; then
             GRADLE_FILE="$APP_DIR/build.gradle.kts"
             IS_KTS=true
@@ -154,32 +141,27 @@ jobs:
             echo "ERROR: App Gradle file not found!"
             exit 1
           fi
-
           python3 - "$GRADLE_FILE" "$IS_KTS" "$ANDROID_DIR" <<'PY'
           import os
           import re
           import sys
-
           path = sys.argv[1]
           is_kts = sys.argv[2] == "true"
           android_dir = sys.argv[3]
-
           with open(path, encoding="utf-8") as f:
               content = f.read()
-
           if is_kts:
               desugar_flag = "isCoreLibraryDesugaringEnabled = true"
               desugar_dep = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
               java_source = "sourceCompatibility = JavaVersion.VERSION_17"
               java_target = "targetCompatibility = JavaVersion.VERSION_17"
-              compile_sdk_line = "compileSdk = 35"
+              compile_sdk_line = "compileSdk = 36"
           else:
               desugar_flag = "coreLibraryDesugaringEnabled true"
               desugar_dep = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
               java_source = "sourceCompatibility JavaVersion.VERSION_17"
               java_target = "targetCompatibility JavaVersion.VERSION_17"
-              compile_sdk_line = "compileSdk 35"
-
+              compile_sdk_line = "compileSdk 36"
           def find_block(text, name):
               pattern = re.compile(r'(?m)^[ \t]*' + re.escape(name) + r'[ \t]*\{')
               match = pattern.search(text)
@@ -195,29 +177,23 @@ jobs:
                       if depth == 0:
                           return start, i
               raise RuntimeError(f"Unclosed block: {name}")
-
           android_block = find_block(content, "android")
           if android_block is None:
               raise RuntimeError("Top-level 'android {' block not found")
-
           a_start, a_end = android_block
           android_body = content[a_start + 1:a_end]
-
           android_body = re.sub(
-              r'(?m)^[ \t]*compileSdk(?:\s*=|\s+).*?(?:\r?\n)?',
+              r'(?m)^[ \t]*compileSdk\b.*(?:\r?\n)?',
               '',
               android_body
           )
           android_body = f"\n    {compile_sdk_line}\n" + android_body.lstrip("\r\n")
-
           compile_block = find_block(android_body, "compileOptions")
           if compile_block is None:
               android_body = android_body.rstrip() + "\n\n    compileOptions {\n    }\n"
               compile_block = find_block(android_body, "compileOptions")
-
           o_start, o_end = compile_block
           options_body = android_body[o_start + 1:o_end]
-
           for key in (
               "sourceCompatibility",
               "targetCompatibility",
@@ -225,16 +201,13 @@ jobs:
               "coreLibraryDesugaringEnabled",
           ):
               options_body = re.sub(r'(?m)^[ \t]*' + key + r'\b.*(?:\r?\n)?', '', options_body)
-
           options_body = options_body.rstrip() + (
               f"\n        {java_source}\n"
               f"        {java_target}\n"
               f"        {desugar_flag}\n    "
           )
-
           android_body = android_body[:o_start + 1] + options_body + android_body[o_end:]
           content = content[:a_start + 1] + android_body + content[a_end:]
-
           deps_block = find_block(content, "dependencies")
           if deps_block is None:
               content = content.rstrip() + f"\n\ndependencies {{\n    {desugar_dep}\n}}\n"
@@ -248,10 +221,8 @@ jobs:
               )
               deps_body = deps_body.rstrip() + f"\n    {desugar_dep}\n"
               content = content[:d_start + 1] + deps_body + content[d_end:]
-
           with open(path, "w", encoding="utf-8") as f:
               f.write(content)
-
           for prop_name in ("gradle.properties", "local.properties"):
               prop_path = os.path.join(android_dir, prop_name)
               if os.path.exists(prop_path):
@@ -259,15 +230,13 @@ jobs:
                       ptext = pf.read()
                   ptext = re.sub(
                       r'(?m)^(flutter\.compileSdkVersion|android\.compileSdk)=\d+',
-                      r'\1=35',
+                      r'\1=36',
                       ptext
                   )
                   with open(prop_path, "w", encoding="utf-8") as pf:
                       pf.write(ptext)
-
           root_kts = os.path.join(android_dir, "build.gradle.kts")
           root_groovy = os.path.join(android_dir, "build.gradle")
-
           if os.path.exists(root_kts):
               with open(root_kts, encoding="utf-8") as rf:
                   rtext = rf.read()
@@ -280,9 +249,9 @@ jobs:
                       try {
                           val getCompileSdk = androidExt.javaClass.getMethod("getCompileSdk")
                           val current = getCompileSdk.invoke(androidExt) as? Int
-                          if (current != null && current < 35) {
+                          if (current != null && current < 36) {
                               val setCompileSdk = androidExt.javaClass.getMethod("setCompileSdk", Int::class.javaPrimitiveType)
-                              setCompileSdk.invoke(androidExt, 35)
+                              setCompileSdk.invoke(androidExt, 36)
                           }
                       } catch (_: Exception) {}
                   }
@@ -300,8 +269,8 @@ jobs:
               afterEvaluate {
                   if (project.hasProperty("android")) {
                       def current = project.android.compileSdk
-                      if (current != null && current < 35) {
-                          project.android.compileSdk = 35
+                      if (current != null && current < 36) {
+                          project.android.compileSdk = 36
                       }
                   }
               }
@@ -309,9 +278,9 @@ jobs:
           """
                   with open(root_groovy, "w", encoding="utf-8") as rf:
                       rf.write(rtext)
-
-          print("Updated SDK 35, Java 17, and Desugaring successfully.")
+          print("Updated SDK 36, Java 17, and Desugaring successfully.")
           PY
+          grep -n "compileSdk" "$GRADLE_FILE" || true
 
       # 10. جلب الاعتماديات وبناء APK
       - name: Get dependencies & Build Release APK
@@ -319,7 +288,6 @@ jobs:
         run: |
           set -euo pipefail
           cd "$PROJECT_DIR"
-
           flutter pub get
           flutter build apk --release
 
@@ -329,12 +297,10 @@ jobs:
         run: |
           set -euo pipefail
           APK="$PROJECT_DIR/build/app/outputs/flutter-apk/app-release.apk"
-
           if [ ! -f "$APK" ]; then
             echo "ERROR: APK was not generated!"
             exit 1
           fi
-
           ls -lh "$APK"
 
       # 12. رفع ملف APK
