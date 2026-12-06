@@ -81,17 +81,19 @@ jobs:
                   content = f.read()
 
               if "isCoreLibraryDesugaringEnabled" not in content:
-                  if "compileOptions {" in content:
-                      content = content.replace(
-                          "compileOptions {",
-                          "compileOptions {\n        isCoreLibraryDesugaringEnabled = true",
-                          1,
+                  if re.search(r"compileOptions\s*\{", content):
+                      content = re.sub(
+                          r"(compileOptions\s*\{)",
+                          r"\1\n        isCoreLibraryDesugaringEnabled = true",
+                          content,
+                          count=1,
                       )
-                  elif "android {" in content:
-                      content = content.replace(
-                          "android {",
-                          "android {\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n    }",
-                          1,
+                  elif re.search(r"android\s*\{", content):
+                      content = re.sub(
+                          r"(android\s*\{)",
+                          r"\1\n    compileOptions {\n        isCoreLibraryDesugaringEnabled = true\n    }",
+                          content,
+                          count=1,
                       )
 
               desugar_line = '    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
@@ -108,23 +110,26 @@ jobs:
 
               with open(kts_path, "w", encoding="utf-8") as f:
                   f.write(content)
+              print("Updated build.gradle.kts with desugaring.")
 
           elif os.path.exists(groovy_path):
               with open(groovy_path, "r", encoding="utf-8") as f:
                   content = f.read()
 
               if "coreLibraryDesugaringEnabled" not in content:
-                  if "compileOptions {" in content:
-                      content = content.replace(
-                          "compileOptions {",
-                          "compileOptions {\n        coreLibraryDesugaringEnabled true",
-                          1,
+                  if re.search(r"compileOptions\s*\{", content):
+                      content = re.sub(
+                          r"(compileOptions\s*\{)",
+                          r"\1\n        coreLibraryDesugaringEnabled true",
+                          content,
+                          count=1,
                       )
-                  elif "android {" in content:
-                      content = content.replace(
-                          "android {",
-                          "android {\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n    }",
-                          1,
+                  elif re.search(r"android\s*\{", content):
+                      content = re.sub(
+                          r"(android\s*\{)",
+                          r"\1\n    compileOptions {\n        coreLibraryDesugaringEnabled true\n    }",
+                          content,
+                          count=1,
                       )
 
               desugar_line = "    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
@@ -141,6 +146,9 @@ jobs:
 
               with open(groovy_path, "w", encoding="utf-8") as f:
                   f.write(content)
+              print("Updated build.gradle with desugaring.")
+          else:
+              raise FileNotFoundError(f"No build.gradle(.kts) found in {app_dir}")
           PY
 
       - name: Build APK
