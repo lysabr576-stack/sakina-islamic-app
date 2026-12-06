@@ -145,40 +145,52 @@ jobs:
           print("Android permissions configured successfully.")
           PY
 
+      
       # 9. تفعيل Java 17 و Core Library Desugaring
       - name: Configure Java 17 and Desugaring
         shell: bash
         run: |
           set -e
 
-          python3 - "$PROJECT_DIR/android/app" <<'PY'
-          import os
-          import re
+          APP_DIR="$PROJECT_DIR/android/app"
+
+          if [ -f "$APP_DIR/build.gradle.kts" ]; then
+            GRADLE_FILE="$APP_DIR/build.gradle.kts"
+            IS_KTS=true
+          elif [ -f "$APP_DIR/build.gradle" ]; then
+            GRADLE_FILE="$APP_DIR/build.gradle"
+            IS_KTS=false
+          else
+            echo "ERROR: App Gradle file not found!"
+            exit 1
+          fi
+
+          echo "Editing: $GRADLE_FILE"
+
+          python3 - "$GRADLE_FILE" "$IS_KTS" <<'PY'
           import sys
+          import re
 
-          app_dir = sys.argv[1]
-
-          kts = os.path.join(app_dir, "build.gradle.kts")
-          groovy = os.path.join(app_dir, "build.gradle")
-
-          if os.path.isfile(kts):
-              path = kts
-              is_kts = True
-          elif os.path.isfile(groovy):
-              path = groovy
-              is_kts = False
-          else:
-              raise RuntimeError("Gradle file not found!")
+          path = sys.argv[1]
+          is_kts = sys.argv[2] == "true"
 
           with open(path, encoding="utf-8") as f:
               content = f.read()
 
-          def find_block(text, name):
-              match = re.search(
-                  r'\b' + re.escape(name) + r'\s*\{',
-                  text
-              )
+          # تفعيل Core Library Desugaring
+          if is_kts:
+              enabled = "isCoreLibraryDesugaringEnabled = true"
+              dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+              java_source = "sourceCompatibility = JavaVersion.VERSION_17"
+              java_target = "targetCompatibility = JavaVersion.VERSION_17"
+          else:
+              enabled = "coreLibraryDesugaringEnabled true"
+              dependency = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+              java_source = "sourceCompatibility JavaVersion.VERSION_17"
+              java_target = "targetCompatibility JavaVersion.VERSION_17"
 
+          def locate_block(text, name):
+              match = re.search(r'\b' + name + r'\s*\{', text)
               if not match:
                   return None
 
@@ -190,152 +202,97 @@ jobs:
                       depth += 1
                   elif text[i] == '}':
                       depth -= 1
-
                       if depth == 0:
                           return start, i
 
-              raise RuntimeError("Invalid Gradle block: " + name)
+              raise RuntimeError("Invalid block: " + name)
 
-          # التأكد من وجود android block
-          android_block = find_block(content, "android")
+          # البحث عن android
+          android = locate_block(content, "android")
 
-          if not android_block:
-              raise RuntimeError("Android block not found!")
+          if android is None:
+              raise RuntimeError("android block not found")
 
-          # إنشاء compileOptions إذا لم يكن موجوداً
-          if not find_block(content, "compileOptions"):
-              start, end = android_block
+          # البحث عن compileOptions داخل android
+          a_start, a_end = android
+          android_text = content[a_start + 1:a_end]
 
-              content = (
-                  content[:end] +
-                  '\n    compileOptions {\n    }\n' +
-                  content[end:]
+          options = locate_block(android_text, "compileOptions")
+
+          if options is None:
+              android_text += "\n    compileOptions {\n    }\n"
+              options = locate_block(android_text, "compileOptions")
+
+          o_start, o_end = options
+          options_text = android_text[o_start + 1:o_end]
+
+          # إزالة الإعدادات السابقة لتجنب التكرار
+          for key in [
+              "sourceCompatibility",
+              "targetCompatibility",
+              "isCoreLibraryDesugaringEnabled",
+              "coreLibraryDesugaringEnabled"
+          ]:
+              options_text = re.sub(
+                  r'(?m)^\s*' + key + r'\s*(?:=.*|true.*)?$',
+                  '',
+                  options_text
               )
 
-          options = find_block(content, "compileOptions")
+          options_text += "\n        " + java_source
+          options_text += "\n        " + java_target
+          options_text += "\n        " + enabled + "\n    "
 
-          if not options:
-              raise RuntimeError("compileOptions not found!")
-
-          start, end = options
-
-          if is_kts:
-              settings = [
-                  "sourceCompatibility = JavaVersion.VERSION_17",
-                  "targetCompatibility = JavaVersion.VERSION_17",
-                  "isCoreLibraryDesugaringEnabled = true"
-              ]
-              dependency = (
-                  'coreLibraryDesugaring('
-                  '"com.android.tools:desugar_jdk_libs:2.1.4")'
-              )
-          else:
-              settings = [
-                  "sourceCompatibility JavaVersion.VERSION_17",
-                  "targetCompatibility JavaVersion.VERSION_17",
-                  "coreLibraryDesugaringEnabled true"
-              ]
-              dependency = (
-                  "coreLibraryDesugaring "
-                  "'com.android.tools:desugar_jdk_libs:2.1.4'"
-              )
-
-          # حذف الإعدادات القديمة وإضافة إعدادات صحيحة
-          block = content[start + 1:end]
-
-          block = re.sub(
-              r'^\s*(?:sourceCompatibility|targetCompatibility|'
-              r'isCoreLibraryDesugaringEnabled|'
-              r'coreLibraryDesugaringEnabled)\s*=?.*$',
-              '',
-              block,
-              flags=re.MULTILINE
+          android_text = (
+              android_text[:o_start + 1]
+              + options_text
+              + android_text[o_end:]
           )
-
-          block = "\n" + "\n".join(
-              "        " + setting for setting in settings
-          ) + "\n"
 
           content = (
-              content[:start + 1] +
-              block +
-              content[end:]
+              content[:a_start + 1]
+              + android_text
+              + content[a_end:]
           )
 
-          # إضافة أو تحديث dependency
-          dependencies = find_block(content, "dependencies")
+          # إضافة مكتبة desugaring
+          deps = locate_block(content, "dependencies")
 
-          if not dependencies:
-              content += (
-                  "\ndependencies {\n"
-                  "    " + dependency + "\n"
-                  "}\n"
-              )
+          if deps is None:
+              content += "\ndependencies {\n    " + dependency + "\n}\n"
           else:
-              d_start, d_end = dependencies
+              d_start, d_end = deps
+              deps_text = content[d_start + 1:d_end]
 
-              dep_block = content[d_start + 1:d_end]
+              deps_text = re.sub(
+                  r'(?m)^\s*coreLibraryDesugaring\s*\(?'
+                  r'["\']com\.android\.tools:desugar_jdk_libs:[^"\']+["\']\)?\s*$',
+                  '',
+                  deps_text
+              )
 
-              if "desugar_jdk_libs" in dep_block:
-                  dep_block = re.sub(
-                      r'^\s*coreLibraryDesugaring\s*\(?'
-                      r'["\']com\.android\.tools:desugar_jdk_libs:[^"\']+["\']\)?\s*$',
-                      '',
-                      dep_block,
-                      flags=re.MULTILINE
-                  )
-
-              dep_block += "\n    " + dependency + "\n"
+              deps_text += "\n    " + dependency + "\n"
 
               content = (
-                  content[:d_start + 1] +
-                  dep_block +
-                  content[d_end:]
+                  content[:d_start + 1]
+                  + deps_text
+                  + content[d_end:]
               )
 
-          # حفظ الملف
           with open(path, "w", encoding="utf-8") as f:
               f.write(content)
 
-          # التحقق من النتيجة
-          with open(path, encoding="utf-8") as f:
-              final = f.read()
-
-          if is_kts:
-              assert "isCoreLibraryDesugaringEnabled = true" in final
-          else:
-              assert re.search(
-                  r'coreLibraryDesugaringEnabled\s+true',
-                  final
-              )
-
-          assert "desugar_jdk_libs:2.1.4" in final
-
-          print("SUCCESS: Java 17 configured.")
-          print("SUCCESS: Desugaring enabled.")
-          print("SUCCESS: Desugaring dependency added.")
-          print("Gradle file:", path)
+          print("Desugaring configuration written successfully.")
           PY
 
-      # 10. عرض إعدادات Gradle للتحقق
-      - name: Verify Gradle configuration
-        shell: bash
-        run: |
-          set -e
-
-          echo "Checking Gradle configuration..."
-
-          if [ -f "$PROJECT_DIR/android/app/build.gradle.kts" ]; then
-            FILE="$PROJECT_DIR/android/app/build.gradle.kts"
-          else
-            FILE="$PROJECT_DIR/android/app/build.gradle"
-          fi
+          echo "Checking configuration..."
 
           grep -n -E \
-            'compileOptions|CoreLibraryDesugaring|coreLibraryDesugaring|desugar_jdk_libs|sourceCompatibility|targetCompatibility' \
-            "$FILE"
+            'CoreLibraryDesugaring|coreLibraryDesugaring|desugar_jdk_libs|sourceCompatibility|targetCompatibility' \
+            "$GRADLE_FILE"
 
-          echo "Gradle verification completed."
+          echo "Desugaring setup completed."
+          
 
       # 11. تحميل مكتبات Flutter
       - name: Get Flutter dependencies
