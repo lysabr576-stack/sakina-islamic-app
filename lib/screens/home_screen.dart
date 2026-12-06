@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
+
 import 'package:adhan/adhan.dart' as adhan;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -11,6 +12,7 @@ import 'package:quran/quran.dart' as quran;
 import 'package:sakina/app_colors.dart';
 import 'package:sakina/services/prayer_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import 'arabesque_background.dart';
 
 class _VerseRef {
@@ -152,6 +154,7 @@ class _LocationInfo {
     required this.fromGps,
   });
 }
+
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
   @override
@@ -298,8 +301,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
   }
-
-  Future<_PrayerBoardState> _fetchOnline(
+    Future<_PrayerBoardState> _fetchOnline(
     DateTime now,
     _LocationInfo loc,
   ) async {
@@ -622,6 +624,84 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String _today() =>
       '${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}';
+}
+
+class _QuickServicesGrid extends StatelessWidget {
+  const _QuickServicesGrid();
+
+  @override
+  Widget build(BuildContext context) {
+    const Color goldAccent = Color(0xFFD9BE6B);
+
+    return Directionality(
+      textDirection: ui.TextDirection.rtl,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: const Color(0xFF1A3D2F).withValues(alpha: 0.85),
+          border: Border.all(color: goldAccent.withValues(alpha: 0.28)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
+          children: const [
+            _QuickServiceItem(
+              icon: Icons.menu_book_outlined,
+              label: 'القرآن',
+            ),
+            _QuickServiceItem(
+              icon: Icons.explore_outlined,
+              label: 'القبلة',
+            ),
+            _QuickServiceItem(
+              icon: Icons.nights_stay_outlined,
+              label: 'الأذكار',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _QuickServiceItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+
+  const _QuickServiceItem({
+    required this.icon,
+    required this.label,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const Color goldAccent = Color(0xFFD9BE6B);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: goldAccent.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(13),
+            border: Border.all(color: goldAccent.withValues(alpha: 0.35)),
+          ),
+          child: Icon(icon, color: goldAccent, size: 21),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          label,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
 }
 class _InteractivePrayerTimesCard extends StatefulWidget {
   final String city;
@@ -1113,6 +1193,7 @@ class _InteractivePrayerTileState extends State<_InteractivePrayerTile> {
     );
   }
 }
+
 class _InteractiveDailyVerseCard extends StatefulWidget {
   final int initialIndex;
   final int totalCount;
@@ -1177,7 +1258,7 @@ class _InteractiveDailyVerseCardState
         if (!savedList.contains(_verseKey)) {
           savedList.add(_verseKey);
         }
-      } else {
+            } else {
         savedList.remove(_verseKey);
       }
 
@@ -1617,5 +1698,6 @@ class _StarPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _StarPainter oldDelegate) =>
+      oldDelegate.color != color;
 }
