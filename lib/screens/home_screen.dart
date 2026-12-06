@@ -664,7 +664,7 @@ void openSakinaService(BuildContext context, String serviceTitle) {
 class _QuickServicesGrid extends StatelessWidget {
   const _QuickServicesGrid();
 
-  static const List> _services = [
+    static final List> _services = [
     {'icon': Icons.calendar_month_rounded, 'label': 'التقويم'},
     {'icon': Icons.menu_book_rounded, 'label': 'الأدعية'},
     {'icon': Icons.auto_awesome_rounded, 'label': 'أسماء الله الحسنى'},
@@ -672,7 +672,7 @@ class _QuickServicesGrid extends StatelessWidget {
     {'icon': Icons.checklist_rtl_rounded, 'label': 'المتعقب'},
     {'icon': Icons.nights_stay_outlined, 'label': 'صيام'},
     {'icon': Icons.nights_stay_rounded, 'label': 'الأذكار'},
-  ];
+  ];  
 
   @override
   Widget build(BuildContext context) {
