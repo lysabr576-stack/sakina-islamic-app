@@ -1,3 +1,4 @@
+
 name: Build Sakina APK
 
 on:
@@ -17,6 +18,7 @@ jobs:
       # 2. استخراج مشروع Flutter
       - name: Extract Flutter project
         run: |
+          set -e
           mkdir -p /tmp/sakina
           unzip -o sakina_flutter_source.zip -d /tmp/sakina
 
@@ -27,7 +29,8 @@ jobs:
             exit 1
           fi
 
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Project directory: $PROJECT_DIR"
 
       # 3. تثبيت Flutter
       - name: Setup Flutter
@@ -39,6 +42,7 @@ jobs:
       # 4. إنشاء ملفات Android
       - name: Generate Android platform
         run: |
+          set -e
           cd "$PROJECT_DIR"
           flutter create --platforms=android --project-name sakina .
 
@@ -194,25 +198,84 @@ jobs:
           with open(path, "w", encoding="utf-8") as f:
               f.write(content)
 
+          # التأكد من نجاح التعديل
+          assert "desugar_jdk_libs" in content
+
+          if is_kts:
+              assert "isCoreLibraryDesugaringEnabled = true" in content
+          else:
+              assert "coreLibraryDesugaringEnabled true" in content
+
           print("Java 17 configured.")
           print("Core Library Desugaring enabled.")
           print("Gradle file:", path)
           PY
 
-      # 7. تحميل مكتبات Flutter
+      # 7. تجهيز Android SDK
+      - name: Setup Android SDK
+        run: |
+          set -e
+
+          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+
+          if [ -z "$SDK_ROOT" ]; then
+            echo "ERROR: Android SDK path not found!"
+            exit 1
+          fi
+
+          echo "Android SDK: $SDK_ROOT"
+
+          SDKMANAGER=$(find "$SDK_ROOT/cmdline-tools" \
+            -type f -name sdkmanager 2>/dev/null | head -n 1)
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager not found!"
+            echo "Available SDK directories:"
+            ls -la "$SDK_ROOT"
+            exit 1
+          fi
+
+          echo "Found sdkmanager: $SDKMANAGER"
+
+          chmod +x "$SDKMANAGER"
+
+          yes | "$SDKMANAGER" \
+            --sdk_root="$SDK_ROOT" --licenses || true
+
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
+
+          echo "Android SDK setup completed."
+
+      # 8. تحميل مكتبات Flutter
       - name: Get Flutter dependencies
         run: |
+          set -e
           cd "$PROJECT_DIR"
           flutter clean
           flutter pub get
 
-      # 8. بناء APK Release
+      # 9. بناء APK Release
       - name: Build Release APK
         run: |
+          set -e
           cd "$PROJECT_DIR"
           flutter build apk --release
 
-      # 9. رفع ملف APK
+      # 10. التأكد من وجود APK
+      - name: Verify APK
+        run: |
+          APK="$PROJECT_DIR/build/app/outputs/flutter-apk/app-release.apk"
+
+          if [ ! -f "$APK" ]; then
+            echo "ERROR: APK was not generated!"
+            exit 1
+          fi
+
+          ls -lh "$APK"
+
+      # 11. رفع APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
