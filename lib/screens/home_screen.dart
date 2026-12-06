@@ -661,25 +661,32 @@ void openSakinaService(BuildContext context, String serviceTitle) {
   );
 }
 
+class _ServiceEntry {
+  final IconData icon;
+  final String label;
+
+  const _ServiceEntry({required this.icon, required this.label});
+}
+
 class _QuickServicesGrid extends StatelessWidget {
   const _QuickServicesGrid();
 
-    static final List> _services = [
-    {'icon': Icons.calendar_month_rounded, 'label': 'التقويم'},
-    {'icon': Icons.menu_book_rounded, 'label': 'الأدعية'},
-    {'icon': Icons.auto_awesome_rounded, 'label': 'أسماء الله الحسنى'},
-    {'icon': Icons.verified_user_outlined, 'label': 'الشهادة'},
-    {'icon': Icons.checklist_rtl_rounded, 'label': 'المتعقب'},
-    {'icon': Icons.nights_stay_outlined, 'label': 'صيام'},
-    {'icon': Icons.nights_stay_rounded, 'label': 'الأذكار'},
-  ];  
+  static const List<_ServiceEntry> _services = <_ServiceEntry>[
+    _ServiceEntry(icon: Icons.calendar_month_rounded, label: 'التقويم'),
+    _ServiceEntry(icon: Icons.menu_book_rounded, label: 'الأدعية'),
+    _ServiceEntry(icon: Icons.auto_awesome_rounded, label: 'أسماء الله الحسنى'),
+    _ServiceEntry(icon: Icons.verified_user_outlined, label: 'الشهادة'),
+    _ServiceEntry(icon: Icons.checklist_rtl_rounded, label: 'المتعقب'),
+    _ServiceEntry(icon: Icons.nights_stay_outlined, label: 'صيام'),
+    _ServiceEntry(icon: Icons.nights_stay_rounded, label: 'الأذكار'),
+  ];
 
   @override
   Widget build(BuildContext context) {
     const Color goldAccent = Color(0xFFD9BE6B);
 
     return Directionality(
-            textDirection: ui.TextDirection.rtl,
+      textDirection: ui.TextDirection.rtl,
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -692,17 +699,15 @@ class _QuickServicesGrid extends StatelessWidget {
           runSpacing: 14,
           alignment: WrapAlignment.spaceAround,
           children: _services.map((item) {
-            final label = item['label'] as String;
-            final icon = item['icon'] as IconData;
             return _QuickServiceItem(
-              icon: icon,
-              label: label,
+              icon: item.icon,
+              label: item.label,
               onTap: () {
-                if (label == 'الأذكار') {
+                if (item.label == 'الأذكار') {
                   // يُترك مسار الأذكار كما هو
                   return;
                 }
-                openSakinaService(context, label);
+                openSakinaService(context, item.label);
               },
             );
           }).toList(),
@@ -711,6 +716,62 @@ class _QuickServicesGrid extends StatelessWidget {
     );
   }
 }
+
+class _QuickServiceItem extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  const _QuickServiceItem({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    const Color goldAccent = Color(0xFFD9BE6B);
+
+    return SizedBox(
+      width: 78,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(13),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: goldAccent.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(13),
+                  border: Border.all(color: goldAccent.withValues(alpha: 0.35)),
+                ),
+                child: Icon(icon, color: goldAccent, size: 21),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 
 class _QuickServiceItem extends StatelessWidget {
   final IconData icon;
