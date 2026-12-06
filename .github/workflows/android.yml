@@ -199,27 +199,20 @@ jobs:
           print("Gradle file:", path)
           PY
 
-      # 7. إعداد Android SDK
-      - name: Setup Android SDK
-        run: |
-          yes | sdkmanager --licenses || true
-          sdkmanager "platforms;android-35"
-          sdkmanager "build-tools;35.0.0"
-
-      # 8. تحميل مكتبات Flutter
+      # 7. تحميل مكتبات Flutter
       - name: Get Flutter dependencies
         run: |
           cd "$PROJECT_DIR"
           flutter clean
           flutter pub get
 
-      # 9. بناء APK Release
+      # 8. بناء APK Release
       - name: Build Release APK
         run: |
           cd "$PROJECT_DIR"
           flutter build apk --release
 
-      # 10. رفع ملف APK
+      # 9. رفع ملف APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
