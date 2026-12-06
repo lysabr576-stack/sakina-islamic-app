@@ -28,7 +28,7 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
           accept-android-sdk-licenses: true
 
       - name: Create Android project
@@ -68,7 +68,7 @@ jobs:
           tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
 
-      - name: Configure SDK 35, Java 17, and Desugaring
+      - name: Configure SDK 36, Java 17, and Desugaring
         run: |
           python3 - <<'PY'
           import os, re
@@ -80,7 +80,7 @@ jobs:
           with open(gradle_path, encoding="utf-8") as f:
               text = f.read()
 
-          sdk_line = "compileSdk = 35" if is_kts else "compileSdk 35"
+          sdk_line = "compileSdk = 36" if is_kts else "compileSdk 36"
           src_line = "sourceCompatibility = JavaVersion.VERSION_17" if is_kts else "sourceCompatibility JavaVersion.VERSION_17"
           tgt_line = "targetCompatibility = JavaVersion.VERSION_17" if is_kts else "targetCompatibility JavaVersion.VERSION_17"
           desugar_line = "isCoreLibraryDesugaringEnabled = true" if is_kts else "coreLibraryDesugaringEnabled true"
@@ -138,14 +138,14 @@ jobs:
               with open(root_kts, encoding="utf-8") as f:
                   r = f.read()
               if "subprojects {" not in r:
-                  r += '\nsubprojects {\n    afterEvaluate {\n        val ext = extensions.findByName("android")\n        if (ext != null) {\n            try {\n                val cur = ext.javaClass.getMethod("getCompileSdk").invoke(ext) as? Int\n                if (cur != null && cur < 35) {\n                    ext.javaClass.getMethod("setCompileSdk", Int::class.javaPrimitiveType).invoke(ext, 35)\n                }\n            } catch (_: Exception) {}\n        }\n    }\n}\n'
+                  r += '\nsubprojects {\n    afterEvaluate {\n        val ext = extensions.findByName("android")\n        if (ext != null) {\n            try {\n                val cur = ext.javaClass.getMethod("getCompileSdk").invoke(ext) as? Int\n                if (cur != null && cur < 36) {\n                    ext.javaClass.getMethod("setCompileSdk", Int::class.javaPrimitiveType).invoke(ext, 36)\n                }\n            } catch (_: Exception) {}\n        }\n    }\n}\n'
                   with open(root_kts, "w", encoding="utf-8") as f:
                       f.write(r)
           elif os.path.exists(root_groovy):
               with open(root_groovy, encoding="utf-8") as f:
                   r = f.read()
               if "subprojects {" not in r:
-                  r += '\nsubprojects {\n    afterEvaluate {\n        if (project.hasProperty("android")) {\n            def cur = project.android.compileSdk\n            if (cur != null && cur < 35) project.android.compileSdk = 35\n        }\n    }\n}\n'
+                  r += '\nsubprojects {\n    afterEvaluate {\n        if (project.hasProperty("android")) {\n            def cur = project.android.compileSdk\n            if (cur != null && cur < 36) project.android.compileSdk = 36\n        }\n    }\n}\n'
                   with open(root_groovy, "w", encoding="utf-8") as f:
                       f.write(r)
           PY
