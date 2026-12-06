@@ -811,7 +811,8 @@ class ShahadaScreen extends StatelessWidget {
 
   Future<void> _copyShahada(BuildContext context) async {
     await Clipboard.setData(
-      const ClipboardData(text: '$_shahadaText\n— تطبيق سكينة'),
+      ClipboardData(text: '$_shahadaText\n— تطبيق سكينة')
+      ,
     );
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
