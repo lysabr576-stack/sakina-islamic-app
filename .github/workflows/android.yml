@@ -10,37 +10,34 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      
-      # 1. تحميل المشروع
+      # 1. تحميل المستودع
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. استخراج مشروع Flutter
+      # 2. استخراج مشروع Flutter والتحقق من وجوده
       - name: Extract Flutter project
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
 
+          if [ ! -f "sakina_flutter_source.zip" ]; then
+            echo "ERROR: sakina_flutter_source.zip not found!"
+            exit 1
+          fi
+
+          rm -rf /tmp/sakina
           mkdir -p /tmp/sakina
+          unzip -q -o sakina_flutter_source.zip -d /tmp/sakina
 
-          unzip -o sakina_flutter_source.zip -d /tmp/sakina
-
-          PUBSPEC=$(find /tmp/sakina -name pubspec.yaml -type f -print -quit)
-
+          PUBSPEC=$(find /tmp/sakina -name "pubspec.yaml" -type f -print -quit)
           if [ -z "$PUBSPEC" ]; then
-            echo "ERROR: pubspec.yaml not found!"
+            echo "ERROR: pubspec.yaml not found inside archive!"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$PUBSPEC")
-
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-          echo "Flutter project found:"
-          echo "$PROJECT_DIR"
-
-          echo "Checking pubspec.yaml:"
-          ls -l "$PUBSPEC"
+          echo "Flutter project directory: $PROJECT_DIR"
 
       # 3. إعداد Java 17
       - name: Setup Java 17
@@ -49,68 +46,63 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      # 4. تثبيت Flutter
+      # 4. تثبيت Flutter مع تفعيل الكاش
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      # 5. تجهيز Android SDK
+      # 5. تخزين ملفات Gradle مؤقتًا لتسريع البناء
+      - name: Cache Gradle packages
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-gradle-
+
+      # 6. تجهيز Android SDK
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: 'platform-tools'
+          packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
           accept-android-sdk-licenses: true
 
-      # 6. تثبيت مكونات Android SDK
-      - name: Install Android SDK components
-        shell: bash
-        run: |
-          set -e
-
-          sdkmanager --install \
-            "platforms;android-33" \
-            "platforms;android-35" \
-            "build-tools;35.0.0"
-
-          echo "Android SDK components installed successfully."
-          
-
-      # 7. إنشاء ملفات Android
+      # 7. توليد ملفات Android
       - name: Generate Android platform
         shell: bash
         run: |
-          set -e
-
+          set -euo pipefail
           cd "$PROJECT_DIR"
 
           flutter create \
             --platforms=android \
+            --org com.sakina \
             --project-name sakina .
 
-      # 8. إعداد صلاحيات الموقع والإشعارات
+      # 8. إعداد صلاحيات AndroidManifest.xml
       - name: Configure Android permissions
+        shell: bash
         run: |
+          set -euo pipefail
           python3 - "$PROJECT_DIR/android/app/src/main/AndroidManifest.xml" <<'PY'
           import os
           import sys
           import xml.etree.ElementTree as ET
 
           path = sys.argv[1]
-
           if not os.path.exists(path):
-              raise FileNotFoundError(path)
+              raise FileNotFoundError(f"Manifest not found: {path}")
 
-          ET.register_namespace(
-              "android",
-              "http://schemas.android.com/apk/res/android"
-          )
+          ANDROID_NS = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", ANDROID_NS)
 
           tree = ET.parse(path)
           root = tree.getroot()
-
-          ns = "{http://schemas.android.com/apk/res/android}"
+          ns_prefix = f"{{{ANDROID_NS}}}"
 
           permissions = [
               "android.permission.INTERNET",
@@ -118,41 +110,39 @@ jobs:
               "android.permission.ACCESS_COARSE_LOCATION",
               "android.permission.POST_NOTIFICATIONS",
               "android.permission.SCHEDULE_EXACT_ALARM",
-              "android.permission.USE_EXACT_ALARM",
               "android.permission.RECEIVE_BOOT_COMPLETED",
               "android.permission.WAKE_LOCK",
           ]
 
           existing = {
-              elem.attrib.get(f"{ns}name")
+              elem.attrib.get(f"{ns_prefix}name")
               for elem in root.findall("uses-permission")
           }
 
-          for perm in permissions:
-              if perm not in existing:
-                  elem = ET.Element(
-                      "uses-permission",
-                      {f"{ns}name": perm}
-                  )
-                  root.append(elem)
-
-          tree.write(
-              path,
-              encoding="utf-8",
-              xml_declaration=True
+          app_index = next(
+              (i for i, child in enumerate(root) if child.tag == "application"),
+              len(root)
           )
 
-          print("Android permissions configured successfully.")
+          added = 0
+          for perm in permissions:
+              if perm not in existing:
+                  elem = ET.Element("uses-permission", {f"{ns_prefix}name": perm})
+                  root.insert(app_index + added, elem)
+                  added += 1
+
+          ET.indent(tree, space="    ")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          print(f"Configured AndroidManifest.xml successfully ({added} permissions added).")
           PY
 
-      
-      # 9. تفعيل Java 17 و Core Library Desugaring
-      - name: Configure Java 17 and Desugaring
+      # 9. ضبط compileSdk=35، Java 17، و Core Library Desugaring
+      - name: Configure Android SDK 35, Java 17, and Desugaring
         shell: bash
         run: |
-          set -e
-
-          APP_DIR="$PROJECT_DIR/android/app"
+          set -euo pipefail
+          ANDROID_DIR="$PROJECT_DIR/android"
+          APP_DIR="$ANDROID_DIR/app"
 
           if [ -f "$APP_DIR/build.gradle.kts" ]; then
             GRADLE_FILE="$APP_DIR/build.gradle.kts"
@@ -165,38 +155,38 @@ jobs:
             exit 1
           fi
 
-          echo "Editing: $GRADLE_FILE"
-
-          python3 - "$GRADLE_FILE" "$IS_KTS" <<'PY'
-          import sys
+          python3 - "$GRADLE_FILE" "$IS_KTS" "$ANDROID_DIR" <<'PY'
+          import os
           import re
+          import sys
 
           path = sys.argv[1]
           is_kts = sys.argv[2] == "true"
+          android_dir = sys.argv[3]
 
           with open(path, encoding="utf-8") as f:
               content = f.read()
 
-          # تفعيل Core Library Desugaring
           if is_kts:
-              enabled = "isCoreLibraryDesugaringEnabled = true"
-              dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
+              desugar_flag = "isCoreLibraryDesugaringEnabled = true"
+              desugar_dep = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
               java_source = "sourceCompatibility = JavaVersion.VERSION_17"
               java_target = "targetCompatibility = JavaVersion.VERSION_17"
+              compile_sdk_line = "compileSdk = 35"
           else:
-              enabled = "coreLibraryDesugaringEnabled true"
-              dependency = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+              desugar_flag = "coreLibraryDesugaringEnabled true"
+              desugar_dep = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
               java_source = "sourceCompatibility JavaVersion.VERSION_17"
               java_target = "targetCompatibility JavaVersion.VERSION_17"
+              compile_sdk_line = "compileSdk 35"
 
-          def locate_block(text, name):
-              match = re.search(r'\b' + name + r'\s*\{', text)
+          def find_block(text, name):
+              pattern = re.compile(r'(?m)^[ \t]*' + re.escape(name) + r'[ \t]*\{')
+              match = pattern.search(text)
               if not match:
                   return None
-
               start = match.end() - 1
               depth = 0
-
               for i in range(start, len(text)):
                   if text[i] == '{':
                       depth += 1
@@ -204,152 +194,144 @@ jobs:
                       depth -= 1
                       if depth == 0:
                           return start, i
+              raise RuntimeError(f"Unclosed block: {name}")
 
-              raise RuntimeError("Invalid block: " + name)
+          android_block = find_block(content, "android")
+          if android_block is None:
+              raise RuntimeError("Top-level 'android {' block not found")
 
-          # البحث عن android
-          android = locate_block(content, "android")
+          a_start, a_end = android_block
+          android_body = content[a_start + 1:a_end]
 
-          if android is None:
-              raise RuntimeError("android block not found")
+          # تحديث compileSdk داخل بلوك android إن وُجد
+          android_body = re.sub(
+              r'(?m)^[ \t]*compileSdk(?:\s*=|\s+).*?(?:\r?\n)?',
+              '',
+              android_body
+          )
+          android_body = f"\n    {compile_sdk_line}\n" + android_body.lstrip("\r\n")
 
-          # البحث عن compileOptions داخل android
-          a_start, a_end = android
-          android_text = content[a_start + 1:a_end]
+          # ضبط compileOptions
+          compile_block = find_block(android_body, "compileOptions")
+          if compile_block is None:
+              android_body = android_body.rstrip() + "\n\n    compileOptions {\n    }\n"
+              compile_block = find_block(android_body, "compileOptions")
 
-          options = locate_block(android_text, "compileOptions")
+          o_start, o_end = compile_block
+          options_body = android_body[o_start + 1:o_end]
 
-          if options is None:
-              android_text += "\n    compileOptions {\n    }\n"
-              options = locate_block(android_text, "compileOptions")
-
-          o_start, o_end = options
-          options_text = android_text[o_start + 1:o_end]
-
-          # إزالة الإعدادات السابقة لتجنب التكرار
-          for key in [
+          for key in (
               "sourceCompatibility",
               "targetCompatibility",
               "isCoreLibraryDesugaringEnabled",
-              "coreLibraryDesugaringEnabled"
-          ]:
-              options_text = re.sub(
-                  r'(?m)^\s*' + key + r'\s*(?:=.*|true.*)?$',
-                  '',
-                  options_text
-              )
+              "coreLibraryDesugaringEnabled",
+          ):
+              options_body = re.sub(r'(?m)^[ \t]*' + key + r'\b.*(?:\r?\n)?', '', options_body)
 
-          options_text += "\n        " + java_source
-          options_text += "\n        " + java_target
-          options_text += "\n        " + enabled + "\n    "
-
-          android_text = (
-              android_text[:o_start + 1]
-              + options_text
-              + android_text[o_end:]
+          options_body = options_body.rstrip() + (
+              f"\n        {java_source}\n"
+              f"        {java_target}\n"
+              f"        {desugar_flag}\n    "
           )
 
-          content = (
-              content[:a_start + 1]
-              + android_text
-              + content[a_end:]
-          )
+          android_body = android_body[:o_start + 1] + options_body + android_body[o_end:]
+          content = content[:a_start + 1] + android_body + content[a_end:]
 
-          # إضافة مكتبة desugaring
-          deps = locate_block(content, "dependencies")
-
-          if deps is None:
-              content += "\ndependencies {\n    " + dependency + "\n}\n"
+          # ضبط dependencies
+          deps_block = find_block(content, "dependencies")
+          if deps_block is None:
+              content = content.rstrip() + f"\n\ndependencies {{\n    {desugar_dep}\n}}\n"
           else:
-              d_start, d_end = deps
-              deps_text = content[d_start + 1:d_end]
-
-              deps_text = re.sub(
-                  r'(?m)^\s*coreLibraryDesugaring\s*\(?'
-                  r'["\']com\.android\.tools:desugar_jdk_libs:[^"\']+["\']\)?\s*$',
+              d_start, d_end = deps_block
+              deps_body = content[d_start + 1:d_end]
+              deps_body = re.sub(
+                  r'(?m)^[ \t]*coreLibraryDesugaring\b.*(?:\r?\n)?',
                   '',
-                  deps_text
+                  deps_body
               )
-
-              deps_text += "\n    " + dependency + "\n"
-
-              content = (
-                  content[:d_start + 1]
-                  + deps_text
-                  + content[d_end:]
-              )
+              deps_body = deps_body.rstrip() + f"\n    {desugar_dep}\n"
+              content = content[:d_start + 1] + deps_body + content[d_end:]
 
           with open(path, "w", encoding="utf-8") as f:
               f.write(content)
 
-          print("Desugaring configuration written successfully.")
+          # تحديث compileSdk لأي مكتبة فرعية (مثل geocoding_android) إذا كان أقل من 35
+          for prop_name in ("gradle.properties", "local.properties"):
+              prop_path = os.path.join(android_dir, prop_name)
+              if os.path.exists(prop_path):
+                  with open(prop_path, encoding="utf-8") as pf:
+                      ptext = pf.read()
+                  ptext = re.sub(
+                      r'(?m)^(flutter\.compileSdkVersion|android\.compileSdk)=\d+',
+                      r'\1=35',
+                      ptext
+                  )
+                  with open(prop_path, "w", encoding="utf-8") as pf:
+                      pf.write(ptext)
+
+          root_kts = os.path.join(android_dir, "build.gradle.kts")
+          root_groovy = os.path.join(android_dir, "build.gradle")
+
+          if os.path.exists(root_kts):
+              with open(root_kts, encoding="utf-8") as rf:
+                  rtext = rf.read()
+              if "subprojects {" not in rtext:
+                  rtext += """
+          subprojects {
+              afterEvaluate {
+                  val androidExt = extensions.findByName("android")
+                  if (androidExt != null) {
+                      try {
+                          val getCompileSdk = androidExt.javaClass.getMethod("getCompileSdk")
+                          val current = getCompileSdk.invoke(androidExt) as? Int
+                          if (current != null && current < 35) {
+                              val setCompileSdk = androidExt.javaClass.getMethod("setCompileSdk", Int::class.javaPrimitiveType)
+                              setCompileSdk.invoke(androidExt, 35)
+                          }
+                      } catch (_: Exception) {}
+                  }
+              }
+          }
+          """
+                  with open(root_kts, "w", encoding="utf-8") as rf:
+                      rf.write(rtext)
+          elif os.path.exists(root_groovy):
+              with open(root_groovy, encoding="utf-8") as rf:
+                  rtext = rf.read()
+              if "subprojects {" not in rtext:
+                  rtext += """
+          subprojects {
+              afterEvaluate {
+                  if (project.hasProperty("android")) {
+                      def current = project.android.compileSdk
+                      if (current != null && current < 35) {
+                          project.android.compileSdk = 35
+                      }
+                  }
+              }
+          }
+          """
+                  with open(root_groovy, "w", encoding="utf-8") as rf:
+                      rf.write(rtext)
+
+          print("Updated SDK 35, Java 17, and Desugaring successfully.")
           PY
 
-          echo "Checking configuration..."
-
-          grep -n -E \
-            'CoreLibraryDesugaring|coreLibraryDesugaring|desugar_jdk_libs|sourceCompatibility|targetCompatibility' \
-            "$GRADLE_FILE"
-
-          echo "Desugaring setup completed."
-          
-      # فحص ملف Gradle الفعلي
-      - name: Debug Android Gradle Configuration
+      # 10. جلب الاعتماديات وبناء APK
+      - name: Get dependencies & Build Release APK
         shell: bash
         run: |
-          set -e
-
-          APP="$PROJECT_DIR/android/app"
-
-          echo "========== APP GRADLE FILES =========="
-
-          ls -la "$APP"
-
-          if [ -f "$APP/build.gradle.kts" ]; then
-            FILE="$APP/build.gradle.kts"
-          elif [ -f "$APP/build.gradle" ]; then
-            FILE="$APP/build.gradle"
-          else
-            echo "ERROR: Gradle file not found!"
-            exit 1
-          fi
-
-          echo "========== ACTUAL GRADLE CONTENT =========="
-
-          cat "$FILE"
-
-          echo "========== DESUGARING CHECK =========="
-
-          grep -n -i "desugar" "$FILE" || true
-                   
-
-      # 11. تحميل مكتبات Flutter
-      - name: Get Flutter dependencies
-        shell: bash
-        run: |
-          set -e
-
+          set -euo pipefail
           cd "$PROJECT_DIR"
 
-          flutter clean
           flutter pub get
-
-      # 12. بناء APK Release
-      - name: Build Release APK
-        shell: bash
-        run: |
-          set -e
-
-          cd "$PROJECT_DIR"
-
           flutter build apk --release
 
-      # 13. التأكد من إنشاء APK
+      # 11. التحقق من إنشاء ملف APK
       - name: Verify APK
         shell: bash
         run: |
-          set -e
-
+          set -euo pipefail
           APK="$PROJECT_DIR/build/app/outputs/flutter-apk/app-release.apk"
 
           if [ ! -f "$APK" ]; then
@@ -357,10 +339,9 @@ jobs:
             exit 1
           fi
 
-          echo "APK generated successfully:"
           ls -lh "$APK"
 
-      # 14. رفع APK إلى GitHub
+      # 12. رفع ملف APK
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
