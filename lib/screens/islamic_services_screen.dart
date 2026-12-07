@@ -1759,68 +1759,7 @@ class _AsmaAlHusnaScreenState extends State<AsmaAlHusnaScreen> {
     _AsmaItem(number: 48, name: 'الْمَجِيدُ', meaning: 'البالغ نهاية المجد وشرف الصفات.'),
     _AsmaItem(number: 49, name: 'الْبَاعِثُ', meaning: 'الذي يبعث الخلق يوم القيامة للحساب والجزاء.'),
     _AsmaItem(number: 50, name: 'الشَّهِيدُ', meaning: 'المطلع على كل شيء والحاضر الذي لا يغيب عنه شيء.'),
-  ];
-
-  final TextEditingController _searchController = TextEditingController();
-  String _query = '';
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    super.dispose();
-  }
-
-  String _normalize(String text) {
-    return text
-        .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
-        .replaceAll('أ', 'ا')
-        .replaceAll('إ', 'ا')
-        .replaceAll('آ', 'ا')
-        .replaceAll('ى', 'ي')
-        .replaceAll('ة', 'ه')
-        .trim();
-  }
-
-  Future<void> _copyName(_AsmaItem item) async {
-    await Clipboard.setData(
-      ClipboardData(text: '${item.number}. ${item.name} — ${item.meaning}'),
-    );
-    HapticFeedback.selectionClick();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'تم نسخ اسم: ${item.name}',
-          textDirection: ui.TextDirection.rtl,
-        ),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-
-  Future<void> _shareName(_AsmaItem item) async {
-    await Clipboard.setData(
-      ClipboardData(
-        text: '${item.name} (${item.number})\n${item.meaning}\n— تطبيق سكينة',
-      ),
-    );
-    HapticFeedback.lightImpact();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'تم تجهيز ${item.name} للمشاركة',
-          textDirection: ui.TextDirection.rtl,
-        ),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 2),
-      ),
-    );
-  }
-      _AsmaItem(number: 51, name: 'الْحَقُّ', meaning: 'الثابت وجوده، وقوله وفعله حق وصدق.'),
+    _AsmaItem(number: 51, name: 'الْحَقُّ', meaning: 'الثابت وجوده، وقوله وفعله حق وصدق.'),
     _AsmaItem(number: 52, name: 'الْوَكِيلُ', meaning: 'المفوَّض إليه أمور عباده والكفيل بمصالحهم.'),
     _AsmaItem(number: 53, name: 'الْقَوِيُّ', meaning: 'تام القوة الذي لا يلحقه عجز ولا ضعف.'),
     _AsmaItem(number: 54, name: 'الْمَتِينُ', meaning: 'شديد القوة والثبات.'),
