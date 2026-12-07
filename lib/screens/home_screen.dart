@@ -185,6 +185,15 @@ class _HomeScreenState extends State<HomeScreen> {
     return '${_twoDigits(local.hour)}:${_twoDigits(local.minute)}';
   }
 
+  TimeOfDay? _parseTimeOfDay(String? hhmm) {
+    if (hhmm == null || !hhmm.contains(':')) return null;
+    final parts = hhmm.split(':');
+    final h = int.tryParse(parts[0]);
+    final m = int.tryParse(parts[1]);
+    if (h == null || m == null) return null;
+    return TimeOfDay(hour: h, minute: m);
+  }
+
   Future<_LocationInfo> _resolveLocation() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
@@ -302,8 +311,7 @@ class _HomeScreenState extends State<HomeScreen> {
       );
     }
   }
-
-  Future<_PrayerBoardState> _fetchOnline(
+    Future<_PrayerBoardState> _fetchOnline(
     DateTime now,
     _LocationInfo loc,
   ) async {
@@ -478,6 +486,17 @@ class _HomeScreenState extends State<HomeScreen> {
     return dayOfYear % _curatedVerses.length;
   }
 
+  TimeOfDay? _timeForPrayerName(String prayerName) {
+    final list = _prayerBoard?.prayers;
+    if (list == null) return null;
+    for (final p in list) {
+      if (p.name == prayerName) {
+        return _parseTimeOfDay(p.time);
+      }
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     final fallbackPrayers = <_PrayerItem>[
@@ -519,6 +538,9 @@ class _HomeScreenState extends State<HomeScreen> {
         iconKey: 'isha',
       ),
     ];
+
+    final imsakTime = _timeForPrayerName('الفجر');
+    final iftarTime = _timeForPrayerName('المغرب');
 
     return ArabesqueBackground(
       child: CustomScrollView(
@@ -601,7 +623,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   onRefresh: () => _load(showFeedback: true),
                 ),
                 const SizedBox(height: 12),
-                const _QuickServicesGrid(),
+                _QuickServicesGrid(
+                  imsakTime: imsakTime,
+                  iftarTime: iftarTime,
+                ),
                 const SizedBox(height: 12),
                 _InteractiveDailyVerseCard(
                   initialIndex: _todayVerseIndex(),
@@ -628,7 +653,12 @@ class _HomeScreenState extends State<HomeScreen> {
       '${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}';
 }
 
-void openSakinaService(BuildContext context, String serviceTitle) {
+void openSakinaService(
+  BuildContext context,
+  String serviceTitle, {
+  TimeOfDay? imsakTime,
+  TimeOfDay? iftarTime,
+}) {
   Widget? targetScreen;
 
   switch (serviceTitle.trim()) {
@@ -648,7 +678,10 @@ void openSakinaService(BuildContext context, String serviceTitle) {
       targetScreen = const PrayerTrackerScreen();
       break;
     case 'صيام':
-      targetScreen = const FastingTrackerScreen();
+      targetScreen = FastingTrackerScreen(
+        imsakTime: imsakTime ?? const TimeOfDay(hour: 5, minute: 8),
+        iftarTime: iftarTime ?? const TimeOfDay(hour: 16, minute: 56),
+      );
       break;
     default:
       targetScreen = null;
@@ -669,7 +702,13 @@ class _ServiceEntry {
 }
 
 class _QuickServicesGrid extends StatelessWidget {
-  const _QuickServicesGrid();
+  final TimeOfDay? imsakTime;
+  final TimeOfDay? iftarTime;
+
+  const _QuickServicesGrid({
+    this.imsakTime,
+    this.iftarTime,
+  });
 
   static const List<_ServiceEntry> _services = <_ServiceEntry>[
     _ServiceEntry(icon: Icons.calendar_month_rounded, label: 'التقويم'),
@@ -678,7 +717,6 @@ class _QuickServicesGrid extends StatelessWidget {
     _ServiceEntry(icon: Icons.verified_user_outlined, label: 'الشهادة'),
     _ServiceEntry(icon: Icons.checklist_rtl_rounded, label: 'المتعقب'),
     _ServiceEntry(icon: Icons.nights_stay_outlined, label: 'صيام'),
-    _ServiceEntry(icon: Icons.nights_stay_rounded, label: 'الأذكار'),
   ];
 
   @override
@@ -694,7 +732,7 @@ class _QuickServicesGrid extends StatelessWidget {
           color: const Color(0xFF1A3D2F).withValues(alpha: 0.85),
           border: Border.all(color: goldAccent.withValues(alpha: 0.28)),
         ),
-                child: Wrap(
+        child: Wrap(
           spacing: 12,
           runSpacing: 14,
           alignment: WrapAlignment.spaceAround,
@@ -702,13 +740,12 @@ class _QuickServicesGrid extends StatelessWidget {
             return _QuickServiceItem(
               icon: item.icon,
               label: item.label,
-              onTap: () {
-                if (item.label == 'الأذكار') {
-                  // يُترك مسار الأذكار كما هو
-                  return;
-                }
-                openSakinaService(context, item.label);
-              },
+              onTap: () => openSakinaService(
+                context,
+                item.label,
+                imsakTime: imsakTime,
+                iftarTime: iftarTime,
+              ),
             );
           }).toList(),
         ),
@@ -771,7 +808,6 @@ class _QuickServiceItem extends StatelessWidget {
     );
   }
 }
-
 class _InteractivePrayerTimesCard extends StatefulWidget {
   final String city;
   final String nextPrayerName;
@@ -1241,7 +1277,7 @@ class _InteractivePrayerTileState extends State<_InteractivePrayerTile> {
                     ),
                     const SizedBox(width: 7),
                     Flexible(
-                                            child: Text(
+                      child: Text(
                         '${widget.item.name} ${widget.item.time}',
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -1326,7 +1362,7 @@ class _InteractiveDailyVerseCardState
       if (nextSaved) {
         if (!savedList.contains(_verseKey)) {
           savedList.add(_verseKey);
-        }
+                }
       } else {
         savedList.remove(_verseKey);
       }
@@ -1770,3 +1806,5 @@ class _StarPainter extends CustomPainter {
   bool shouldRepaint(covariant _StarPainter oldDelegate) =>
       oldDelegate.color != color;
 }
+
+      
