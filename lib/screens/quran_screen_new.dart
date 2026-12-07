@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
@@ -9,10 +11,11 @@ import 'package:sakina/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'arabesque_background.dart';
 
-const Color _green = AppColors.background;
-const Color _deepGreen = AppColors.surfaceElevated;
+const Color _green = Color(0xFF0E261C);
+const Color _deepGreen = Color(0xFF153628);
 const Color _gold = AppColors.goldPrimary;
-const Color _cream = AppColors.background;
+const Color _goldBright = Color(0xFFE8CE82);
+const Color _cream = Color(0xFF0A1B14);
 
 class QuranScreenNew extends StatefulWidget {
   const QuranScreenNew({super.key});
@@ -151,7 +154,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   void _resumeReading() {
     _openSurah(_lastSurah, ayah: _lastAyah);
   }
-    String _normalize(String text) {
+  String _normalize(String text) {
     return text
         .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
         .replaceAll('أ', 'ا')
@@ -318,62 +321,65 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       context: context,
       backgroundColor: Colors.transparent,
       builder: (context) {
-        return Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: _deepGreen,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-            border: Border.all(color: _gold.withValues(alpha: 0.35)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'اختر الجزء',
-                style: TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: _gold,
-                ),
-              ),
-              const SizedBox(height: 16),
-              Flexible(
-                child: GridView.builder(
-                  shrinkWrap: true,
-                  itemCount: 30,
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 5,
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
+        return Directionality(
+          textDirection: ui.TextDirection.rtl,
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: _deepGreen,
+              borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
+              border: Border.all(color: _gold.withValues(alpha: 0.45)),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'اختر الجزء',
+                  style: TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: _goldBright,
                   ),
-                  itemBuilder: (context, index) {
-                    final number = index + 1;
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => Navigator.pop(context, number),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          color: _green,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _gold.withValues(alpha: 0.4),
-                          ),
-                        ),
-                        alignment: Alignment.center,
-                        child: Text(
-                          '$number',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    );
-                  },
                 ),
-              ),
-            ],
+                const SizedBox(height: 16),
+                Flexible(
+                  child: GridView.builder(
+                    shrinkWrap: true,
+                    itemCount: 30,
+                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      crossAxisCount: 5,
+                      mainAxisSpacing: 10,
+                      crossAxisSpacing: 10,
+                    ),
+                    itemBuilder: (context, index) {
+                      final number = index + 1;
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => Navigator.pop(context, number),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: _green,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: _gold.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            '$number',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
           ),
         );
       },
@@ -413,8 +419,6 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   @override
   void dispose() {
     _searchController.dispose();
-
-    ();
     _audioPlayer.dispose();
     super.dispose();
   }
@@ -424,117 +428,205 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
   }
-
-  @override
+    @override
   Widget build(BuildContext context) {
     final results = _searching ? _search(_query) : <_AyahResult>[];
 
-    return Scaffold(
-      backgroundColor: _cream,
-      appBar: AppBar(
-        backgroundColor: _green,
-        foregroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: const Text(
-          'القرآن الكريم',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'الأجزاء',
-            onPressed: _showJuzPicker,
-            icon: const Icon(Icons.menu_book_rounded),
+    return Directionality(
+      textDirection: ui.TextDirection.rtl,
+      child: Scaffold(
+        backgroundColor: _cream,
+        body: ArabesqueBackground(
+          child: SafeArea(
+            child: Column(
+              children: [
+                _buildTopBar(),
+                _buildDraggableHeader(),
+                const SizedBox(height: 8),
+                _buildTabs(),
+                _buildSearchField(),
+                Expanded(
+                  child: _readingMode
+                      ? _buildReaderView()
+                      : (_searching
+                          ? _buildSearchResults(results)
+                          : _buildTabContent()),
+                ),
+              ],
+            ),
           ),
-          IconButton(
-            tooltip: 'المفضلة',
-            onPressed: _showBookmarks,
-            icon: const Icon(Icons.bookmark_rounded),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTopBar() {
+    return SizedBox(
+      height: 62,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned.fill(
+            child: CustomPaint(
+              painter: _TopArchOrnamentPainter(),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'المفضلة',
+                  onPressed: _showBookmarks,
+                  icon: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: _deepGreen.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _gold.withValues(alpha: 0.45)),
+                    ),
+                    child: const Icon(
+                      Icons.bookmark_rounded,
+                      color: _goldBright,
+                      size: 20,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'الأجزاء',
+                  onPressed: _showJuzPicker,
+                  icon: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: _deepGreen.withValues(alpha: 0.7),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _gold.withValues(alpha: 0.45)),
+                    ),
+                    child: const Icon(
+                      Icons.menu_book_rounded,
+                      color: _goldBright,
+                      size: 20,
+                    ),
+                  ),
+                ),
+                const Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        'القرآن الكريم',
+                        style: TextStyle(
+                          color: _goldBright,
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      SizedBox(
+                        width: 96,
+                        height: 12,
+                        child: CustomPaint(
+                          painter: _GoldDividerPainter(),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 84),
+              ],
+            ),
           ),
         ],
-      ),
-      body: ArabesqueBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              _buildDraggableHeader(),
-              _buildTabs(),
-              _buildSearchField(),
-              Expanded(
-                child: _readingMode
-                    ? _buildReaderView()
-                    : (_searching
-                        ? _buildSearchResults(results)
-                        : _buildTabContent()),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
 
   Widget _buildTabs() {
-    final tabs = ['السور', 'الأجزاء', 'المحفوظات'];
+    final tabs = [
+      ('السور', Icons.mosque_rounded),
+      ('الأجزاء', Icons.menu_book_rounded),
+      ('المحفوظات', Icons.star_rounded),
+    ];
 
-    return Row(
-      children: List.generate(tabs.length, (index) {
-        final isSelected = _selectedTab == index;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: _deepGreen.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _gold.withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          children: List.generate(tabs.length, (index) {
+            final isSelected = _selectedTab == index;
 
-        return Expanded(
-          child: InkWell(
-            onTap: () {
-              setState(() {
-                _selectedTab = index;
-                _searching = false;
-                if (index == 1) {
-                  _readingMode = false;
-                }
-              });
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? _gold.withValues(alpha: 0.14)
-                    : Colors.transparent,
-                border: Border(
-                  bottom: BorderSide(
-                    color: isSelected ? _gold : Colors.white12,
-                    width: isSelected ? 2.5 : 1,
+            return Expanded(
+              child: InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () {
+                  setState(() {
+                    _selectedTab = index;
+                    _searching = false;
+                    if (index == 1) {
+                      _readingMode = false;
+                    }
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    gradient: isSelected
+                        ? const LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [_goldBright, _gold, Color(0xFF9C7B32)],
+                          )
+                        : null,
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        tabs[index].$2,
+                        size: 17,
+                        color: isSelected ? _green : _goldBright,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        tabs[index].$1,
+                        style: TextStyle(
+                          color: isSelected ? _green : Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              child: Text(
-                tabs[index],
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: isSelected ? _gold : Colors.white70,
-                  fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
-                  fontSize: 14,
-                ),
-              ),
-            ),
-          ),
-        );
-      }),
+            );
+          }),
+        ),
+      ),
     );
   }
 
   Widget _buildSearchField() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
       child: TextField(
         controller: _searchController,
-        textDirection: TextDirection.rtl,
+        textDirection: ui.TextDirection.rtl,
         style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
           hintText: 'ابحث في آيات القرآن الكريم',
           hintStyle: const TextStyle(color: Colors.white60, fontSize: 13.5),
-          prefixIcon: const Icon(Icons.search, color: _gold),
+          prefixIcon: const Icon(Icons.search_rounded, color: _goldBright),
           suffixIcon: _searchController.text.isNotEmpty
               ? IconButton(
-                  icon: const Icon(Icons.close, color: Colors.white70),
+                  icon: const Icon(Icons.close_rounded, color: Colors.white70),
                   onPressed: () {
                     _searchController.clear();
                     setState(() {
@@ -545,20 +637,20 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                 )
               : null,
           filled: true,
-          fillColor: _deepGreen,
+          fillColor: _deepGreen.withValues(alpha: 0.95),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: BorderSide(color: _gold.withValues(alpha: 0.25)),
+            borderRadius: BorderRadius.circular(18),
+            borderSide: BorderSide(color: _gold.withValues(alpha: 0.45)),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: _gold, width: 1.2),
+            borderRadius: BorderRadius.circular(18),
+            borderSide: const BorderSide(color: _goldBright, width: 1.4),
           ),
         ),
         onChanged: (value) {
           setState(() {
             _query = value;
-            _searching = false;
+            _searching = value.trim().length >= 2;
           });
         },
         onSubmitted: (value) {
@@ -582,33 +674,47 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     }
 
     return ListView.builder(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
       itemCount: results.length,
       itemBuilder: (context, index) {
         final item = results[index];
 
-        return ListTile(
-          title: Text(
-            item.text,
-            textAlign: TextAlign.right,
-            style: const TextStyle(
-              fontSize: 20,
-              height: 1.8,
-              color: Color(0xFFF6F3EB),
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: _deepGreen.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _gold.withValues(alpha: 0.35)),
+          ),
+          child: ListTile(
+            title: Text(
+              item.text,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                fontSize: 20,
+                height: 1.8,
+                color: Color(0xFFF6F3EB),
+              ),
             ),
+            subtitle: Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                '${quran.getSurahNameArabic(item.surah)} · الآية ${item.ayah}',
+                style: const TextStyle(
+                  color: _goldBright,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+            onTap: () {
+              _openSurah(item.surah, ayah: item.ayah);
+            },
           ),
-          subtitle: Text(
-            '${quran.getSurahNameArabic(item.surah)} · الآية ${item.ayah}',
-            style: const TextStyle(color: _gold),
-          ),
-          onTap: () {
-            _openSurah(item.surah, ayah: item.ayah);
-          },
         );
       },
     );
   }
-
-  Widget _buildTabContent() {
+    Widget _buildTabContent() {
     if (_selectedTab == 0) {
       return _buildAyahList();
     }
@@ -617,11 +723,18 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       return Center(
         child: ElevatedButton.icon(
           onPressed: _showJuzPicker,
-          icon: const Icon(Icons.menu_book),
-          label: const Text('اختر الجزء'),
+          icon: const Icon(Icons.menu_book_rounded),
+          label: const Text(
+            'اختر الجزء',
+            style: TextStyle(fontWeight: FontWeight.bold),
+          ),
           style: ElevatedButton.styleFrom(
             backgroundColor: _gold,
             foregroundColor: _green,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
         ),
       );
@@ -639,25 +752,37 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     }
 
     return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
       children: entries.map((entry) {
         final parts = entry.split(':');
         final surah = int.tryParse(parts[0]) ?? 1;
         final ayah = int.tryParse(parts[1]) ?? 1;
 
-        return ListTile(
-          leading: const Icon(Icons.bookmark, color: _gold),
-          title: Text(
-            quran.getSurahNameArabic(surah),
-            style: const TextStyle(color: Colors.white),
+        return Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          decoration: BoxDecoration(
+            color: _deepGreen.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _gold.withValues(alpha: 0.35)),
           ),
-          subtitle: Text(
-            'الآية $ayah',
-            style: const TextStyle(color: Colors.white70),
-          ),
-          onTap: () => _openSurah(surah, ayah: ayah),
-          trailing: IconButton(
-            icon: const Icon(Icons.delete_outline, color: Colors.white70),
-            onPressed: () => _toggleBookmark(surah, ayah),
+          child: ListTile(
+            leading: const Icon(Icons.bookmark_rounded, color: _goldBright),
+            title: Text(
+              quran.getSurahNameArabic(surah),
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            subtitle: Text(
+              'الآية $ayah',
+              style: const TextStyle(color: Colors.white70),
+            ),
+            onTap: () => _openSurah(surah, ayah: ayah),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete_outline, color: Colors.white70),
+              onPressed: () => _toggleBookmark(surah, ayah),
+            ),
           ),
         );
       }).toList(),
@@ -685,14 +810,19 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                   setState(() => _headerExpanded = true);
                 },
                 child: Container(
-                  height: 52,
+                  height: 46,
                   width: double.infinity,
-                  color: _deepGreen,
+                  margin: const EdgeInsets.symmetric(horizontal: 14),
+                  decoration: BoxDecoration(
+                    color: _deepGreen.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _gold.withValues(alpha: 0.35)),
+                  ),
                   child: const Center(
                     child: Text(
                       '⌄ إظهار مشغل التلاوة',
                       style: TextStyle(
-                        color: _gold,
+                        color: _goldBright,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
@@ -708,128 +838,207 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 20),
+      margin: const EdgeInsets.symmetric(horizontal: 12),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 16),
       decoration: BoxDecoration(
-        gradient: LinearGradient(
+        gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            _deepGreen,
-            _green,
+            Color(0xFF173D2E),
+            Color(0xFF0F2A1F),
+            Color(0xFF0A1D15),
           ],
         ),
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(26),
-        ),
-        border: Border(
-          bottom: BorderSide(color: _gold.withValues(alpha: 0.3)),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: _gold.withValues(alpha: 0.55),
+          width: 1.2,
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                      style: TextStyle(
-                        color: _gold,
-                        fontSize: 17,
-                        fontWeight: FontWeight.bold,
+          SizedBox(
+            height: 158,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: CustomPaint(
+                    painter: _MosqueScenePainter(),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(34, 16, 8, 8),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.center,
+                    children: [
+                      const Expanded(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            Text(
+                              'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                color: _goldBright,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(height: 6),
+                            Text(
+                              'رحلتك مع القرآن الكريم',
+                              textAlign: TextAlign.right,
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    SizedBox(height: 8),
-                    Text(
-                      'رحلتك مع القرآن الكريم',
-                      style: TextStyle(
-                        color: Colors.white70,
-                        fontSize: 13,
+                      const SizedBox(width: 10),
+                      SizedBox(
+                        width: 72,
+                        height: 72,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            Positioned.fill(
+                              child: CustomPaint(
+                                painter: _StarRosettePainter(),
+                              ),
+                            ),
+                            Container(
+                              width: 50,
+                              height: 50,
+                              decoration: BoxDecoration(
+                                color: _green.withValues(alpha: 0.92),
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: _goldBright,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: const Icon(
+                                Icons.menu_book_rounded,
+                                color: _goldBright,
+                                size: 25,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(13),
-                decoration: BoxDecoration(
-                  color: _deepGreen,
-                  shape: BoxShape.circle,
-                  border: Border.all(color: _gold.withValues(alpha: 0.55)),
-                ),
-                child: const Icon(
-                  Icons.auto_stories_rounded,
-                  color: _gold,
-                  size: 28,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 6),
           Container(
-            padding: const EdgeInsets.all(15),
+            padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: _deepGreen,
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(color: _gold.withValues(alpha: 0.35)),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFF1A3E2F),
+                  Color(0xFF10281E),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(
+                color: _goldBright.withValues(alpha: 0.65),
+                width: 1.2,
+              ),
             ),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.menu_book, color: _gold, size: 20),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'متابعة القراءة',
-                        style: TextStyle(
-                          color: Colors.white70,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ),
                     Text(
                       'الآية $_lastAyah من ${quran.getVerseCount(_lastSurah)}',
                       style: const TextStyle(
-                        color: _gold,
-                        fontSize: 12,
+                        color: _goldBright,
+                        fontSize: 13,
                         fontWeight: FontWeight.bold,
                       ),
                     ),
+                    const Spacer(),
+                    const Text(
+                      'متابعة القراءة',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    const Icon(
+                      Icons.menu_book_rounded,
+                      color: _goldBright,
+                      size: 19,
+                    ),
                   ],
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 6),
                 Text(
                   quran.getSurahNameArabic(_lastSurah),
+                  textAlign: TextAlign.right,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontSize: 23,
+                    fontSize: 25,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
-                  child: ElevatedButton.icon(
-                    onPressed: () async {
-                      await _loadSavedState();
-                      _resumeReading();
-                    },
-                    icon: const Icon(Icons.play_arrow_rounded),
-                    label: const Text(
-                      'استكمال من آخر موضع',
-                      style: TextStyle(fontWeight: FontWeight.bold),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0xFFF0D78C),
+                          Color(0xFFD4B259),
+                          Color(0xFF9E7B30),
+                        ],
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _gold.withValues(alpha: 0.25),
+                          blurRadius: 10,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: _gold,
-                      foregroundColor: _green,
-                      padding: const EdgeInsets.symmetric(vertical: 11),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                    child: ElevatedButton.icon(
+                      onPressed: () async {
+                        await _loadSavedState();
+                        _resumeReading();
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                      label: const Text(
+                        'استكمال من آخر موضع',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 15,
+                        ),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.transparent,
+                        shadowColor: Colors.transparent,
+                        foregroundColor: const Color(0xFF14281E),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
                       ),
                     ),
                   ),
@@ -837,28 +1046,59 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           Row(
             children: [
-              Expanded(
-                child: Text(
-                  'سورة $surahName',
-                  style: const TextStyle(
-                    color: _gold,
-                    fontWeight: FontWeight.bold,
-                    fontSize: 17,
+              Text(
+                '${quran.getVerseCount(_surah)} آية',
+                style: const TextStyle(color: Colors.white70, fontSize: 13.5),
+              ),
+              const Expanded(
+                child: SizedBox(
+                  height: 14,
+                  child: CustomPaint(
+                    painter: _GoldDividerPainter(),
                   ),
                 ),
               ),
               Text(
-                '${quran.getVerseCount(_surah)} آية',
-                style: const TextStyle(color: Colors.white70),
+                'سورة $surahName',
+                style: const TextStyle(
+                  color: _goldBright,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 17,
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Row(
             children: [
+              Expanded(
+                child: _buildDropdown<String>(
+                  value: _selectedReciter,
+                  items: _reciters.entries
+                      .map(
+                        (e) => DropdownMenuItem(
+                          value: e.key,
+                          child: Text(
+                            e.value,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 13.5),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: (value) {
+                    if (value != null) {
+                      setState(() {
+                        _selectedReciter = value;
+                      });
+                    }
+                  },
+                ),
+              ),
+              const SizedBox(width: 10),
               Expanded(
                 child: _buildDropdown<int>(
                   value: _surah,
@@ -877,96 +1117,39 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                   },
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _buildDropdown<String>(
-                  value: _selectedReciter,
-                  items: _reciters.entries
-                      .map(
-                        (e) => DropdownMenuItem(
-                          value: e.key,
-                          child: Text(
-                            e.value,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 13),
-                          ),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (value) {
-                    if (value != null) {
-                      setState(() {
-                        _selectedReciter = value;
-                      });
-                    }
-                  },
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: _deepGreen,
-              borderRadius: BorderRadius.circular(15),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Color(0xFF183A2C),
+                  Color(0xFF0E251B),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: _gold.withValues(alpha: 0.4),
+                color: _gold.withValues(alpha: 0.45),
                 width: 1,
               ),
-              boxShadow: [
-                BoxShadow(
-                  color: _gold.withValues(alpha: 0.08),
-                  blurRadius: 12,
-                  spreadRadius: 1,
-                ),
-              ],
             ),
             child: Column(
               children: [
                 Row(
                   children: [
-                    const Icon(Icons.headphones, color: _gold),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'استماع للتلاوة',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: _downloading ? null : _downloadOrPlayAudio,
-                      icon: Icon(
-                        _downloading
-                            ? Icons.downloading
-                            : Icons.download_rounded,
-                        color: _gold,
-                      ),
-                    ),
-                    IconButton(
-                      onPressed: _playing
-                          ? () => _audioPlayer.pause()
-                          : (_audioDuration > Duration.zero
-                              ? () => _audioPlayer.play()
-                              : _downloadOrPlayAudio),
-                      icon: Icon(
-                        _playing
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
-                        color: _gold,
-                      ),
-                    ),
                     DropdownButton<double>(
                       value: _playbackSpeed,
                       dropdownColor: _deepGreen,
                       underline: const SizedBox.shrink(),
-                      iconEnabledColor: _gold,
+                      iconEnabledColor: _goldBright,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
                       ),
                       items: [0.75, 1.0, 1.25, 1.5, 2.0]
                           .map(
@@ -985,6 +1168,40 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                         });
                       },
                     ),
+                    IconButton(
+                      onPressed: _playing
+                          ? () => _audioPlayer.pause()
+                          : (_audioDuration > Duration.zero
+                              ? () => _audioPlayer.play()
+                              : _downloadOrPlayAudio),
+                      icon: Icon(
+                        _playing
+                            ? Icons.pause_rounded
+                            : Icons.play_arrow_rounded,
+                        color: _goldBright,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: _downloading ? null : _downloadOrPlayAudio,
+                      icon: Icon(
+                        _downloading
+                            ? Icons.downloading
+                            : Icons.download_rounded,
+                        color: _goldBright,
+                      ),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'استماع للتلاوة',
+                        textAlign: TextAlign.right,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    const Icon(Icons.headphones_rounded, color: _goldBright),
                   ],
                 ),
                 Slider(
@@ -996,11 +1213,11 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                   max: _audioDuration.inMilliseconds > 0
                       ? _audioDuration.inMilliseconds.toDouble()
                       : 1,
-                  activeColor: _gold,
+                  activeColor: _goldBright,
                   inactiveColor: Colors.white24,
-                  thumbColor: _gold,
+                  thumbColor: _goldBright,
                   overlayColor: WidgetStatePropertyAll(
-                    _gold.withValues(alpha: 0.15),
+                    _gold.withValues(alpha: 0.18),
                   ),
                   onChanged: _audioDuration > Duration.zero
                       ? (value) {
@@ -1014,24 +1231,19 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      _formatDuration(_audioPosition),
+                      _formatDuration(_audioDuration),
                       style:
-                          const TextStyle(color: Colors.white70, fontSize: 11),
+                          const TextStyle(color: Colors.white70, fontSize: 11.5),
                     ),
                     Text(
-                      _formatDuration(_audioDuration),
+                      _formatDuration(_audioPosition),
                       style:
-                          const TextStyle(color: Colors.white70, fontSize: 11),
-                    ),
-                                     Text(
-                      _formatDuration(_audioDuration),
-                      style:
-                          const TextStyle(color: Colors.white70, fontSize: 11),
+                          const TextStyle(color: Colors.white70, fontSize: 11.5),
                     ),
                   ],
                 ),
                 if (_audioMessage != null) ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 6),
                   Text(
                     _audioMessage!,
                     style: const TextStyle(
@@ -1040,12 +1252,14 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     ),
                   ),
                 ],
-                if (_downloading)
+                if (_downloading) ...[
+                  const SizedBox(height: 6),
                   LinearProgressIndicator(
                     value: _downloadProgress,
-                    color: _gold,
+                    color: _goldBright,
                     backgroundColor: Colors.white24,
                   ),
+                ],
               ],
             ),
           ),
@@ -1053,8 +1267,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       ),
     );
   }
-
-  Widget _buildDropdown<T>({
+    Widget _buildDropdown<T>({
     required T value,
     required List<DropdownMenuItem<T>> items,
     required ValueChanged<T?> onChanged,
@@ -1064,8 +1277,8 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
         color: _deepGreen,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _gold.withValues(alpha: 0.5)),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _gold.withValues(alpha: 0.55)),
       ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
@@ -1074,7 +1287,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
           onChanged: onChanged,
           isExpanded: true,
           dropdownColor: _deepGreen,
-          iconEnabledColor: _gold,
+          iconEnabledColor: _goldBright,
           style: const TextStyle(
             color: Colors.white,
             fontWeight: FontWeight.w600,
@@ -1087,21 +1300,28 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   Widget _buildReaderView() {
     return Column(
       children: [
-        Row(
-          children: [
-            IconButton(
-              onPressed: () {
-                setState(() {
-                  _readingMode = false;
-                });
-              },
-              icon: const Icon(Icons.arrow_back, color: _gold),
-            ),
-            const Text(
-              'القرآن الكريم',
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-            ),
-          ],
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          child: Row(
+            children: [
+              IconButton(
+                onPressed: () {
+                  setState(() {
+                    _readingMode = false;
+                  });
+                },
+                icon: const Icon(Icons.arrow_forward_rounded, color: _goldBright),
+              ),
+              const Text(
+                'القرآن الكريم',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 16,
+                ),
+              ),
+            ],
+          ),
         ),
         Expanded(child: _buildAyahList()),
       ],
@@ -1113,66 +1333,76 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
 
     return ListView.builder(
       key: ValueKey('surah-$_surah-$_startAyah'),
-      padding: const EdgeInsets.fromLTRB(14, 8, 14, 20),
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
       itemCount: count - _startAyah + 2,
       itemBuilder: (context, index) {
         if (index == 0) {
           return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Container(
-              decoration: BoxDecoration(
-                color: const Color(0xFF112E24),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: _gold.withValues(alpha: 0.4),
-                  width: 1,
+            padding: const EdgeInsets.only(bottom: 14),
+            child: CustomPaint(
+              painter: _SurahBannerOrnamentPainter(),
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      Color(0xFF163829),
+                      Color(0xFF0E251B),
+                    ],
+                  ),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(
+                    color: _goldBright.withValues(alpha: 0.65),
+                    width: 1.2,
+                  ),
                 ),
-              ),
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  Container(
-                    width: 70,
-                    height: 2,
-                    color: _gold,
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    quran.getSurahNameArabic(_surah),
-                    style: const TextStyle(
-                      fontSize: 25,
-                      fontWeight: FontWeight.bold,
-                      color: Color(0xFFF6F3EB),
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+                child: Column(
+                  children: [
+                    const SizedBox(
+                      width: 110,
+                      height: 12,
+                      child: CustomPaint(painter: _GoldDividerPainter()),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    width: 70,
-                    height: 2,
-                    color: _gold,
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    '${quran.getPlaceOfRevelation(_surah) == 'Makkah' ? 'مكية' : 'مدنية'} · ${quran.getVerseCount(_surah)} آيات',
-                    style: const TextStyle(
-                      color: _gold,
-                      fontSize: 14,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  if (_surah != 1 && _surah != 9)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 10),
-                      child: Text(
-                        'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                        style: TextStyle(
-                          fontSize: 22,
-                          height: 1.8,
-                          color: Color(0xFFF6F3EB),
-                        ),
+                    const SizedBox(height: 6),
+                    Text(
+                      quran.getSurahNameArabic(_surah),
+                      style: const TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white,
                       ),
                     ),
-                ],
+                    const SizedBox(height: 6),
+                    const SizedBox(
+                      width: 110,
+                      height: 12,
+                      child: CustomPaint(painter: _GoldDividerPainter()),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${quran.getPlaceOfRevelation(_surah) == 'Makkah' ? 'مكية' : 'مدنية'} - ${quran.getVerseCount(_surah)} آية',
+                      style: const TextStyle(
+                        color: _goldBright,
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    if (_surah != 1 && _surah != 9)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 10),
+                        child: Text(
+                          'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                          style: TextStyle(
+                            fontSize: 22,
+                            height: 1.8,
+                            color: Color(0xFFF6F3EB),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
             ),
           );
@@ -1181,41 +1411,44 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
         final ayah = _startAyah + index - 1;
         final isBookmarked = _bookmarks.contains(_key(_surah, ayah));
 
-        return Card(
-          color: const Color(0xFF112E24),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(
-              color: _gold.withValues(alpha: 0.35),
-              width: 1,
+        return Container(
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Color(0xFF143326),
+                Color(0xFF0E251B),
+              ],
+            ),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: _gold.withValues(alpha: 0.45),
+              width: 1.1,
             ),
           ),
           margin: const EdgeInsets.only(bottom: 12),
           child: Padding(
-            padding: const EdgeInsets.all(13),
+            padding: const EdgeInsets.all(14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
                   children: [
-                    Container(
-                      width: 32,
-                      height: 32,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: _gold.withValues(alpha: 0.16),
-                        border: Border.all(
-                          color: _gold.withValues(alpha: 0.55),
-                          width: 1,
-                        ),
-                        shape: BoxShape.circle,
-                      ),
-                      child: Text(
-                        '$ayah',
-                        style: const TextStyle(
-                          color: _gold,
-                          fontWeight: FontWeight.bold,
+                    SizedBox(
+                      width: 40,
+                      height: 40,
+                      child: CustomPaint(
+                        painter: _AyahRosettePainter(),
+                        child: Center(
+                          child: Text(
+                            '$ayah',
+                            style: const TextStyle(
+                              color: _goldBright,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13.5,
+                            ),
+                          ),
                         ),
                       ),
                     ),
@@ -1223,9 +1456,19 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     IconButton(
                       tooltip: 'حفظ علامة',
                       onPressed: () => _toggleBookmark(_surah, ayah),
-                      icon: Icon(
-                        isBookmarked ? Icons.bookmark : Icons.bookmark_border,
-                        color: isBookmarked ? _gold : Colors.white70,
+                      icon: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _gold.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: Icon(
+                          isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                          color: isBookmarked ? _goldBright : Colors.white70,
+                          size: 18,
+                        ),
                       ),
                     ),
                     IconButton(
@@ -1236,22 +1479,33 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                         });
                         _savePosition();
                       },
-                      icon: const Icon(
-                        Icons.my_location_outlined,
-                        color: Colors.white70,
+                      icon: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: _gold.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.my_location_outlined,
+                          color: Colors.white70,
+                          size: 18,
+                        ),
                       ),
                     ),
                   ],
                 ),
+                const SizedBox(height: 6),
                 Text(
                   quran.getVerse(
                     _surah,
                     ayah,
                     verseEndSymbol: true,
                   ),
-                                    textAlign: TextAlign.justify,
+                  textAlign: TextAlign.justify,
                   style: const TextStyle(
-                    fontSize: 23,
+                    fontSize: 23.5,
                     height: 2.05,
                     fontFamily: 'quran',
                     color: Color(0xFFF6F3EB),
@@ -1262,12 +1516,6 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     alignment: Alignment.centerLeft,
                     child: Chip(label: Text('آية سجدة')),
                   ),
-                
-                const Divider(
-                  color: Color(0x59C59B27),
-                  thickness: 0.7,
-                  height: 1,
-                ),
               ],
             ),
           ),
@@ -1287,4 +1535,258 @@ class _AyahResult {
     required this.ayah,
     required this.text,
   });
+}
+
+class _TopArchOrnamentPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _gold.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+
+    final path = Path()
+      ..moveTo(0, size.height - 6)
+      ..lineTo(size.width * 0.30, size.height - 6)
+      ..quadraticBezierTo(
+        size.width * 0.40,
+        size.height - 6,
+        size.width * 0.50,
+        4,
+      )
+      ..quadraticBezierTo(
+        size.width * 0.60,
+        size.height - 6,
+        size.width * 0.70,
+        size.height - 6,
+      )
+      ..lineTo(size.width, size.height - 6);
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _GoldDividerPainter extends CustomPainter {
+  const _GoldDividerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final midY = size.height / 2;
+    final midX = size.width / 2;
+    final linePaint = Paint()
+      ..color = _goldBright.withValues(alpha: 0.85)
+      ..strokeWidth = 1.2;
+
+    canvas.drawLine(Offset(6, midY), Offset(midX - 8, midY), linePaint);
+    canvas.drawLine(
+      Offset(midX + 8, midY),
+      Offset(size.width - 6, midY),
+      linePaint,
+    );
+
+    final diamond = Path()
+      ..moveTo(midX, midY - 4)
+      ..lineTo(midX + 5, midY)
+      ..lineTo(midX, midY + 4)
+      ..lineTo(midX - 5, midY)
+      ..close();
+
+    canvas.drawPath(diamond, Paint()..color = _goldBright);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _MosqueScenePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final glowPaint = Paint()
+      ..shader = ui.Gradient.radial(
+        Offset(size.width * 0.68, size.height * 0.42),
+        size.width * 0.55,
+        [
+          const Color(0xFF3E8E63).withValues(alpha: 0.38),
+          Colors.transparent,
+        ],
+      );
+    canvas.drawRect(Offset.zero & size, glowPaint);
+
+    // الهلال الذهبي
+    final crescentCenter = Offset(size.width * 0.22, 26);
+    canvas.drawCircle(
+      crescentCenter,
+      13,
+      Paint()..color = _goldBright.withValues(alpha: 0.85),
+    );
+    canvas.drawCircle(
+      crescentCenter.translate(5, -2),
+      11.5,
+      Paint()..color = const Color(0xFF153829),
+    );
+
+    // القبة والمآذن
+    final silhouettePaint = Paint()
+      ..color = const Color(0xFF0A1D15).withValues(alpha: 0.78);
+    final domeCenterX = size.width * 0.68;
+    final baseY = size.height;
+
+    canvas.drawRect(
+      Rect.fromLTWH(domeCenterX - 65, baseY - 42, 130, 42),
+      silhouettePaint,
+    );
+    canvas.drawArc(
+      Rect.fromCenter(
+        center: Offset(domeCenterX, baseY - 42),
+        width: 66,
+        height: 58,
+      ),
+      math.pi,
+      math.pi,
+      true,
+      silhouettePaint,
+    );
+
+    // مئذنتان
+    for (final dx in [-54.0, 54.0]) {
+      canvas.drawRect(
+        Rect.fromLTWH(domeCenterX + dx - 5, baseY - 82, 10, 82),
+        silhouettePaint,
+      );
+      final cap = Path()
+        ..moveTo(domeCenterX + dx - 7, baseY - 82)
+        ..lineTo(domeCenterX + dx, baseY - 96)
+        ..lineTo(domeCenterX + dx + 7, baseY - 82)
+        ..close();
+      canvas.drawPath(cap, silhouettePaint);
+    }
+
+    // القنديلان الجانبيان
+    _drawLantern(canvas, Offset(16, 46));
+    _drawLantern(canvas, Offset(size.width - 16, 46));
+  }
+
+  void _drawLantern(Canvas canvas, Offset top) {
+    final stroke = Paint()
+      ..color = _goldBright.withValues(alpha: 0.85)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final glow = Paint()..color = _goldBright.withValues(alpha: 0.28);
+
+    canvas.drawLine(Offset(top.dx, 0), top, stroke);
+    final body = Rect.fromCenter(
+      center: Offset(top.dx, top.dy + 16),
+      width: 14,
+      height: 24,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, const Radius.circular(5)),
+      glow,
+    );
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(body, const Radius.circular(5)),
+      stroke,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _StarRosettePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final paint = Paint()
+      ..color = _goldBright.withValues(alpha: 0.45)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+
+    for (int i = 0; i < 3; i++) {
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(i * math.pi / 6);
+      canvas.drawRect(
+        Rect.fromCenter(center: Offset.zero, width: 52, height: 52),
+        paint,
+      );
+      canvas.restore();
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _AyahRosettePainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final outer = size.width / 2 - 1;
+    final inner = outer * 0.78;
+    final path = Path();
+
+    for (int i = 0; i < 16; i++) {
+      final angle = (i * math.pi) / 8;
+      final r = i.isEven ? outer : inner;
+      final pt = Offset(
+        center.dx + r * math.cos(angle),
+        center.dy + r * math.sin(angle),
+      );
+      if (i == 0) {
+        path.moveTo(pt.dx, pt.dy);
+      } else {
+        path.lineTo(pt.dx, pt.dy);
+      }
+    }
+    path.close();
+
+    canvas.drawPath(
+      path,
+      Paint()..color = _gold.withValues(alpha: 0.16),
+    );
+    canvas.drawPath(
+      path,
+      Paint()
+        ..color = _goldBright.withValues(alpha: 0.85)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _SurahBannerOrnamentPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = _goldBright.withValues(alpha: 0.55)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.1;
+
+    const corner = 24.0;
+    // زوايا زخرفية خفيفة
+    canvas.drawArc(
+      const Rect.fromLTWH(2, 2, corner * 2, corner * 2),
+      math.pi,
+      math.pi / 2,
+      false,
+      paint,
+    );
+    canvas.drawArc(
+      Rect.fromLTWH(size.width - corner * 2 - 2, 2, corner * 2, corner * 2),
+      -math.pi / 2,
+      math.pi / 2,
+      false,
+      paint,
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
