@@ -626,45 +626,45 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
         gradient: const LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [
-                        Color(0xFF193D2E),
-            Color(0xFF0D231A),
-          ],
-        ),
-        border: Border.all(
-          color: AppColors.goldLight.withValues(alpha: 0.8),
-          width: 1.2,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(24),
-          onTap: onPressed,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Icon(
-                icon,
-                color: AppColors.goldLight,
-                size: 20,
-              ),
+                      colors: [
+              Color(0xFF193D2E),
+              Color(0xFF0D231A),
             ],
           ),
+          border: Border.all(
+            color: AppColors.goldLight.withValues(alpha: 0.8),
+            width: 1.2,
+          ),
         ),
-      ),
-    );
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: onPressed,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Icon(
+                  icon,
+                  color: AppColors.goldLight,
+                  size: 20,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
   }
-}
 
 class _TasbeehHeaderPainter extends CustomPainter {
   @override
