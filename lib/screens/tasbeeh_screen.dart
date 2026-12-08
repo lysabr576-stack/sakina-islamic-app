@@ -208,7 +208,8 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
     });
     _save();
   }
-    @override
+
+  @override
   Widget build(BuildContext context) {
     return Directionality(
       textDirection: ui.TextDirection.rtl,
@@ -232,8 +233,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
       ),
     );
   }
-
-  Widget _buildTopHeader() {
+    Widget _buildTopHeader() {
     return SizedBox(
       height: 172,
       child: Stack(
@@ -710,7 +710,6 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
     );
   }
 }
-
 class _TasbeehHeaderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
@@ -807,6 +806,8 @@ class _TasbeehHeaderPainter extends CustomPainter {
 }
 
 class _TasbeehGoldDividerPainter extends CustomPainter {
+  const _TasbeehGoldDividerPainter();
+
   @override
   void paint(Canvas canvas, Size size) {
     final midY = size.height / 2;
@@ -820,7 +821,7 @@ class _TasbeehGoldDividerPainter extends CustomPainter {
 
     final diamond = Path()
       ..moveTo(midX, midY - 4)
-            ..lineTo(midX + 5, midY)
+      ..lineTo(midX + 5, midY)
       ..lineTo(midX, midY + 4)
       ..lineTo(midX - 5, midY)
       ..close();
@@ -841,10 +842,10 @@ class _PhraseCartouchePainter extends CustomPainter {
     canvas.drawRRect(
       rrect,
       Paint()
-        ..shader = const ui.Gradient.linear(
-          Offset(0, 0),
-          Offset(0, 62),
-          [Color(0xFF1B4332), Color(0xFF0E251B)],
+        ..shader = ui.Gradient.linear(
+          const Offset(0, 0),
+          const Offset(0, 62),
+          const [Color(0xFF1B4332), Color(0xFF0E251B)],
         ),
     );
     canvas.drawRRect(
