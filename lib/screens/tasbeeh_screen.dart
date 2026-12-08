@@ -6,8 +6,6 @@ import 'package:sakina/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'arabesque_background.dart';
 
-const String _mosqueAssetPath = 'assets/images/mosque_sakina.jpg';
-
 class TasbeehScreen extends StatefulWidget {
   const TasbeehScreen({super.key});
 
@@ -224,6 +222,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
     });
     _save();
   }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -255,28 +254,8 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
       child: Stack(
         children: [
           Positioned.fill(
-            child: Image.asset(
-              _mosqueAssetPath,
-              fit: BoxFit.cover,
-              errorBuilder: (context, error, stackTrace) {
-                return CustomPaint(
-                  painter: _TasbeehHeaderPainter(),
-                );
-              },
-            ),
-          ),
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [
-                    const Color(0xFF0A1D15).withValues(alpha: 0.45),
-                    const Color(0xFF0A1D15).withValues(alpha: 0.78),
-                  ],
-                ),
-              ),
+            child: CustomPaint(
+              painter: _TasbeehHeaderPainter(),
             ),
           ),
           Padding(
@@ -648,7 +627,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
-            Color(0xFF193D2E),
+                        Color(0xFF193D2E),
             Color(0xFF0D231A),
           ],
         ),
@@ -686,6 +665,7 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
     );
   }
 }
+
 class _TasbeehHeaderPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
