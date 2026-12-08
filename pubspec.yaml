@@ -30,4 +30,6 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/
+    - assets/images/mosque_sakina.jpg
+    - assets/images/lanterns_crescent_sakina.jpg
+    
