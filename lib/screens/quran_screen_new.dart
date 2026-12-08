@@ -16,6 +16,7 @@ const Color _deepGreen = Color(0xFF153628);
 const Color _gold = AppColors.goldPrimary;
 const Color _goldBright = Color(0xFFE8CE82);
 const Color _cream = Color(0xFF0A1B14);
+const String _mosqueAssetPath = 'assets/images/mosque_sakina.jpg';
 
 class QuranScreenNew extends StatefulWidget {
   const QuranScreenNew({super.key});
@@ -154,6 +155,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   void _resumeReading() {
     _openSurah(_lastSurah, ayah: _lastAyah);
   }
+
   String _normalize(String text) {
     return text
         .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
@@ -190,8 +192,56 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     return results;
   }
 
+  Map<String, dynamic>? _pickBestMoshaf(List moshafs, int surahNumber) {
+    final validMoshafs = >[];
+
+    for (final item in moshafs) {
+      if (item is! Map) continue;
+      final map = Map<String, dynamic>.from(item);
+      final server = map['server']?.toString().trim() ?? '';
+      if (server.isEmpty) continue;
+
+      final surahList = map['surah_list']?.toString() ?? '';
+      final hasSurah = surahList
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .contains(surahNumber.toString());
+
+      if (hasSurah) {
+        validMoshafs.add(map);
+      }
+    }
+
+    if (validMoshafs.isEmpty) {
+      for (final item in moshafs) {
+        if (item is Map) {
+          final map = Map<String, dynamic>.from(item);
+          if ((map['server']?.toString().trim() ?? '').isNotEmpty) {
+            return map;
+          }
+        }
+      }
+      return null;
+    }
+
+    // تفضيل المصحف المرتل إن وُجد لتفادي تسجيلات المحافل الناقصة أو غير المكتملة
+    for (final m in validMoshafs) {
+      final moshafName = m['name']?.toString() ?? '';
+      if (moshafName.contains('مرتل')) {
+        return m;
+      }
+    }
+
+    return validMoshafs.first;
+  }
+
   Future<void> _downloadOrPlayAudio() async {
     if (_downloading) return;
+
+    if (!_reciters.containsKey(_selectedReciter)) {
+      _selectedReciter = 'afs';
+    }
 
     setState(() {
       _downloading = true;
@@ -211,8 +261,9 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
         '${audioDirectory.path}/${_selectedReciter}_$_surah.mp3',
       );
 
-      if (await file.exists()) {
+      if (await file.exists() && await file.length() > 0) {
         await _audioPlayer.setFilePath(file.path);
+        await _audioPlayer.setSpeed(_playbackSpeed);
         await _audioPlayer.play();
         if (!mounted) return;
 
@@ -233,14 +284,15 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
         throw Exception('تعذر الوصول إلى قائمة القراء');
       }
 
-      final selectedName = _reciters[_selectedReciter];
+      final selectedName = _reciters[_selectedReciter] ?? _reciters['afs']!;
+      final normalizedTarget = _normalize(selectedName);
       Map<String, dynamic>? selected;
 
       for (final item in reciters) {
         if (item is! Map) continue;
-
         final name = item['name']?.toString() ?? '';
-        if (name.contains(selectedName ?? '')) {
+        if (name.contains(selectedName) ||
+            _normalize(name).contains(normalizedTarget)) {
           selected = Map<String, dynamic>.from(item);
           break;
         }
@@ -255,28 +307,14 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
         throw Exception('لا توجد تلاوات متاحة لهذا القارئ');
       }
 
-      Map<String, dynamic>? selectedMoshaf;
-
-      for (final item in moshafs) {
-        if (item is! Map) continue;
-
-        final surahList = item['surah_list']?.toString() ?? '';
-        final available = surahList
-            .split(',')
-            .map((e) => e.trim())
-            .contains(_surah.toString());
-
-        if (available) {
-          selectedMoshaf = Map<String, dynamic>.from(item);
-          break;
-        }
+      final selectedMoshaf = _pickBestMoshaf(moshafs, _surah);
+      if (selectedMoshaf == null) {
+        throw Exception('لا يوجد مصحف مناسب لهذه السورة');
       }
 
-      selectedMoshaf ??= Map<String, dynamic>.from(moshafs.first);
-
-      final server = selectedMoshaf['server']?.toString() ?? '';
-      if (server.isEmpty) {
-        throw Exception('رابط التلاوة غير متاح');
+      var server = selectedMoshaf['server']?.toString().trim() ?? '';
+      if (!server.endsWith('/')) {
+        server = '$server/';
       }
 
       final url = '$server${_surah.toString().padLeft(3, '0')}.mp3';
@@ -295,6 +333,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       );
 
       await _audioPlayer.setFilePath(file.path);
+      await _audioPlayer.setSpeed(_playbackSpeed);
       await _audioPlayer.play();
 
       if (!mounted) return;
@@ -428,7 +467,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
   }
-    @override
+  @override
   Widget build(BuildContext context) {
     final results = _searching ? _search(_query) : <_AyahResult>[];
 
@@ -714,7 +753,8 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       },
     );
   }
-    Widget _buildTabContent() {
+
+  Widget _buildTabContent() {
     if (_selectedTab == 0) {
       return _buildAyahList();
     }
@@ -859,85 +899,105 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            height: 158,
-            child: Stack(
-              children: [
-                Positioned.fill(
-                  child: CustomPaint(
-                    painter: _MosqueScenePainter(),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: SizedBox(
+              height: 158,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  Image.asset(
+                    _mosqueAssetPath,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return CustomPaint(
+                        painter: _MosqueScenePainter(),
+                      );
+                    },
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(34, 16, 8, 8),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      const Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                color: _goldBright,
-                                fontSize: 18,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                            SizedBox(height: 6),
-                            Text(
-                              'رحلتك مع القرآن الكريم',
-                              textAlign: TextAlign.right,
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 13.5,
-                              ),
-                            ),
-                          ],
-                        ),
+                  Container(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          const Color(0xFF0A1D15).withValues(alpha: 0.42),
+                          const Color(0xFF0A1D15).withValues(alpha: 0.78),
+                        ],
                       ),
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        width: 72,
-                        height: 72,
-                        child: Stack(
-                          alignment: Alignment.center,
-                          children: [
-                            Positioned.fill(
-                              child: CustomPaint(
-                                painter: _StarRosettePainter(),
-                              ),
-                            ),
-                            Container(
-                              width: 50,
-                              height: 50,
-                              decoration: BoxDecoration(
-                                color: _green.withValues(alpha: 0.92),
-                                shape: BoxShape.circle,
-                                border: Border.all(
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 14, 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const Expanded(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Text(
+                                'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
                                   color: _goldBright,
-                                  width: 1.5,
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              child: const Icon(
-                                Icons.menu_book_rounded,
-                                color: _goldBright,
-                                size: 25,
+                              SizedBox(height: 6),
+                              Text(
+                                'رحلتك مع القرآن الكريم',
+                                textAlign: TextAlign.right,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 13.5,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(width: 10),
+                        SizedBox(
+                          width: 72,
+                          height: 72,
+                          child: Stack(
+                            alignment: Alignment.center,
+                            children: [
+                              Positioned.fill(
+                                child: CustomPaint(
+                                  painter: _StarRosettePainter(),
+                                ),
+                              ),
+                              Container(
+                                width: 50,
+                                height: 50,
+                                decoration: BoxDecoration(
+                                  color: _green.withValues(alpha: 0.92),
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: _goldBright,
+                                    width: 1.5,
+                                  ),
+                                ),
+                                child: const Icon(
+                                  Icons.menu_book_rounded,
+                                  color: _goldBright,
+                                  size: 25,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
@@ -988,7 +1048,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                 const SizedBox(height: 6),
                 Text(
                   quran.getSurahNameArabic(_lastSurah),
-                  textAlign: TextAlign.right,
+                                    textAlign: TextAlign.right,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 25,
