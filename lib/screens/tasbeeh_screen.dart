@@ -6,6 +6,8 @@ import 'package:sakina/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'arabesque_background.dart';
 
+const String _mosqueAssetPath = 'assets/images/mosque_sakina.jpg';
+
 class TasbeehScreen extends StatefulWidget {
   const TasbeehScreen({super.key});
 
@@ -118,6 +120,8 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
           phrases.add(newPhrase);
         }
         phrase = newPhrase;
+        count = 0;
+        completedCycles = 0;
       });
       final prefs = await SharedPreferences.getInstance();
       final currentCustom =
@@ -190,6 +194,18 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
     _save();
   }
 
+  void _cyclePhrase() {
+    if (phrases.isEmpty) return;
+    final currentIndex = phrases.indexOf(phrase);
+    final nextIndex = currentIndex < 0 ? 0 : (currentIndex + 1) % phrases.length;
+    setState(() {
+      phrase = phrases[nextIndex];
+      count = 0;
+      completedCycles = 0;
+    });
+    _save();
+  }
+
   void _incrementTasbeeh() {
     setState(() {
       if (count + 1 >= target) {
@@ -208,7 +224,6 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
     });
     _save();
   }
-
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -233,14 +248,35 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
       ),
     );
   }
-    Widget _buildTopHeader() {
+
+  Widget _buildTopHeader() {
     return SizedBox(
       height: 172,
       child: Stack(
         children: [
           Positioned.fill(
-            child: CustomPaint(
-              painter: _TasbeehHeaderPainter(),
+            child: Image.asset(
+              _mosqueAssetPath,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return CustomPaint(
+                  painter: _TasbeehHeaderPainter(),
+                );
+              },
+            ),
+          ),
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFF0A1D15).withValues(alpha: 0.45),
+                    const Color(0xFF0A1D15).withValues(alpha: 0.78),
+                  ],
+                ),
+              ),
             ),
           ),
           Padding(
@@ -330,114 +366,52 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
       child: Column(
         children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  Color(0xFF193E2F),
-                  Color(0xFF0E251B),
-                ],
-              ),
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: AppColors.goldPrimary.withValues(alpha: 0.7),
-                width: 1.2,
-              ),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: phrase,
-                isExpanded: true,
-                icon: const Icon(
-                  Icons.keyboard_arrow_down_rounded,
-                  color: AppColors.goldLight,
-                  size: 26,
-                ),
-                dropdownColor: const Color(0xFF132E22),
-                style: const TextStyle(color: Colors.white),
-                items: phrases
-                    .map(
-                      (e) => DropdownMenuItem(
-                        value: e,
-                        alignment: Alignment.centerRight,
-                        child: Text(
-                          e,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) {
-                    setState(() => phrase = v);
-                    _save();
-                  }
-                },
-                selectedItemBuilder: (context) => phrases
-                    .map(
-                      (e) => Align(
-                        alignment: Alignment.centerRight,
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              'اختر الذكر',
-                              style: TextStyle(
-                                color: AppColors.goldLight.withValues(alpha: 0.85),
-                                fontSize: 11.5,
-                              ),
-                            ),
-                            Text(
-                              e,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 17,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
           SizedBox(
             height: 62,
             width: double.infinity,
             child: CustomPaint(
               painter: _PhraseCartouchePainter(),
-              child: Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 28),
-                  child: Text(
-                    phrase,
-                    textAlign: TextAlign.center,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'تبديل الذكر',
+                      onPressed: _cyclePhrase,
+                      icon: const Icon(
+                        Icons.swap_horiz_rounded,
+                        color: AppColors.goldLight,
+                        size: 22,
+                      ),
                     ),
-                  ),
+                    Expanded(
+                      child: Text(
+                        phrase,
+                        textAlign: TextAlign.center,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'تصفير العداد',
+                      onPressed: _resetCounter,
+                      icon: const Icon(
+                        Icons.restart_alt_rounded,
+                        color: AppColors.goldLight,
+                        size: 22,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           SizedBox(
             width: 274,
             height: 274,
@@ -608,6 +582,8 @@ class _TasbeehScreenState extends State<TasbeehScreen> {
                 onTap: () {
                   setState(() {
                     phrase = item;
+                    count = 0;
+                    completedCycles = 0;
                     _showPhraseList = false;
                   });
                   _save();
