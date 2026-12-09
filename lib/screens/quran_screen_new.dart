@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:quran/quran.dart' as quran;
@@ -35,7 +36,8 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     'maher': 'ماهر المعيقلي',
     'yasser': 'ياسر الدوسري',
     'minshawi': 'محمد صديق المنشاوي',
-    'basit': 'عبد الباسط عبد الصمد',
+    'khalid': 'خالد الجليل',
+    'hazza': 'هزاع البلوشي',
   };
 
   String _selectedReciter = 'afs';
@@ -48,6 +50,10 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   // ignore: unused_field
   int _selectedJuz = 1;
   bool _readingMode = false;
+
+  double _quranFontSize = 24.5;
+  static const double _minFontSize = 18.0;
+  static const double _maxFontSize = 36.0;
 
   String _query = '';
   bool _searching = false;
@@ -103,6 +109,8 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
         ..addAll(prefs.getStringList('quran_bookmarks') ?? []);
       _lastSurah = prefs.getInt('quran_last_surah') ?? 1;
       _lastAyah = prefs.getInt('quran_last_ayah') ?? 1;
+      _quranFontSize =
+          (prefs.getDouble('quran_font_size') ?? 24.5).clamp(_minFontSize, _maxFontSize);
 
       if (_lastSurah < 1 || _lastSurah > quran.totalSurahCount) {
         _lastSurah = 1;
@@ -119,6 +127,41 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('quran_last_surah', _surah);
     await prefs.setInt('quran_last_ayah', _startAyah);
+  }
+
+  Future<void> _updateFontSize(double newSize) async {
+    final clamped = newSize.clamp(_minFontSize, _maxFontSize);
+    setState(() {
+      _quranFontSize = clamped;
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('quran_font_size', clamped);
+  }
+
+  String _cleanBasmalaFromVerse(int surah, int ayah, String verseText) {
+    if (ayah != 1 || surah == 1 || surah == 9) return verseText;
+
+    final basmalaWords = _normalize(quran.basmala)
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .toList();
+    if (basmalaWords.isEmpty) return verseText;
+
+    final matches = RegExp(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+')
+        .allMatches(verseText)
+        .toList();
+    if (matches.length < basmalaWords.length) return verseText;
+
+    for (int i = 0; i < basmalaWords.length; i++) {
+      final wordNorm = _normalize(matches[i].group(0) ?? '');
+      if (wordNorm != basmalaWords[i]) {
+        return verseText;
+      }
+    }
+
+    final endOffset = matches[basmalaWords.length - 1].end;
+    final trimmed = verseText.substring(endOffset).trimLeft();
+    return trimmed.isEmpty ? verseText : trimmed;
   }
 
   String _key(int surah, int ayah) => '$surah:$ayah';
@@ -193,7 +236,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   }
 
   Map<String, dynamic>? _pickBestMoshaf(List moshafs, int surahNumber) {
-    final validMoshafs = <Map<String, dynamic>>[];
+    final validMoshafs = >[];
 
     for (final item in moshafs) {
       if (item is! Map) continue;
@@ -225,7 +268,6 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       return null;
     }
 
-    // تفضيل المصحف المرتل إن وُجد لتفادي تسجيلات المحافل الناقصة أو غير المكتملة
     for (final m in validMoshafs) {
       final moshafName = m['name']?.toString() ?? '';
       if (moshafName.contains('مرتل')) {
@@ -548,20 +590,21 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     ),
                   ),
                 ),
-                const Expanded(
+                Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
                         'القرآن الكريم',
-                        style: TextStyle(
+                        style: GoogleFonts.amiriQuran(
                           color: _goldBright,
                           fontSize: 22,
+                          height: 1.4,
                           fontWeight: FontWeight.bold,
                         ),
                       ),
-                      SizedBox(height: 2),
-                      SizedBox(
+                      const SizedBox(height: 2),
+                      const SizedBox(
                         width: 96,
                         height: 12,
                         child: CustomPaint(
@@ -729,10 +772,10 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
             title: Text(
               item.text,
               textAlign: TextAlign.right,
-              style: const TextStyle(
-                fontSize: 20,
-                height: 1.8,
-                color: Color(0xFFF6F3EB),
+              style: GoogleFonts.amiriQuran(
+                fontSize: (_quranFontSize - 3).clamp(16.0, 32.0),
+                height: 2.0,
+                color: const Color(0xFFF6F3EB),
               ),
             ),
             subtitle: Padding(
@@ -809,8 +852,9 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
             leading: const Icon(Icons.bookmark_rounded, color: _goldBright),
             title: Text(
               quran.getSurahNameArabic(surah),
-              style: const TextStyle(
+              style: GoogleFonts.amiriQuran(
                 color: Colors.white,
+                fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -932,7 +976,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.end,
@@ -940,14 +984,15 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                               Text(
                                 'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
                                 textAlign: TextAlign.right,
-                                style: TextStyle(
+                                style: GoogleFonts.amiriQuran(
                                   color: _goldBright,
-                                  fontSize: 18,
+                                  fontSize: 19,
+                                  height: 1.7,
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
-                              SizedBox(height: 6),
-                              Text(
+                              const SizedBox(height: 4),
+                              const Text(
                                 'رحلتك مع القرآن الكريم',
                                 textAlign: TextAlign.right,
                                 style: TextStyle(
@@ -1041,17 +1086,18 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     const Icon(
                       Icons.menu_book_rounded,
                       color: _goldBright,
-                      size: 19,
+                                            size: 19,
                     ),
                   ],
                 ),
                 const SizedBox(height: 6),
                 Text(
                   quran.getSurahNameArabic(_lastSurah),
-                                    textAlign: TextAlign.right,
-                  style: const TextStyle(
+                  textAlign: TextAlign.right,
+                  style: GoogleFonts.amiriQuran(
                     color: Colors.white,
                     fontSize: 25,
+                    height: 1.6,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
@@ -1123,10 +1169,11 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
               ),
               Text(
                 'سورة $surahName',
-                style: const TextStyle(
+                style: GoogleFonts.amiriQuran(
                   color: _goldBright,
                   fontWeight: FontWeight.bold,
-                  fontSize: 17,
+                  fontSize: 18,
+                  height: 1.5,
                 ),
               ),
             ],
@@ -1327,7 +1374,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       ),
     );
   }
-    Widget _buildDropdown<T>({
+  Widget _buildDropdown<T>({
     required T value,
     required List<DropdownMenuItem<T>> items,
     required ValueChanged<T?> onChanged,
@@ -1353,6 +1400,68 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
             fontWeight: FontWeight.w600,
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildFontSizeBar() {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: _deepGreen.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: _gold.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.format_size_rounded, color: _goldBright, size: 18),
+          const SizedBox(width: 6),
+          const Text(
+            'حجم الخط',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 8),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: 'تصغير الخط',
+            onPressed: _quranFontSize > _minFontSize
+                ? () => _updateFontSize(_quranFontSize - 1.5)
+                : null,
+            icon: const Icon(Icons.remove_circle_outline, color: _goldBright, size: 20),
+          ),
+          Expanded(
+            child: Slider(
+              value: _quranFontSize,
+              min: _minFontSize,
+              max: _maxFontSize,
+              activeColor: _goldBright,
+              inactiveColor: Colors.white24,
+              thumbColor: _goldBright,
+              onChanged: (value) => _updateFontSize(value),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            tooltip: 'تكبير الخط',
+            onPressed: _quranFontSize < _maxFontSize
+                ? () => _updateFontSize(_quranFontSize + 1.5)
+                : null,
+            icon: const Icon(Icons.add_circle_outline, color: _goldBright, size: 20),
+          ),
+          Text(
+            _quranFontSize.toStringAsFixed(0),
+            style: const TextStyle(
+              color: _goldBright,
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -1383,6 +1492,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
             ],
           ),
         ),
+        _buildFontSizeBar(),
         Expanded(child: _buildAyahList()),
       ],
     );
@@ -1428,8 +1538,9 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     const SizedBox(height: 6),
                     Text(
                       quran.getSurahNameArabic(_surah),
-                      style: const TextStyle(
-                        fontSize: 28,
+                      style: GoogleFonts.amiriQuran(
+                        fontSize: (_quranFontSize + 3.5).clamp(22.0, 40.0),
+                        height: 1.6,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
@@ -1450,14 +1561,14 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                       ),
                     ),
                     if (_surah != 1 && _surah != 9)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 10),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 10),
                         child: Text(
-                          'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
-                          style: TextStyle(
-                            fontSize: 22,
-                            height: 1.8,
-                            color: Color(0xFFF6F3EB),
+                          quran.basmala,
+                          style: GoogleFonts.amiriQuran(
+                            fontSize: (_quranFontSize - 1.5).clamp(17.0, 34.0),
+                            height: 2.0,
+                            color: const Color(0xFFF6F3EB),
                           ),
                         ),
                       ),
@@ -1470,6 +1581,12 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
 
         final ayah = _startAyah + index - 1;
         final isBookmarked = _bookmarks.contains(_key(_surah, ayah));
+        final rawVerse = quran.getVerse(
+          _surah,
+          ayah,
+          verseEndSymbol: true,
+        );
+        final displayVerse = _cleanBasmalaFromVerse(_surah, ayah, rawVerse);
 
         return Container(
           decoration: BoxDecoration(
@@ -1558,17 +1675,12 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  quran.getVerse(
-                    _surah,
-                    ayah,
-                    verseEndSymbol: true,
-                  ),
+                  displayVerse,
                   textAlign: TextAlign.justify,
-                  style: const TextStyle(
-                    fontSize: 23.5,
+                  style: GoogleFonts.amiriQuran(
+                    fontSize: _quranFontSize,
                     height: 2.05,
-                    fontFamily: 'quran',
-                    color: Color(0xFFF6F3EB),
+                    color: const Color(0xFFF6F3EB),
                   ),
                 ),
                 if (quran.isSajdahVerse(_surah, ayah))
@@ -1675,7 +1787,6 @@ class _MosqueScenePainter extends CustomPainter {
       );
     canvas.drawRect(Offset.zero & size, glowPaint);
 
-    // الهلال الذهبي
     final crescentCenter = Offset(size.width * 0.22, 26);
     canvas.drawCircle(
       crescentCenter,
@@ -1688,7 +1799,6 @@ class _MosqueScenePainter extends CustomPainter {
       Paint()..color = const Color(0xFF153829),
     );
 
-    // القبة والمآذن
     final silhouettePaint = Paint()
       ..color = const Color(0xFF0A1D15).withValues(alpha: 0.78);
     final domeCenterX = size.width * 0.68;
@@ -1710,7 +1820,6 @@ class _MosqueScenePainter extends CustomPainter {
       silhouettePaint,
     );
 
-    // مئذنتان
     for (final dx in [-54.0, 54.0]) {
       canvas.drawRect(
         Rect.fromLTWH(domeCenterX + dx - 5, baseY - 82, 10, 82),
@@ -1724,7 +1833,6 @@ class _MosqueScenePainter extends CustomPainter {
       canvas.drawPath(cap, silhouettePaint);
     }
 
-    // القنديلان الجانبيان
     _drawLantern(canvas, Offset(16, 46));
     _drawLantern(canvas, Offset(size.width - 16, 46));
   }
@@ -1830,7 +1938,6 @@ class _SurahBannerOrnamentPainter extends CustomPainter {
       ..strokeWidth = 1.1;
 
     const corner = 24.0;
-    // زوايا زخرفية خفيفة
     canvas.drawArc(
       const Rect.fromLTWH(2, 2, corner * 2, corner * 2),
       math.pi,
@@ -1850,3 +1957,5 @@ class _SurahBannerOrnamentPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
+
+                   
