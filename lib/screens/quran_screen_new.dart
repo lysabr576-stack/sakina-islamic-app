@@ -51,10 +51,6 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   int _selectedJuz = 1;
   bool _readingMode = false;
 
-  double _quranFontSize = 24.5;
-  static const double _minFontSize = 18.0;
-  static const double _maxFontSize = 36.0;
-
   String _query = '';
   bool _searching = false;
   bool _downloading = false;
@@ -109,8 +105,6 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
         ..addAll(prefs.getStringList('quran_bookmarks') ?? []);
       _lastSurah = prefs.getInt('quran_last_surah') ?? 1;
       _lastAyah = prefs.getInt('quran_last_ayah') ?? 1;
-      _quranFontSize =
-          (prefs.getDouble('quran_font_size') ?? 24.5).clamp(_minFontSize, _maxFontSize);
 
       if (_lastSurah < 1 || _lastSurah > quran.totalSurahCount) {
         _lastSurah = 1;
@@ -127,15 +121,6 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setInt('quran_last_surah', _surah);
     await prefs.setInt('quran_last_ayah', _startAyah);
-  }
-
-  Future<void> _updateFontSize(double newSize) async {
-    final clamped = newSize.clamp(_minFontSize, _maxFontSize);
-    setState(() {
-      _quranFontSize = clamped;
-    });
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setDouble('quran_font_size', clamped);
   }
 
   String _cleanBasmalaFromVerse(int surah, int ayah, String verseText) {
@@ -773,7 +758,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
               item.text,
               textAlign: TextAlign.right,
               style: GoogleFonts.amiriQuran(
-                fontSize: (_quranFontSize - 3).clamp(16.0, 32.0),
+                fontSize: 21,
                 height: 2.0,
                 color: const Color(0xFFF6F3EB),
               ),
@@ -1086,8 +1071,8 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     const Icon(
                       Icons.menu_book_rounded,
                       color: _goldBright,
-                                            size: 19,
-                    ),
+                      size: 19,
+                                        ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -1404,68 +1389,6 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     );
   }
 
-  Widget _buildFontSizeBar() {
-    return Container(
-      margin: const EdgeInsets.fromLTRB(14, 0, 14, 8),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-      decoration: BoxDecoration(
-        color: _deepGreen.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: _gold.withValues(alpha: 0.45)),
-      ),
-      child: Row(
-        children: [
-          const Icon(Icons.format_size_rounded, color: _goldBright, size: 18),
-          const SizedBox(width: 6),
-          const Text(
-            'حجم الخط',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(width: 8),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'تصغير الخط',
-            onPressed: _quranFontSize > _minFontSize
-                ? () => _updateFontSize(_quranFontSize - 1.5)
-                : null,
-            icon: const Icon(Icons.remove_circle_outline, color: _goldBright, size: 20),
-          ),
-          Expanded(
-            child: Slider(
-              value: _quranFontSize,
-              min: _minFontSize,
-              max: _maxFontSize,
-              activeColor: _goldBright,
-              inactiveColor: Colors.white24,
-              thumbColor: _goldBright,
-              onChanged: (value) => _updateFontSize(value),
-            ),
-          ),
-          IconButton(
-            visualDensity: VisualDensity.compact,
-            tooltip: 'تكبير الخط',
-            onPressed: _quranFontSize < _maxFontSize
-                ? () => _updateFontSize(_quranFontSize + 1.5)
-                : null,
-            icon: const Icon(Icons.add_circle_outline, color: _goldBright, size: 20),
-          ),
-          Text(
-            _quranFontSize.toStringAsFixed(0),
-            style: const TextStyle(
-              color: _goldBright,
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildReaderView() {
     return Column(
       children: [
@@ -1492,7 +1415,6 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
             ],
           ),
         ),
-        _buildFontSizeBar(),
         Expanded(child: _buildAyahList()),
       ],
     );
@@ -1539,7 +1461,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     Text(
                       quran.getSurahNameArabic(_surah),
                       style: GoogleFonts.amiriQuran(
-                        fontSize: (_quranFontSize + 3.5).clamp(22.0, 40.0),
+                        fontSize: 28,
                         height: 1.6,
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
@@ -1566,7 +1488,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                         child: Text(
                           quran.basmala,
                           style: GoogleFonts.amiriQuran(
-                            fontSize: (_quranFontSize - 1.5).clamp(17.0, 34.0),
+                            fontSize: 23,
                             height: 2.0,
                             color: const Color(0xFFF6F3EB),
                           ),
@@ -1678,7 +1600,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                   displayVerse,
                   textAlign: TextAlign.justify,
                   style: GoogleFonts.amiriQuran(
-                    fontSize: _quranFontSize,
+                    fontSize: 24.5,
                     height: 2.05,
                     color: const Color(0xFFF6F3EB),
                   ),
@@ -1958,4 +1880,4 @@ class _SurahBannerOrnamentPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-                   
+           
