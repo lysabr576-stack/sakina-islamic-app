@@ -1,52 +1,19 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-void main() {
-  WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(
-    const SystemUiOverlayStyle(
-      statusBarColor: Colors.transparent,
-      statusBarIconBrightness: Brightness.light,
-    ),
-  );
-  runApp(const MasbahaApp());
-}
-
-class MasbahaApp extends StatelessWidget {
-  const MasbahaApp({super.key});
+class TasbeehScreen extends StatefulWidget {
+  const TasbeehScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'المسبحة الإلكترونية',
-      theme: ThemeData(
-        brightness: Brightness.dark,
-        textTheme: GoogleFonts.cairoTextTheme(ThemeData.dark().textTheme),
-      ),
-      home: const Directionality(
-        textDirection: TextDirection.rtl,
-        child: MasbahaScreen(),
-      ),
-    );
-  }
+  State<TasbeehScreen> createState() => _TasbeehScreenState();
 }
 
-class MasbahaScreen extends StatefulWidget {
-  const MasbahaScreen({super.key});
-
-  @override
-  State<MasbahaScreen> createState() => _MasbahaScreenState();
-}
-
-class _MasbahaScreenState extends State<MasbahaScreen>
+class _TasbeehScreenState extends State<TasbeehScreen>
     with SingleTickerProviderStateMixin {
   int _counter = 10;
   int _target = 33;
   int _round = 1;
-  int _selectedNavIndex = 3;
 
   final List<String> _azkarList = [
     'سبحان الله',
@@ -65,7 +32,6 @@ class _MasbahaScreenState extends State<MasbahaScreen>
   static const Color bgMidGreen = Color(0xFF163D30);
   static const Color goldLight = Color(0xFFF3D58D);
   static const Color goldPrimary = Color(0xFFD4AF37);
-  static const Color goldDark = Color(0xFF9E7B2F);
   static const Color cardFill = Color(0xFF14352A);
 
   @override
@@ -233,7 +199,6 @@ class _MasbahaScreenState extends State<MasbahaScreen>
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNav(),
     );
   }
 
@@ -547,71 +512,6 @@ class _MasbahaScreenState extends State<MasbahaScreen>
             const SizedBox(width: 8),
             Icon(icon, color: goldLight, size: 20),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildBottomNav() {
-    final items = [
-      {'icon': Icons.home_outlined, 'label': 'الرئيسية'},
-      {'icon': Icons.menu_book_outlined, 'label': 'القرآن'},
-      {'icon': Icons.wb_sunny_outlined, 'label': 'الأذكار'},
-      {'icon': Icons.fingerprint_rounded, 'label': 'المسبحة'},
-      {'icon': Icons.settings_outlined, 'label': 'الإعدادات'},
-    ];
-
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0B211A),
-        border: Border(
-          top: BorderSide(color: goldPrimary.withOpacity(0.25), width: 1),
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: List.generate(items.length, (index) {
-            final isSelected = _selectedNavIndex == index;
-            return GestureDetector(
-              onTap: () => setState(() => _selectedNavIndex = index),
-              behavior: HitTestBehavior.opaque,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? goldPrimary.withOpacity(0.22)
-                          : Colors.transparent,
-                      borderRadius: BorderRadius.circular(20),
-                      border: isSelected
-                          ? Border.all(color: goldPrimary.withOpacity(0.8), width: 1.2)
-                          : null,
-                    ),
-                    child: Icon(
-                      items[index]['icon'] as IconData,
-                      color: isSelected ? goldLight : Colors.white70,
-                      size: 24,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    items[index]['label'] as String,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
-                      color: isSelected ? goldLight : Colors.white70,
-                    ),
-                  ),
-                ],
-              ),
-            );
-          }),
         ),
       ),
     );
