@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:sakina/app_colors.dart';
@@ -30,6 +31,172 @@ class _ZikrEntry {
     required this.sanad,
     required this.target,
   });
+}
+
+class _FallbackMosqueCanvasPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+
+    final bgRect = Offset.zero & size;
+    final bgPaint = Paint()
+      ..shader = const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [
+          Color(0xFF0A2419),
+          AppColors.surface,
+          Color(0xFF091E15),
+        ],
+        stops: [0.0, 0.35, 1.0],
+      ).createShader(bgRect);
+    canvas.drawRect(bgRect, bgPaint);
+
+    final glowCenter = Offset(size.width * 0.5, size.height * 0.14);
+    final glowPaint = Paint()
+      ..shader = RadialGradient(
+        colors: [
+          const Color(0xFF2E8B57).withValues(alpha: 0.45),
+          const Color(0xFF1A3D2F).withValues(alpha: 0.15),
+          Colors.transparent,
+        ],
+      ).createShader(
+        Rect.fromCircle(center: glowCenter, radius: size.width * 0.65),
+      );
+    canvas.drawRect(bgRect, glowPaint);
+
+    final crescentCenter = Offset(size.width * 0.5, size.height * 0.085);
+    canvas.drawCircle(
+      crescentCenter,
+      20,
+      Paint()..color = AppColors.goldLight.withValues(alpha: 0.9),
+    );
+    canvas.drawCircle(
+      crescentCenter.translate(7, -3),
+      17,
+      Paint()..color = const Color(0xFF0C2B1E),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class _OrnamentalZikrFramePainter extends CustomPainter {
+  final bool completed;
+
+  const _OrnamentalZikrFramePainter({required this.completed});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.width <= 0 || size.height <= 0) return;
+
+    final rect = Rect.fromLTWH(2, 6, size.width - 4, size.height - 8);
+    final rrect = RRect.fromRectAndRadius(rect, const Radius.circular(20));
+
+    final bgPaint = Paint()
+      ..shader = LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: completed
+            ? [
+                AppColors.surfaceElevated.withValues(alpha: 0.94),
+                AppColors.surface.withValues(alpha: 0.92),
+              ]
+            : [
+                AppColors.surface.withValues(alpha: 0.86),
+                AppColors.surfaceElevated.withValues(alpha: 0.82),
+              ],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, bgPaint);
+
+    final borderPaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = completed ? 2.0 : 1.5
+      ..shader = const LinearGradient(
+        colors: [
+          AppColors.goldBorder,
+          AppColors.goldLight,
+          AppColors.goldPrimary,
+          AppColors.goldLight,
+          AppColors.goldBorder,
+        ],
+      ).createShader(rect);
+    canvas.drawRRect(rrect, borderPaint);
+
+    final innerRect = rect.deflate(6);
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(innerRect, const Radius.circular(15)),
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.3
+        ..color = AppColors.goldLight.withValues(alpha: 0.5),
+    );
+
+    final centerTop = Offset(size.width / 2, rect.top);
+    canvas.save();
+    canvas.translate(centerTop.dx, centerTop.dy);
+
+    final crestPath = Path();
+    for (int i = 0; i < 8; i++) {
+      final angle = (i * math.pi) / 4;
+      final r = i.isEven ? 10.0 : 5.0;
+      final x = math.cos(angle) * r;
+      final y = math.sin(angle) * r;
+      if (i == 0) {
+        crestPath.moveTo(x, y);
+      } else {
+        crestPath.lineTo(x, y);
+      }
+    }
+    crestPath.close();
+
+    canvas.drawPath(
+      crestPath,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..color = AppColors.goldPrimary,
+    );
+    canvas.drawPath(
+      crestPath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
+        ..color = AppColors.goldLight,
+    );
+    canvas.drawCircle(
+      Offset.zero,
+      2.4,
+      Paint()..color = AppColors.surfaceElevated,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _OrnamentalZikrFramePainter oldDelegate) {
+    return oldDelegate.completed != completed;
+  }
+}
+
+class _KeepAliveZikrCard extends StatefulWidget {
+  final Widget child;
+
+  const _KeepAliveZikrCard({required this.child});
+
+  @override
+  State<_KeepAliveZikrCard> createState() => _KeepAliveZikrCardState();
+}
+
+class _KeepAliveZikrCardState extends State<_KeepAliveZikrCard>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
+  }
 }
 
 class AdhkarScreen extends StatefulWidget {
@@ -181,7 +348,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   ];
 
   static const List<_ZikrEntry> _entries = [
-    // أذكار الصباح (31 بندًا من اذكار_الصباح_كاملة.pdf)
+    // أذكار الصباح (31 بندًا)
     _ZikrEntry(
       id: 'morning_1',
       categoryId: 'morning',
@@ -426,7 +593,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       sanad: '100 مرة',
       target: 100,
     ),
-    // أذكار المساء (35 بندًا من اذكار_المساء_كاملة.pdf)
+    // أذكار المساء (35 بندًا)
     _ZikrEntry(
       id: 'evening_1',
       categoryId: 'evening',
@@ -580,7 +747,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       id: 'evening_20',
       categoryId: 'evening',
       text:
-          'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي، وَاحْفَظْنِي مِنْ بَيْنِ يَدَيَّ وَمِنْ خَلْفِي، وَعَنْ يَمِينِي وَعَنْ شِمَالِي وَمِنْ فَوْقِي، وَأَعُوذُ بِكَ أَنْ أَعْتَالَ مِنْ تَحْتِي.',
+          'اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالْآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي، وَاحْفَظْنِي مِنْ بَيْنِ يَدَيَّ وَمِنْ خَلْفِي وَعَنْ يَمِينِي وَعَنْ شِمَالِي وَمِنْ فَوْقِي، وَأَعُوذُ بِكَ أَنْ أَعْتَالَ مِنْ تَحْتِي.',
       sanad: 'لم يحدد المقال عددًا',
       target: 1,
     ),
@@ -652,7 +819,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       id: 'evening_29',
       categoryId: 'evening',
       text:
-          'اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ خَيْرِ مَا سَأَلَكَ مِنْهُ نَبِيُّكَ مُحَمَّدٌ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا اسْتَعَاذَ مِنْهُ نَبِيُّكَ مُحَمَّدٌ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَأَنْتَ الْمُسْتَعَانُ وَعَلَيْكَ الْبَلَاغُ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ.',
+          'اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنْ خَيْرِ مَا سَأَلَكَ مِنْهُ نَبِيُّكَ مُحَمَّدٌ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا اسْتَعَاذَ مِنْهُ نَبِيُّكَ مُحَمَّدُ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَأَنْتَ الْمُسْتَعَانُ وَعَلَيْكَ الْبَلَاغُ وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ.',
       sanad: 'دعاء عام بلا عدد محدد',
       target: 1,
     ),
@@ -703,7 +870,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       target: 1,
     ),
 
-    // أذكار النوم (21 بندًا من اذكار_قبل_النوم_كاملة.pdf)
+    // أذكار النوم (21 بندًا)
     _ZikrEntry(
       id: 'sleep_1',
       categoryId: 'sleep',
@@ -852,6 +1019,14 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       text:
           'اللَّهُمَّ لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ، اللَّهُمَّ أَسْتَغْفِرُكَ لِذَنْبِي وَأَسْأَلُكَ رَحْمَتَكَ، اللَّهُمَّ زِدْنِي عِلْمًا وَلَا تُزِغْ قَلْبِي بَعْدَ إِذْ هَدَيْتَنِي، وَهَبْ لِي مِنْ لَدُنْكَ رَحْمَةً إِنَّكَ أَنْتَ الْوَهَّابُ.',
       sanad: 'عند الاستيقاظ',
+      target: 1,
+    ),
+    _ZikrEntry(
+      id: 'sleep_20',
+      categoryId: 'sleep',
+            text:
+          'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ غَضَبِهِ وَعِقَابِهِ وَشَرِّ عِبَادِهِ، وَمِنْ هَمَزَاتِ الشَّيَاطِينِ وَأَنْ يَحْضُرُونِ.',
+      sanad: 'عند الفزع',
       target: 1,
     ),
     _ZikrEntry(
@@ -1246,20 +1421,31 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 
   String _selectedCategoryId = 'morning';
   final Map<String, int> _counts = {};
+  final Set<String> _bookmarkedIds = {};
+  final ScrollController _categoryScrollController = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    _loadCounts();
+    _loadState();
   }
 
-  Future<void> _loadCounts() async {
+  @override
+  void dispose() {
+    _categoryScrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadState() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
     setState(() {
       for (final item in _entries) {
         final saved = prefs.getInt('azkar_count_${item.id}') ?? 0;
         _counts[item.id] = saved.clamp(0, item.target);
+        if (prefs.getBool('azkar_bookmark_${item.id}') ?? false) {
+          _bookmarkedIds.add(item.id);
+        }
       }
     });
   }
@@ -1269,13 +1455,39 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     await prefs.setInt('azkar_count_$id', value);
   }
 
+  Future<void> _toggleBookmark(String id) async {
+    final next = !_bookmarkedIds.contains(id);
+    setState(() {
+      if (next) {
+        _bookmarkedIds.add(id);
+      } else {
+        _bookmarkedIds.remove(id);
+      }
+    });
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('azkar_bookmark_$id', next);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          next
+              ? 'تم حفظ الذكر في الإشارات المرجعية'
+              : 'تمت إزالة الإشارة المرجعية',
+        ),
+        duration: const Duration(seconds: 1),
+      ),
+    );
+  }
+
   void _incrementZikr(_ZikrEntry item) {
     final current = _counts[item.id] ?? 0;
     if (current >= item.target) {
+      HapticFeedback.selectionClick();
       return;
     }
 
     final next = current + 1;
+    HapticFeedback.lightImpact();
     setState(() {
       _counts[item.id] = next;
     });
@@ -1300,6 +1512,447 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     for (final item in currentList) {
       _saveCount(item.id, 0);
     }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('تمت إعادة ضبط عدادات القسم الحالي'),
+        duration: Duration(seconds: 1),
+      ),
+    );
+  }
+
+  void _showCategoryOptionsSheet() {
+    final list =
+        _entries.where((e) => e.categoryId == _selectedCategoryId).toList();
+    final completedCount =
+        list.where((e) => (_counts[e.id] ?? 0) >= e.target).length;
+
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surfaceElevated,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: AppColors.goldBorder),
+      ),
+      builder: (context) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'إحصائيات وخيارات القسم',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.goldLight,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'المكتمل في هذا القسم: $completedCount من ${list.length}',
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+              Text(
+                'الأذكار المحفوظة كإشارة مرجعية: ${_bookmarkedIds.length}',
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.goldPrimary,
+                  foregroundColor: AppColors.textOnGold,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                onPressed: () {
+                  Navigator.pop(context);
+                  _resetCurrentCategoryCycle();
+                },
+                icon: const Icon(Icons.refresh_rounded),
+                label: const Text(
+                  'إعادة ضبط جميع عدادات القسم',
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildScreenBackground() {
+    return Positioned.fill(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          CustomPaint(painter: _FallbackMosqueCanvasPainter()),
+          Image.asset(
+            'assets/images/adhkar_bg.png',
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const ArabesqueBackground(
+              child: SizedBox.expand(),
+            ),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  Colors.black.withValues(alpha: 0.14),
+                  const Color(0xFF0A2419).withValues(alpha: 0.45),
+                  const Color(0xFF081C13).withValues(alpha: 0.68),
+                ],
+                stops: const [0.0, 0.28, 1.0],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTopBar() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Row(
+        children: [
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surface.withValues(alpha: 0.78),
+              border: Border.all(color: AppColors.goldBorder, width: 1.2),
+            ),
+            child: IconButton(
+              tooltip: 'إعادة دورة القسم',
+              onPressed: _resetCurrentCategoryCycle,
+              icon: const Icon(
+                Icons.refresh_rounded,
+                color: AppColors.goldLight,
+                size: 22,
+              ),
+            ),
+          ),
+          const Expanded(
+            child: Center(
+              child: Text(
+                'الأذكار والأدعية',
+                style: TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.surface.withValues(alpha: 0.78),
+              border: Border.all(color: AppColors.goldBorder, width: 1.2),
+            ),
+            child: IconButton(
+              tooltip: 'إحصائيات القسم وخياراته',
+              onPressed: _showCategoryOptionsSheet,
+              icon: const Icon(
+                Icons.settings_outlined,
+                color: AppColors.goldLight,
+                size: 22,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGoldDivider() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 36, vertical: 6),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              height: 1.1,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    Colors.transparent,
+                    AppColors.goldPrimary.withValues(alpha: 0.85),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            child: Icon(
+              Icons.filter_vintage_outlined,
+              size: 18,
+              color: AppColors.goldLight,
+            ),
+          ),
+          Expanded(
+            child: Container(
+              height: 1.1,
+                            decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [
+                    AppColors.goldPrimary.withValues(alpha: 0.85),
+                    Colors.transparent,
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCategoryTabs() {
+    return SizedBox(
+      height: 50,
+      child: ListView.separated(
+        controller: _categoryScrollController,
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        itemCount: _categories.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        itemBuilder: (context, index) {
+          final cat = _categories[index];
+          final selected = cat.id == _selectedCategoryId;
+
+          return GestureDetector(
+            onTap: () => setState(() => _selectedCategoryId = cat.id),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: selected
+                    ? const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          AppColors.goldLight,
+                          AppColors.goldPrimary,
+                        ],
+                      )
+                    : LinearGradient(
+                        colors: [
+                          AppColors.surface.withValues(alpha: 0.88),
+                          AppColors.surfaceElevated.withValues(alpha: 0.82),
+                        ],
+                      ),
+                border: Border.all(
+                  color: selected ? AppColors.goldLight : AppColors.goldBorder,
+                  width: selected ? 1.6 : 1.1,
+                ),
+                boxShadow: selected
+                    ? [
+                        BoxShadow(
+                          color: AppColors.goldPrimary.withValues(alpha: 0.42),
+                          blurRadius: 12,
+                          spreadRadius: 1,
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (selected) ...[
+                    const Icon(
+                      Icons.check,
+                      size: 17,
+                      color: AppColors.textOnGold,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                  Icon(
+                    cat.icon,
+                    size: 18,
+                    color:
+                        selected ? AppColors.textOnGold : AppColors.goldLight,
+                  ),
+                  const SizedBox(width: 7),
+                  Text(
+                    cat.title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: selected
+                          ? AppColors.textOnGold
+                          : AppColors.textPrimary,
+                      fontWeight:
+                          selected ? FontWeight.bold : FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildSectionSummaryBar(
+    _AzkarCategory currentCategory,
+    int totalCount,
+    int completedCount,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(18, 12, 18, 6),
+      child: Row(
+        children: [
+          Text(
+            '$totalCount أذكار • $completedCount مكتمل',
+            style: const TextStyle(
+              color: AppColors.textPrimary,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          Container(
+            height: 20,
+            width: 1.2,
+            margin: const EdgeInsets.symmetric(horizontal: 12),
+            color: AppColors.goldBorder.withValues(alpha: 0.7),
+          ),
+          const Spacer(),
+          Text(
+            currentCategory.title,
+            style: const TextStyle(
+              color: AppColors.goldLight,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Icon(
+            currentCategory.icon,
+            color: AppColors.goldLight,
+            size: 24,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCardActionStrip({
+    required _ZikrEntry item,
+    required int current,
+    required bool completed,
+  }) {
+    final bookmarked = _bookmarkedIds.contains(item.id);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated.withValues(alpha: 0.88),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(
+          color: AppColors.goldBorder.withValues(alpha: 0.75),
+          width: 1,
+        ),
+      ),
+      child: Row(
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _resetZikrCycle(item),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: const [
+                  Text(
+                    'إعادة الدورة',
+                    style: TextStyle(
+                      color: AppColors.textPrimary,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  SizedBox(width: 6),
+                  Icon(
+                    Icons.refresh_rounded,
+                    size: 18,
+                    color: AppColors.goldLight,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 5),
+            decoration: BoxDecoration(
+              color: completed
+                  ? AppColors.goldPrimary
+                  : AppColors.surface.withValues(alpha: 0.9),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: completed ? AppColors.goldLight : AppColors.goldPrimary,
+                width: 1.4,
+              ),
+            ),
+            child: Text(
+              completed
+                  ? '✓ ${item.target} / $current'
+                  : '${item.target} / $current',
+              style: TextStyle(
+                color: completed ? AppColors.textOnGold : AppColors.goldLight,
+                fontWeight: FontWeight.bold,
+                fontSize: 15,
+              ),
+            ),
+          ),
+          const Spacer(),
+          GestureDetector(
+            onLongPress: () {
+              Clipboard.setData(ClipboardData(text: item.text));
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('تم نسخ الذكر'),
+                  duration: Duration(seconds: 1),
+                ),
+              );
+            },
+            child: IconButton(
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+              tooltip: 'حفظ كإشارة مرجعية (ضغط مطول للنسخ)',
+              onPressed: () => _toggleBookmark(item.id),
+              icon: Icon(
+                bookmarked
+                    ? Icons.bookmark_rounded
+                    : Icons.bookmark_border_rounded,
+                color: AppColors.goldLight,
+                size: 22,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
@@ -1310,266 +1963,144 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     );
     final categoryEntries =
         _entries.where((e) => e.categoryId == _selectedCategoryId).toList();
+    final completedEntriesCount =
+        categoryEntries.where((e) => (_counts[e.id] ?? 0) >= e.target).length;
     final noteText = _categoryNotes[_selectedCategoryId];
 
-    return Scaffold(
-      backgroundColor: Colors.transparent,
-      appBar: AppBar(
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: Scaffold(
         backgroundColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        title: const Text(
-          'الأذكار والأدعية',
-          style: TextStyle(fontWeight: FontWeight.bold),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'إعادة دورة القسم',
-            onPressed: _resetCurrentCategoryCycle,
-            icon: const Icon(Icons.refresh, color: AppColors.goldLight),
-          ),
-        ],
-      ),
-      body: ArabesqueBackground(
-        child: SafeArea(
-          child: Column(
-            children: [
-              SizedBox(
-                height: 48,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 14),
-                  itemCount: _categories.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 8),
-                  itemBuilder: (context, index) {
-                    final cat = _categories[index];
-                    final selected = cat.id == _selectedCategoryId;
-
-                    return ChoiceChip(
-                      selected: selected,
-                      label: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            cat.icon,
-                            size: 16,
-                            color: selected
-                                ? AppColors.textOnGold
-                                : AppColors.goldLight,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(cat.title),
-                        ],
-                      ),
-                      selectedColor: AppColors.goldPrimary,
-                      backgroundColor:
-                          AppColors.surface.withValues(alpha: 0.85),
-                      labelStyle: TextStyle(
-                        color: selected
-                            ? AppColors.textOnGold
-                            : AppColors.textPrimary,
-                        fontWeight:
-                            selected ? FontWeight.bold : FontWeight.normal,
-                      ),
-                      side: BorderSide(
-                        color: selected
-                            ? AppColors.goldLight
-                            : AppColors.goldBorder,
-                      ),
-                      onSelected: (_) {
-                        setState(() => _selectedCategoryId = cat.id);
-                      },
-                    );
-                  },
-                ),
-              ),
-              const SizedBox(height: 10),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Icon(
-                      currentCategory.icon,
-                      color: AppColors.goldLight,
-                      size: 20,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      currentCategory.title,
-                      style: const TextStyle(
-                        color: AppColors.goldLight,
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const Spacer(),
-                    Text(
-                      '${categoryEntries.length} أذكار',
-                      style: const TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 20),
-                  itemCount: categoryEntries.length + (noteText != null ? 1 : 0),
-                  separatorBuilder: (_, __) => const SizedBox(height: 12),
-                  itemBuilder: (context, index) {
-                    if (noteText != null && index == categoryEntries.length) {
-                      return Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: AppColors.surfaceElevated.withValues(alpha: 0.9),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: AppColors.goldPrimary.withValues(alpha: 0.65),
-                            width: 1.2,
-                          ),
-                        ),
-                        child: Text(
-                          noteText,
-                          textAlign: TextAlign.right,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            height: 1.85,
-                            color: AppColors.goldLight,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                      );
-                    }
-
-                    final item = categoryEntries[index];
-                    final current = _counts[item.id] ?? 0;
-                    final completed = current >= item.target;
-
-                    return InkWell(
-                      borderRadius: BorderRadius.circular(18),
-                      onTap: () => _incrementZikr(item),
-                      child: Container(
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: completed
-                              ? AppColors.surfaceElevated.withValues(alpha: 0.92)
-                              : AppColors.surface.withValues(alpha: 0.85),
-                          borderRadius: BorderRadius.circular(18),
-                          border: Border.all(
-                            color: completed
-                                ? AppColors.goldLight
-                                : AppColors.goldBorder,
-                            width: completed ? 1.4 : 1,
-                          ),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            Text(
-                              item.text,
-                              textAlign: TextAlign.right,
-                              style: const TextStyle(
-                                fontSize: 19,
-                                height: 1.85,
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w500,
+        body: Stack(
+          children: [
+            _buildScreenBackground(),
+            SafeArea(
+              child: Column(
+                children: [
+                  _buildTopBar(),
+                  _buildGoldDivider(),
+                  _buildCategoryTabs(),
+                  _buildSectionSummaryBar(
+                    currentCategory,
+                    categoryEntries.length,
+                    completedEntriesCount,
+                  ),
+                  Expanded(
+                    child: ListView.separated(
+                      key: ValueKey(_selectedCategoryId),
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
+                      itemCount:
+                          categoryEntries.length + (noteText != null ? 1 : 0),
+                      separatorBuilder: (_, __) => const SizedBox(height: 14),
+                      itemBuilder: (context, index) {
+                        if (noteText != null &&
+                            index == categoryEntries.length) {
+                          return _KeepAliveZikrCard(
+                            child: Container(
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: AppColors.surfaceElevated
+                                    .withValues(alpha: 0.92),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(
+                                  color: AppColors.goldPrimary
+                                      .withValues(alpha: 0.75),
+                                  width: 1.3,
+                                ),
+                              ),
+                              child: Text(
+                                noteText,
+                                textAlign: TextAlign.right,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  height: 1.85,
+                                  color: AppColors.goldLight,
+                                  fontWeight: FontWeight.w500,
+                                ),
                               ),
                             ),
-                                                        const SizedBox(height: 8),
-                            Text(
-                              item.sanad,
-                              textAlign: TextAlign.right,
-                              style: const TextStyle(
-                                fontSize: 12,
-                                color: AppColors.textSecondary,
+                          );
+                        }
+
+                        final item = categoryEntries[index];
+                        final current = _counts[item.id] ?? 0;
+                        final completed = current >= item.target;
+
+                        return _KeepAliveZikrCard(
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
+                            onTap: () => _incrementZikr(item),
+                            child: CustomPaint(
+                              painter: _OrnamentalZikrFramePainter(
+                                completed: completed,
                               ),
-                            ),
-                            const SizedBox(height: 12),
-                            Row(
-                              children: [
-                                IconButton(
-                                  tooltip: 'نسخ الذكر',
-                                  onPressed: () {
-                                    Clipboard.setData(
-                                      ClipboardData(text: item.text),
-                                    );
-                                    ScaffoldMessenger.of(context).showSnackBar(
-                                      const SnackBar(
-                                        content: Text('تم نسخ الذكر'),
-                                        duration: Duration(seconds: 1),
+                              child: Padding(
+                                padding:
+                                    const EdgeInsets.fromLTRB(16, 22, 16, 14),
+                                child: Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    Text(
+                                      item.text,
+                                      textAlign: TextAlign.center,
+                                      style: const TextStyle(
+                                        fontSize: 21,
+                                        height: 1.85,
+                                        color: AppColors.textPrimary,
+                                        fontWeight: FontWeight.w600,
                                       ),
-                                    );
-                                  },
-                                  icon: const Icon(
-                                    Icons.copy_rounded,
-                                    color: AppColors.textSecondary,
-                                    size: 20,
-                                  ),
-                                ),
-                                const Spacer(),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: completed
-                                        ? AppColors.goldPrimary
-                                        : AppColors.goldPrimary
-                                            .withValues(alpha: 0.16),
-                                    borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: AppColors.goldPrimary,
                                     ),
-                                  ),
-                                  child: Text(
-                                    completed
-                                        ? 'مكتمل ($current / ${item.target})'
-                                        : '$current / ${item.target}',
-                                    style: TextStyle(
-                                      color: completed
-                                          ? AppColors.textOnGold
-                                          : AppColors.goldLight,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 13,
+                                    const SizedBox(height: 10),
+                                    Align(
+                                      alignment: Alignment.centerLeft,
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 12,
+                                          vertical: 4,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.surfaceElevated
+                                              .withValues(alpha: 0.85),
+                                          borderRadius:
+                                              BorderRadius.circular(14),
+                                          border: Border.all(
+                                            color: AppColors.goldBorder
+                                                .withValues(alpha: 0.65),
+                                          ),
+                                        ),
+                                        child: Text(
+                                          item.sanad,
+                                          textAlign: TextAlign.right,
+                                          style: const TextStyle(
+                                            fontSize: 12.5,
+                                            color: AppColors.textSecondary,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ),
-                                const SizedBox(width: 8),
-                                TextButton.icon(
-                                  onPressed: () => _resetZikrCycle(item),
-                                  icon: const Icon(
-                                    Icons.restart_alt,
-                                    size: 18,
-                                    color: AppColors.goldLight,
-                                  ),
-                                  label: const Text(
-                                    'إعادة الدورة',
-                                    style: TextStyle(
-                                      color: AppColors.goldLight,
-                                      fontSize: 12,
+                                    const SizedBox(height: 12),
+                                    _buildCardActionStrip(
+                                      item: item,
+                                      current: current,
+                                      completed: completed,
                                     ),
-                                  ),
+                                  ],
                                 ),
-                              ],
+                              ),
                             ),
-                          ],
-                        ),
-                      ),
-                    );
-                  },
-                ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
-
-                          
-    
