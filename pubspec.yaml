@@ -32,3 +32,8 @@ flutter:
   assets:
     - assets/images/mosque_sakina.jpg
     
+dependencies:
+  flutter:
+    sdk: flutter
+  google_fonts: ^6.2.1
+  
