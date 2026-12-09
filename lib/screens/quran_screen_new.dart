@@ -17,7 +17,7 @@ const Color _deepGreen = Color(0xFF153628);
 const Color _gold = AppColors.goldPrimary;
 const Color _goldBright = Color(0xFFE8CE82);
 const Color _cream = Color(0xFF0A1B14);
-const String _mosqueAssetPath = 'assets/images/mosque_sakina.jpg';
+const String _adhkarBgAssetPath = 'assets/images/adhkar_bg.png';
 
 class QuranScreenNew extends StatefulWidget {
   const QuranScreenNew({super.key});
@@ -145,7 +145,8 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     }
 
     final endOffset = matches[basmalaWords.length - 1].end;
-    final trimmed = verseText.substring(endOffset).trimLeft();
+    var trimmed = verseText.substring(endOffset).trimLeft();
+    trimmed = trimmed.replaceFirst(RegExp(r'^[\s،؛:.\-—–]+'), '').trimLeft();
     return trimmed.isEmpty ? verseText : trimmed;
   }
 
@@ -186,7 +187,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
 
   String _normalize(String text) {
     return text
-        .replaceAll(RegExp(r'[\u064B-\u065F\u0670]'), '')
+        .replaceAll(RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED]'), '')
         .replaceAll('أ', 'ا')
         .replaceAll('إ', 'ا')
         .replaceAll('آ', 'ا')
@@ -221,7 +222,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   }
 
   Map<String, dynamic>? _pickBestMoshaf(List moshafs, int surahNumber) {
-        final List<Map<String, dynamic>> validMoshafs = [];
+    final List> validMoshafs = [];
 
     for (final item in moshafs) {
       if (item is! Map) continue;
@@ -494,6 +495,37 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     final seconds = (duration.inSeconds % 60).toString().padLeft(2, '0');
     return '$minutes:$seconds';
   }
+
+  Widget _buildScreenBackground() {
+    return Positioned.fill(
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          const ArabesqueBackground(child: SizedBox.expand()),
+          Image.asset(
+            _adhkarBgAssetPath,
+            fit: BoxFit.cover,
+            errorBuilder: (_, __, ___) => const SizedBox.expand(),
+          ),
+          Container(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  const Color(0xFF081C13).withValues(alpha: 0.48),
+                  const Color(0xFF0A2419).withValues(alpha: 0.56),
+                  const Color(0xFF071710).withValues(alpha: 0.72),
+                ],
+                stops: const [0.0, 0.35, 1.0],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final results = _searching ? _search(_query) : <_AyahResult>[];
@@ -502,25 +534,28 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       textDirection: ui.TextDirection.rtl,
       child: Scaffold(
         backgroundColor: _cream,
-        body: ArabesqueBackground(
-          child: SafeArea(
-            child: Column(
-              children: [
-                _buildTopBar(),
-                _buildDraggableHeader(),
-                const SizedBox(height: 8),
-                _buildTabs(),
-                _buildSearchField(),
-                Expanded(
-                  child: _readingMode
-                      ? _buildReaderView()
-                      : (_searching
-                          ? _buildSearchResults(results)
-                          : _buildTabContent()),
-                ),
-              ],
+        body: Stack(
+          children: [
+            _buildScreenBackground(),
+            SafeArea(
+              child: Column(
+                children: [
+                  _buildTopBar(),
+                  _buildDraggableHeader(),
+                  const SizedBox(height: 8),
+                  _buildTabs(),
+                  _buildSearchField(),
+                  Expanded(
+                    child: _readingMode
+                        ? _buildReaderView()
+                        : (_searching
+                            ? _buildSearchResults(results)
+                            : _buildTabContent()),
+                  ),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -642,7 +677,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
+                                    decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
                     gradient: isSelected
                         ? const LinearGradient(
@@ -760,7 +795,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
               style: GoogleFonts.amiriQuran(
                 fontSize: 21,
                 height: 2.0,
-                color: const Color(0xFFF6F3EB),
+                color: Colors.white,
               ),
             ),
             subtitle: Padding(
@@ -857,7 +892,6 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       }).toList(),
     );
   }
-
   Widget _buildDraggableHeader() {
     return GestureDetector(
       onVerticalDragEnd: (details) {
@@ -936,7 +970,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                 fit: StackFit.expand,
                 children: [
                   Image.asset(
-                    _mosqueAssetPath,
+                    _adhkarBgAssetPath,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
                       return CustomPaint(
@@ -1072,7 +1106,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                       Icons.menu_book_rounded,
                       color: _goldBright,
                       size: 19,
-                                        ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 6),
@@ -1490,7 +1524,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                           style: GoogleFonts.amiriQuran(
                             fontSize: 23,
                             height: 2.0,
-                            color: const Color(0xFFF6F3EB),
+                            color: Colors.white,
                           ),
                         ),
                       ),
@@ -1602,7 +1636,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                   style: GoogleFonts.amiriQuran(
                     fontSize: 24.5,
                     height: 2.05,
-                    color: const Color(0xFFF6F3EB),
+                    color: Colors.white,
                   ),
                 ),
                 if (quran.isSajdahVerse(_surah, ayah))
@@ -1880,4 +1914,4 @@ class _SurahBannerOrnamentPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-           
+      
