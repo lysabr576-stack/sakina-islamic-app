@@ -63,6 +63,21 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     await _updateConfig(_config.copyWith(prayerRules: nextRules));
   }
 
+  void _showAudioError(BuildContext ctx, String? fallbackMsg) {
+    final msg = AzanService.instance.lastErrorNotifier.value ??
+        fallbackMsg ??
+        'تعذّر تشغيل الصوت';
+    ScaffoldMessenger.of(ctx).showSnackBar(
+      SnackBar(
+        content: Text(
+          msg,
+          textDirection: ui.TextDirection.rtl,
+          style: GoogleFonts.cairo(color: Colors.white, fontSize: 12.5),
+        ),
+      ),
+    );
+  }
+
   BoxDecoration _cardDecoration() => BoxDecoration(
         borderRadius: BorderRadius.circular(18),
         gradient: const LinearGradient(
@@ -100,10 +115,12 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
           foregroundColor: goldBright,
           title: Text(
             'الأذان والإقامة والتخصيص (${AzanService.globalAudios.length} صوت)',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: GoogleFonts.cairo(
               color: Colors.white,
-              fontSize: 16.5,
-              fontWeight: FontWeight.bold,
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
             ),
           ),
           actions: [
@@ -125,7 +142,11 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
             labelColor: goldBright,
             unselectedLabelColor: Colors.white70,
             labelStyle: GoogleFonts.cairo(
-              fontWeight: FontWeight.bold,
+              fontWeight: FontWeight.w700,
+              fontSize: 12.5,
+            ),
+            unselectedLabelStyle: GoogleFonts.cairo(
+              fontWeight: FontWeight.w600,
               fontSize: 12.5,
             ),
             tabs: const [
@@ -167,11 +188,13 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
             style: GoogleFonts.cairo(color: Colors.white, fontSize: 13),
             decoration: InputDecoration(
               hintText: 'ابحث باسم المؤذن أو البلد أو المقام...',
-              hintStyle: GoogleFonts.cairo(color: Colors.white54, fontSize: 12.5),
+              hintStyle:
+                  GoogleFonts.cairo(color: Colors.white54, fontSize: 12.5),
               prefixIcon: const Icon(Icons.search_rounded, color: goldBright),
               filled: true,
               fillColor: cardBottom,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              contentPadding:
+                  const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               enabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(14),
                 borderSide: BorderSide(color: gold.withValues(alpha: 0.45)),
@@ -196,7 +219,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                     f.$2,
                     style: GoogleFonts.cairo(
                       fontSize: 12,
-                      fontWeight: FontWeight.bold,
+                      fontWeight: FontWeight.w700,
                       color: active ? bgDark : Colors.white,
                     ),
                   ),
@@ -213,7 +236,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
         const SizedBox(height: 6),
         Expanded(
           child: ListView.separated(
-            padding: const EdgeInsets.fromLTRB(14, 6, 14, 20),
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 24),
             itemCount: items.length,
             separatorBuilder: (_, __) => const SizedBox(height: 10),
             itemBuilder: (_, index) {
@@ -236,18 +259,23 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                             children: [
                               Text(
                                 '${index + 1}. ${audio.title}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.cairo(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.bold,
+                                  fontWeight: FontWeight.w700,
                                   fontSize: 14.5,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 '${audio.region} · ${audio.styleTag}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: GoogleFonts.cairo(
                                   color: goldBright.withValues(alpha: 0.9),
                                   fontSize: 12,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
@@ -263,6 +291,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                           ),
                           onPressed: () async {
                             await AzanService.instance.toggleFavorite(audio.id);
+                            if (!mounted) return;
                             setState(() {
                               _config = AzanService.instance.configNotifier.value;
                             });
@@ -287,9 +316,17 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                                   color: gold.withValues(alpha: 0.55),
                                 ),
                               ),
-                              onPressed: () => playingThis
-                                  ? AzanService.instance.stopAudio()
-                                  : AzanService.instance.previewAudio(audio.id),
+                              onPressed: () async {
+                                if (playingThis) {
+                                  await AzanService.instance.stopAudio();
+                                  return;
+                                }
+                                final ok = await AzanService.instance
+                                    .previewAudio(audio.id);
+                                if (!ok && mounted) {
+                                  _showAudioError(context, null);
+                                }
+                              },
                               icon: Icon(
                                 playingThis
                                     ? Icons.stop_rounded
@@ -298,7 +335,10 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                               ),
                               label: Text(
                                 playingThis ? 'إيقاف' : 'معاينة',
-                                style: GoogleFonts.cairo(fontSize: 12),
+                                style: GoogleFonts.cairo(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             );
                           },
@@ -318,7 +358,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                               isSelectedAzan ? 'مؤذن الأذان ✓' : 'تعيين للأذان',
                               style: GoogleFonts.cairo(
                                 fontSize: 12,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -339,7 +379,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                                   : 'تعيين للإقامة',
                               style: GoogleFonts.cairo(
                                 fontSize: 12,
-                                fontWeight: FontWeight.bold,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
                           ),
@@ -362,7 +402,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
         AzanService.globalAudios.where((a) => a.supportsIqamah).toList();
 
     return ListView(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
       children: [
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -377,7 +417,8 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                   'الأذان التلقائي عند دخول الوقت',
                   style: GoogleFonts.cairo(
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 onChanged: (v) =>
@@ -391,7 +432,8 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                   'الإقامة التلقائية بعد الأذان',
                   style: GoogleFonts.cairo(
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
                 onChanged: (v) =>
@@ -411,19 +453,37 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                 'المؤذن الأساسي للأذان',
                 style: GoogleFonts.cairo(
                   color: goldBright,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                initialValue: _config.defaultAzanId,
+                value: _config.defaultAzanId,
+                isExpanded: true,
                 dropdownColor: cardBottom,
-                style: GoogleFonts.cairo(color: Colors.white, fontSize: 13),
+                style: GoogleFonts.cairo(color: Colors.white, fontSize: 12.5),
+                decoration: InputDecoration(
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: gold.withValues(alpha: 0.4)),
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
                 items: azanOptions
                     .map(
                       (a) => DropdownMenuItem(
                         value: a.id,
-                        child: Text('${a.title} (${a.region})'),
+                        child: Text(
+                          '${a.title} (${a.region})',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.cairo(fontSize: 12.5),
+                        ),
                       ),
                     )
                     .toList(),
@@ -438,176 +498,23 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                 'الصوت الأساسي للإقامة',
                 style: GoogleFonts.cairo(
                   color: goldBright,
-                  fontWeight: FontWeight.bold,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 8),
               DropdownButtonFormField<String>(
-                initialValue: _config.defaultIqamahId,
-                dropdownColor: cardBottom,
-                style: GoogleFonts.cairo(color: Colors.white, fontSize: 13),
-                items: iqamahOptions
-                    .map(
-                      (a) => DropdownMenuItem(
-                        value: a.id,
-                        child: Text('${a.title} (${a.region})'),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) {
-                    _updateConfig(_config.copyWith(defaultIqamahId: v));
-                  }
-                },
-              ),
-              const SizedBox(height: 12),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: _config.useSeparateFajrAzan,
-                activeThumbColor: goldBright,
-                activeTrackColor: gold.withValues(alpha: 0.45),
-                title: Text(
-                  'تخصيص مؤذن مستقل لصلاة الفجر',
-                  style: GoogleFonts.cairo(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                onChanged: (v) =>
-                    _updateConfig(_config.copyWith(useSeparateFajrAzan: v)),
-              ),
-              if (_config.useSeparateFajrAzan) ...[
-                const SizedBox(height: 6),
-                DropdownButtonFormField<String>(
-                  initialValue: _config.fajrAzanId,
-                  dropdownColor: cardBottom,
-                  style: GoogleFonts.cairo(color: Colors.white, fontSize: 13),
-                  items: azanOptions
-                      .map(
-                        (a) => DropdownMenuItem(
-                          value: a.id,
-                          child: Text('${a.title} (${a.region})'),
-                        ),
-                      )
-                      .toList(),
-                  onChanged: (v) {
-                    if (v != null) {
-                      _updateConfig(_config.copyWith(fajrAzanId: v));
-                    }
-                  },
-                ),
-              ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: _cardDecoration(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'مستوى الصوت العام',
-                    style: GoogleFonts.cairo(
-                      color: goldBright,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  Text(
-                                        '${(_config.volume * 100).round()}%',
-                    style: GoogleFonts.cairo(
-                      color: Colors.white,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ],
-              ),
-              Slider(
-                value: _config.volume,
-                activeColor: goldBright,
-                inactiveColor: Colors.white24,
-                onChanged: (v) => _updateConfig(_config.copyWith(volume: v)),
-              ),
-            ],
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildPerPrayerTab() {
-    final azanOptions =
-        AzanService.globalAudios.where((a) => a.supportsAzan).toList();
-    final iqamahOptions =
-        AzanService.globalAudios.where((a) => a.supportsIqamah).toList();
-
-    return ListView.separated(
-      padding: const EdgeInsets.all(14),
-      itemCount: AzanService.prayerArabicNames.length,
-      separatorBuilder: (_, __) => const SizedBox(height: 12),
-      itemBuilder: (_, index) {
-        final entry = AzanService.prayerArabicNames.entries.elementAt(index);
-        final prayerKey = entry.key;
-        final prayerName = entry.value;
-        final rule = _config.prayerRules[prayerKey] ??
-            const PrayerCustomRule(
-              azanEnabled: true,
-              iqamahEnabled: true,
-              iqamahDelayMinutes: 15,
-            );
-
-        return Container(
-          padding: const EdgeInsets.all(14),
-          decoration: _cardDecoration(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                'تخصيص صلاة $prayerName',
-                style: GoogleFonts.cairo(
-                  color: goldBright,
-                  fontSize: 15.5,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: rule.azanEnabled,
-                activeThumbColor: goldBright,
-                activeTrackColor: gold.withValues(alpha: 0.45),
-                title: Text(
-                  'أذان $prayerName',
-                  style: GoogleFonts.cairo(color: Colors.white, fontSize: 13.5),
-                ),
-                onChanged: (v) =>
-                    _updatePrayerRule(prayerKey, rule.copyWith(azanEnabled: v)),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                value: rule.iqamahEnabled,
-                activeThumbColor: goldBright,
-                activeTrackColor: gold.withValues(alpha: 0.45),
-                title: Text(
-                  'إقامة $prayerName',
-                  style: GoogleFonts.cairo(color: Colors.white, fontSize: 13.5),
-                ),
-                onChanged: (v) => _updatePrayerRule(
-                  prayerKey,
-                  rule.copyWith(iqamahEnabled: v),
-                ),
-              ),
-              const SizedBox(height: 6),
-              DropdownButtonFormField<String?>(
-                initialValue: rule.azanAudioId,
+                value: _config.defaultIqamahId,
+                isExpanded: true,
                 dropdownColor: cardBottom,
                 style: GoogleFonts.cairo(color: Colors.white, fontSize: 12.5),
                 decoration: InputDecoration(
-                  labelText: 'صوت الأذان لهذه الصلاة',
-                  labelStyle: GoogleFonts.cairo(color: Colors.white70),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  enabledBorder: OutlineInputBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: gold.withValues(alpha: 0.4)),
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -615,12 +522,22 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                 items: [
                   DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('حسب الإعداد العام / الفجر'),
+                    child: Text(
+                      'حسب الإعداد العام / الفجر',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.cairo(fontSize: 12.5),
+                    ),
                   ),
                   ...azanOptions.map(
                     (a) => DropdownMenuItem<String?>(
                       value: a.id,
-                      child: Text('${a.title} · ${a.region}'),
+                      child: Text(
+                        '${a.title} · ${a.region}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(fontSize: 12.5),
+                      ),
                     ),
                   ),
                 ],
@@ -631,14 +548,53 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                       : rule.copyWith(azanAudioId: v),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 6),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  style: TextButton.styleFrom(foregroundColor: goldBright),
+                  onPressed: () async {
+                    final ok =
+                        await AzanService.instance.previewAudio(resolvedAzan.id);
+                    if (!mounted) return;
+                    if (!ok) {
+                      _showAudioError(context, null);
+                    }
+                  },
+                  icon: const Icon(Icons.volume_up_rounded, size: 18),
+                  label: Text(
+                    'معاينة الأذان (${resolvedAzan.title})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.cairo(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
               DropdownButtonFormField<String?>(
-                initialValue: rule.iqamahAudioId,
+                value: rule.iqamahAudioId,
+                isExpanded: true,
                 dropdownColor: cardBottom,
-                style: GoogleFonts.cairo(color: Colors.white, fontSize: 12.5),
+                style: GoogleFonts.cairo(
+                  color: Colors.white,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w500,
+                ),
                 decoration: InputDecoration(
                   labelText: 'صوت الإقامة لهذه الصلاة',
-                  labelStyle: GoogleFonts.cairo(color: Colors.white70),
+                  labelStyle: GoogleFonts.cairo(
+                    color: goldBright.withValues(alpha: 0.9),
+                    fontSize: 12,
+                  ),
+                  contentPadding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide(color: gold.withValues(alpha: 0.4)),
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
@@ -646,12 +602,22 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                 items: [
                   DropdownMenuItem<String?>(
                     value: null,
-                    child: Text('حسب الإقامة العامة'),
+                    child: Text(
+                      'حسب الإقامة العامة',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.cairo(fontSize: 12.5),
+                    ),
                   ),
                   ...iqamahOptions.map(
                     (a) => DropdownMenuItem<String?>(
                       value: a.id,
-                      child: Text('${a.title} · ${a.region}'),
+                      child: Text(
+                        '${a.title} · ${a.region}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.cairo(fontSize: 12.5),
+                      ),
                     ),
                   ),
                 ],
@@ -662,19 +628,24 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                       : rule.copyWith(iqamahAudioId: v),
                 ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
                     'وقت الإقامة بعد الأذان',
-                    style: GoogleFonts.cairo(color: Colors.white, fontSize: 13),
+                    style: GoogleFonts.cairo(
+                      color: Colors.white,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   Text(
                     '${rule.iqamahDelayMinutes} دقيقة',
                     style: GoogleFonts.cairo(
                       color: goldBright,
-                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ],
@@ -693,6 +664,148 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
               ),
             ],
           ),
+        );
+      },
+    );
+  }
+
+  Future<void> _openPrayerQuickCustomizeSheet({
+    required String prayerKey,
+    required String prayerName,
+    required PrayerCustomRule initialRule,
+    required List<GlobalAudioOption> azanOptions,
+    required List<GlobalAudioOption> iqamahOptions,
+  }) async {
+    var draft = initialRule;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: cardBottom,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            final previewId = draft.azanAudioId ??
+                AzanService.instance
+                    .resolveAudioFor(prayerKey, RecitationKind.azan)
+                    .id;
+            return Directionality(
+              textDirection: ui.TextDirection.rtl,
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  18,
+                  16,
+                  18,
+                  MediaQuery.of(ctx).viewInsets.bottom + 24,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'تخصيص الأذان — صلاة $prayerName',
+                      style: GoogleFonts.cairo(
+                        color: goldBright,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    DropdownButtonFormField<String?>(
+                      value: draft.azanAudioId,
+                      isExpanded: true,
+                      dropdownColor: cardTop,
+                      style:
+                          GoogleFonts.cairo(color: Colors.white, fontSize: 12.5),
+                      decoration: InputDecoration(
+                        labelText: 'مؤذن الأذان',
+                        labelStyle: GoogleFonts.cairo(color: Colors.white70),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      items: [
+                        DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text(
+                            'الافتراضي العام / الفجر',
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.cairo(fontSize: 12.5),
+                          ),
+                        ),
+                        ...azanOptions.map(
+                          (a) => DropdownMenuItem<String?>(
+                            value: a.id,
+                            child: Text(
+                              '${a.title} · ${a.region}',
+                              overflow: TextOverflow.ellipsis,
+                              style: GoogleFonts.cairo(fontSize: 12.5),
+                            ),
+                          ),
+                        ),
+                      ],
+                      onChanged: (v) => setSheetState(
+                        () => draft = v == null
+                            ? draft.copyWith(clearAzanAudio: true)
+                            : draft.copyWith(azanAudioId: v),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: goldBright,
+                              side:
+                                  BorderSide(color: gold.withValues(alpha: 0.6)),
+                            ),
+                            onPressed: () async {
+                              final ok = await AzanService.instance
+                                  .previewAudio(previewId);
+                              if (!ok && ctx.mounted) {
+                                _showAudioError(ctx, 'تعذّر تشغيل الصوت');
+                              }
+                            },
+                            icon: const Icon(Icons.play_arrow_rounded),
+                            label: Text(
+                              'معاينة الأذان',
+                              style: GoogleFonts.cairo(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: goldBright,
+                              foregroundColor: bgDark,
+                            ),
+                            onPressed: () async {
+                              await _updatePrayerRule(prayerKey, draft);
+                              if (ctx.mounted) Navigator.of(ctx).pop();
+                            },
+                            child: Text(
+                              'حفظ التخصيص',
+                              style: GoogleFonts.cairo(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         );
       },
     );
