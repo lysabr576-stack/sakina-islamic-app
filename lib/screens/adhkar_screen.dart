@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/app_colors.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'arabesque_background.dart';
@@ -207,6 +208,32 @@ class AdhkarScreen extends StatefulWidget {
 }
 
 class _AdhkarScreenState extends State<AdhkarScreen> {
+  static TextStyle _dhikrStyle({
+    double fontSize = 22.5,
+    double height = 1.95,
+    FontWeight fontWeight = FontWeight.w600,
+    Color color = AppColors.textPrimary,
+  }) =>
+      GoogleFonts.amiri(
+        fontSize: fontSize,
+        height: height,
+        fontWeight: fontWeight,
+        color: color,
+      );
+
+  static TextStyle _uiStyle({
+    double fontSize = 14,
+    double height = 1.4,
+    FontWeight fontWeight = FontWeight.w600,
+    Color color = AppColors.textPrimary,
+  }) =>
+      GoogleFonts.cairo(
+        fontSize: fontSize,
+        height: height,
+        fontWeight: fontWeight,
+        color: color,
+      );
+
   static const Map<String, String> _categoryNotes = {
     'sleep':
         'وصية: لا تجعل هذه الأذكار مجرد كلمات ترددها بسرعة، بل استحضر أنك تودع يومك وتستودع نفسك لله سبحانه وتعالى.\n\nاللهم باسمك نموت ونحيا، اللهم احفظنا بحفظك، واغفر لنا ذنوبنا، وارحمنا برحمتك، واجعل آخر كلامنا من الدنيا شهادة أن لا إله إلا الله وأن محمدًا رسول الله.',
@@ -346,7 +373,6 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       icon: Icons.menu_book_outlined,
     ),
   ];
-
   static const List<_ZikrEntry> _entries = [
     // أذكار الصباح (31 بندًا)
     _ZikrEntry(
@@ -806,7 +832,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           'اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنَ الْخَيْرِ كُلِّهِ، عَاجِلِهِ وَآجِلِهِ، مَا عَلِمْتُ مِنْهُ وَمَا لَمْ أَعْلَمْ، وَأَعُوذُ بِكَ مِنَ الشَّرِّ كُلِّهِ، عَاجِلِهِ وَآجِلِهِ، مَا عَلِمْتُ مِنْهُ وَمَا لَمْ أَعْلَمْ اللَّهُمَّ إِنِّي أَسْأَلُكَ مِنَ الْخَيْرِ مَا سَأَلَكَ عَبْدُكَ وَنَبِيُّكَ، وَأَعُوذُ بِكَ مِنَ الشَّرِّ مَا عَاذَ بِهِ عَبْدُكَ وَنَبِيُّكَ، وَأَسْأَلُكَ الْجَنَّةَ وَمَا قَرَّبَ إِلَيْهَا مِنْ قَوْلٍ وَعَمَلٍ، وَأَعُوذُ بِكَ مِنَ النَّارِ وَمَا قَرَّبَ إِلَيْهَا مِنْ قَوْلٍ وَعَمَلٍ، وَأَسْأَلُكَ أَنْ تَجْعَلَ كُلَّ فَصَاءٍ قَضَيْتَهُ لِي خَيْرًا.',
       sanad: 'دعاء عام بلا عدد محدد',
       target: 1,
-    ),
+        ),
     _ZikrEntry(
       id: 'evening_28',
       categoryId: 'evening',
@@ -1024,7 +1050,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     _ZikrEntry(
       id: 'sleep_20',
       categoryId: 'sleep',
-            text:
+      text:
           'أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ غَضَبِهِ وَعِقَابِهِ وَشَرِّ عِبَادِهِ، وَمِنْ هَمَزَاتِ الشَّيَاطِينِ وَأَنْ يَحْضُرُونِ.',
       sanad: 'عند الفزع',
       target: 1,
@@ -1341,7 +1367,6 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       sanad: 'رواه أبو داود والترمذي وابن ماجه وحسنه الألباني',
       target: 1,
     ),
-
     // دعاء الاستخارة
     _ZikrEntry(
       id: 'istikharah_1',
@@ -1418,7 +1443,6 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       target: 1,
     ),
   ];
-
   String _selectedCategoryId = 'morning';
   final Map<String, int> _counts = {};
   final Set<String> _bookmarkedIds = {};
@@ -1473,6 +1497,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           next
               ? 'تم حفظ الذكر في الإشارات المرجعية'
               : 'تمت إزالة الإشارة المرجعية',
+          style: _uiStyle(fontSize: 13.5, color: Colors.white),
         ),
         duration: const Duration(seconds: 1),
       ),
@@ -1513,9 +1538,12 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       _saveCount(item.id, 0);
     }
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('تمت إعادة ضبط عدادات القسم الحالي'),
-        duration: Duration(seconds: 1),
+      SnackBar(
+        content: Text(
+          'تمت إعادة ضبط عدادات القسم الحالي',
+          style: _uiStyle(fontSize: 13.5, color: Colors.white),
+        ),
+        duration: const Duration(seconds: 1),
       ),
     );
   }
@@ -1543,7 +1571,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               Text(
                 'إحصائيات وخيارات القسم',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: _uiStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
                   color: AppColors.goldLight,
@@ -1553,7 +1581,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               Text(
                 'المكتمل في هذا القسم: $completedCount من ${list.length}',
                 textAlign: TextAlign.right,
-                style: const TextStyle(
+                style: _uiStyle(
                   fontSize: 15,
                   color: AppColors.textPrimary,
                 ),
@@ -1561,7 +1589,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               Text(
                 'الأذكار المحفوظة كإشارة مرجعية: ${_bookmarkedIds.length}',
                 textAlign: TextAlign.right,
-                style: const TextStyle(
+                style: _uiStyle(
                   fontSize: 15,
                   color: AppColors.textSecondary,
                 ),
@@ -1580,9 +1608,13 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                   _resetCurrentCategoryCycle();
                 },
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text(
+                label: Text(
                   'إعادة ضبط جميع عدادات القسم',
-                  style: TextStyle(fontWeight: FontWeight.bold),
+                  style: _uiStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.bold,
+                    color: AppColors.textOnGold,
+                  ),
                 ),
               ),
             ],
@@ -1647,12 +1679,13 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               ),
             ),
           ),
-          const Expanded(
+          Expanded(
             child: Center(
               child: Text(
                 'الأذكار والأدعية',
-                style: TextStyle(
-                  fontSize: 25,
+                style: _uiStyle(
+                  fontSize: 22,
+                  height: 1.3,
                   fontWeight: FontWeight.bold,
                   color: AppColors.textPrimary,
                 ),
@@ -1700,8 +1733,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+          const Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10),
             child: Icon(
               Icons.filter_vintage_outlined,
               size: 18,
@@ -1711,7 +1744,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           Expanded(
             child: Container(
               height: 1.1,
-                            decoration: BoxDecoration(
+              decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
                     AppColors.goldPrimary.withValues(alpha: 0.85),
@@ -1795,8 +1828,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                   const SizedBox(width: 7),
                   Text(
                     cat.title,
-                    style: TextStyle(
-                      fontSize: 15,
+                    style: _uiStyle(
+                      fontSize: 14,
+                      height: 1.25,
                       color: selected
                           ? AppColors.textOnGold
                           : AppColors.textPrimary,
@@ -1824,9 +1858,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
         children: [
           Text(
             '$totalCount أذكار • $completedCount مكتمل',
-            style: const TextStyle(
+            style: _uiStyle(
               color: AppColors.textPrimary,
-              fontSize: 15.5,
+              fontSize: 14,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -1839,9 +1873,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           const Spacer(),
           Text(
             currentCategory.title,
-            style: const TextStyle(
+            style: _uiStyle(
               color: AppColors.goldLight,
-              fontSize: 20,
+              fontSize: 18,
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -1882,17 +1916,17 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
-                children: const [
+                children: [
                   Text(
                     'إعادة الدورة',
-                    style: TextStyle(
+                    style: _uiStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
-                  SizedBox(width: 6),
-                  Icon(
+                  const SizedBox(width: 6),
+                  const Icon(
                     Icons.refresh_rounded,
                     size: 18,
                     color: AppColors.goldLight,
@@ -1918,10 +1952,10 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               completed
                   ? '✓ ${item.target} / $current'
                   : '${item.target} / $current',
-              style: TextStyle(
+              style: _uiStyle(
                 color: completed ? AppColors.textOnGold : AppColors.goldLight,
                 fontWeight: FontWeight.bold,
-                fontSize: 15,
+                fontSize: 14.5,
               ),
             ),
           ),
@@ -1930,9 +1964,12 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             onLongPress: () {
               Clipboard.setData(ClipboardData(text: item.text));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text('تم نسخ الذكر'),
-                  duration: Duration(seconds: 1),
+                SnackBar(
+                  content: Text(
+                    'تم نسخ الذكر',
+                    style: _uiStyle(fontSize: 13.5, color: Colors.white),
+                  ),
+                  duration: const Duration(seconds: 1),
                 ),
               );
             },
@@ -2011,12 +2048,13 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                               child: Text(
                                 noteText,
                                 textAlign: TextAlign.right,
-                                style: const TextStyle(
-                                  fontSize: 16,
-                                  height: 1.85,
+                                style: _dhikrStyle(
+                                  fontSize: 18,
+                                  height: 1.9,
                                   color: AppColors.goldLight,
                                   fontWeight: FontWeight.w500,
                                 ),
+                                                              ),
                               ),
                             ),
                           );
@@ -2044,12 +2082,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                     Text(
                                       item.text,
                                       textAlign: TextAlign.center,
-                                      style: const TextStyle(
-                                        fontSize: 21,
-                                        height: 1.85,
-                                        color: AppColors.textPrimary,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: _dhikrStyle(),
                                     ),
                                     const SizedBox(height: 10),
                                     Align(
@@ -2072,8 +2105,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                                         child: Text(
                                           item.sanad,
                                           textAlign: TextAlign.right,
-                                          style: const TextStyle(
-                                            fontSize: 12.5,
+                                          style: _uiStyle(
+                                            fontSize: 12,
                                             color: AppColors.textSecondary,
                                             fontWeight: FontWeight.w500,
                                           ),
@@ -2104,3 +2137,5 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     );
   }
 }
+
+        
