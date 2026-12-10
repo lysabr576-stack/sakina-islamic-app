@@ -2,9 +2,12 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:just_audio/just_audio.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -17,6 +20,7 @@ class GlobalAudioOption {
   final String region;
   final String styleTag;
   final String assetPath;
+  final String? audioUrl;
   final bool supportsAzan;
   final bool supportsIqamah;
 
@@ -26,6 +30,7 @@ class GlobalAudioOption {
     required this.region,
     required this.styleTag,
     required this.assetPath,
+    this.audioUrl,
     this.supportsAzan = true,
     this.supportsIqamah = true,
   });
@@ -229,7 +234,6 @@ class AzanGlobalConfig {
     );
   }
 }
-
 class AzanService {
   AzanService._();
   static final AzanService instance = AzanService._();
@@ -254,6 +258,7 @@ class AzanService {
       region: 'السعودية · مكة المكرمة',
       styleTag: 'أذان · حجازي كلاسيكي',
       assetPath: 'assets/audio/01_azan_makkah.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -263,6 +268,7 @@ class AzanService {
       region: 'السعودية · المدينة المنورة',
       styleTag: 'أذان · مدني خاشع',
       assetPath: 'assets/audio/02_azan_madinah.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -272,6 +278,7 @@ class AzanService {
       region: 'مصر · القاهرة',
       styleTag: 'أذان · مقامات مصرية',
       assetPath: 'assets/audio/03_azan_egypt_cairo.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -281,6 +288,7 @@ class AzanService {
       region: 'السعودية · المدينة المنورة',
       styleTag: 'أذان · فجر هادئ',
       assetPath: 'assets/audio/04_azan_fajr_madinah.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -290,6 +298,7 @@ class AzanService {
       region: 'مصر · الإسكندرية',
       styleTag: 'أذان · فجر شجي',
       assetPath: 'assets/audio/05_azan_fajr_egypt.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -299,6 +308,7 @@ class AzanService {
       region: 'فلسطين · القدس',
       styleTag: 'أذان · شامي مقدسي',
       assetPath: 'assets/audio/06_azan_al_aqsa.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -308,6 +318,7 @@ class AzanService {
       region: 'سوريا · دمشق',
       styleTag: 'أذان · شامي عريق',
       assetPath: 'assets/audio/07_azan_damascus.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -317,6 +328,7 @@ class AzanService {
       region: 'تركيا · إسطنبول',
       styleTag: 'أذان · عثماني رصين',
       assetPath: 'assets/audio/08_azan_istanbul.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -326,6 +338,7 @@ class AzanService {
       region: 'المغرب · مراكش',
       styleTag: 'أذان · مغربي أندلسي',
       assetPath: 'assets/audio/09_azan_morocco.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -335,6 +348,7 @@ class AzanService {
       region: 'تونس · تونس العاصمة',
       styleTag: 'أذان · مغاربي متزن',
       assetPath: 'assets/audio/10_azan_tunisia.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -344,6 +358,7 @@ class AzanService {
       region: 'الكويت · مدينة الكويت',
       styleTag: 'أذان · خليجي واضح',
       assetPath: 'assets/audio/11_azan_kuwait.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -353,6 +368,7 @@ class AzanService {
       region: 'الإمارات · أبوظبي',
       styleTag: 'أذان · خليجي هادئ',
       assetPath: 'assets/audio/12_azan_uae.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -362,6 +378,7 @@ class AzanService {
       region: 'قطر · الدوحة',
       styleTag: 'أذان · خليجي تقليدي',
       assetPath: 'assets/audio/13_azan_qatar.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -371,6 +388,7 @@ class AzanService {
       region: 'إندونيسيا · جاكرتا',
       styleTag: 'أذان · آسيوي ناعم',
       assetPath: 'assets/audio/14_azan_indonesia.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -380,6 +398,7 @@ class AzanService {
       region: 'ماليزيا · كوالالمبور',
       styleTag: 'أذان · ماليزي جهوري',
       assetPath: 'assets/audio/15_azan_malaysia.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -389,6 +408,7 @@ class AzanService {
       region: 'البوسنة · سراييفو',
       styleTag: 'أذان · بلقاني أصيل',
       assetPath: 'assets/audio/16_azan_bosnia.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -398,6 +418,7 @@ class AzanService {
       region: 'عُمان · مسقط',
       styleTag: 'أذان · عُماني وقور',
       assetPath: 'assets/audio/17_azan_oman.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -407,6 +428,7 @@ class AzanService {
       region: 'الأردن · عمّان',
       styleTag: 'أذان · شامي هادئ',
       assetPath: 'assets/audio/18_azan_jordan.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -416,6 +438,7 @@ class AzanService {
       region: 'الجزائر · الجزائر العاصمة',
       styleTag: 'أذان · مغاربي رصين',
       assetPath: 'assets/audio/19_azan_algeria.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -425,10 +448,10 @@ class AzanService {
       region: 'الهند · دلهي',
       styleTag: 'أذان · شبه قارة أصيل',
       assetPath: 'assets/audio/20_azan_india_delhi.mp3',
+      audioUrl: null,
       supportsAzan: true,
       supportsIqamah: false,
     ),
-
     // 20 صوت إقامة
     GlobalAudioOption(
       id: 'iqamah_01_makkah',
@@ -436,6 +459,7 @@ class AzanService {
       region: 'السعودية · مكة المكرمة',
       styleTag: 'إقامة · حجازية واضحة',
       assetPath: 'assets/audio/21_iqamah_makkah.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -445,6 +469,7 @@ class AzanService {
       region: 'السعودية · المدينة المنورة',
       styleTag: 'إقامة · مدنية خاشعة',
       assetPath: 'assets/audio/22_iqamah_madinah.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -454,6 +479,7 @@ class AzanService {
       region: 'مصر · القاهرة',
       styleTag: 'إقامة · مصرية',
       assetPath: 'assets/audio/23_iqamah_egypt_cairo.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -463,6 +489,7 @@ class AzanService {
       region: 'مصر · القاهرة',
       styleTag: 'إقامة · أزهرية متزنة',
       assetPath: 'assets/audio/24_iqamah_egypt_azhar.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -472,6 +499,7 @@ class AzanService {
       region: 'فلسطين · القدس',
       styleTag: 'إقامة · مقدسية',
       assetPath: 'assets/audio/25_iqamah_al_aqsa.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -481,6 +509,7 @@ class AzanService {
       region: 'سوريا · دمشق',
       styleTag: 'إقامة · شامية',
       assetPath: 'assets/audio/26_iqamah_damascus.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -490,6 +519,7 @@ class AzanService {
       region: 'بلاد الشام · دمشق والقدس',
       styleTag: 'إقامة · شامية واضحة',
       assetPath: 'assets/audio/27_iqamah_levant.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -499,6 +529,7 @@ class AzanService {
       region: 'تركيا · إسطنبول',
       styleTag: 'إقامة · عثمانية',
       assetPath: 'assets/audio/28_iqamah_istanbul.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -508,6 +539,7 @@ class AzanService {
       region: 'المغرب · مراكش',
       styleTag: 'إقامة · مغربية',
       assetPath: 'assets/audio/29_iqamah_morocco.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -517,6 +549,7 @@ class AzanService {
       region: 'تونس · تونس العاصمة',
       styleTag: 'إقامة · تونسية',
       assetPath: 'assets/audio/30_iqamah_tunisia.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -526,6 +559,7 @@ class AzanService {
       region: 'الكويت · مدينة الكويت',
       styleTag: 'إقامة · خليجية',
       assetPath: 'assets/audio/31_iqamah_kuwait.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -535,6 +569,7 @@ class AzanService {
       region: 'الإمارات · أبوظبي',
       styleTag: 'إقامة · إماراتية',
       assetPath: 'assets/audio/32_iqamah_uae.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -544,6 +579,7 @@ class AzanService {
       region: 'قطر · الدوحة',
       styleTag: 'إقامة · قطرية',
       assetPath: 'assets/audio/33_iqamah_qatar.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -553,6 +589,7 @@ class AzanService {
       region: 'إندونيسيا · جاكرتا',
       styleTag: 'إقامة · إندونيسية',
       assetPath: 'assets/audio/34_iqamah_indonesia.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -562,6 +599,7 @@ class AzanService {
       region: 'ماليزيا · كوالالمبور',
       styleTag: 'إقامة · ماليزية',
       assetPath: 'assets/audio/35_iqamah_malaysia.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -571,6 +609,7 @@ class AzanService {
       region: 'البوسنة · سراييفو',
       styleTag: 'إقامة · بلقانية',
       assetPath: 'assets/audio/36_iqamah_bosnia.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -580,6 +619,7 @@ class AzanService {
       region: 'عُمان · مسقط',
       styleTag: 'إقامة · عُمانية',
       assetPath: 'assets/audio/37_iqamah_oman.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -589,6 +629,7 @@ class AzanService {
       region: 'الأردن · عمّان',
       styleTag: 'إقامة · أردنية',
       assetPath: 'assets/audio/38_iqamah_jordan.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -598,6 +639,7 @@ class AzanService {
       region: 'الجزائر · الجزائر العاصمة',
       styleTag: 'إقامة · جزائرية',
       assetPath: 'assets/audio/39_iqamah_algeria.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -607,6 +649,7 @@ class AzanService {
       region: 'عام · ترتيل سريع',
       styleTag: 'إقامة · سريعة ومباشرة',
       assetPath: 'assets/audio/40_iqamah_fast_clear.mp3',
+      audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
     ),
@@ -615,6 +658,12 @@ class AzanService {
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
   final AudioPlayer _player = AudioPlayer();
+  final Dio _dio = Dio(
+    BaseOptions(
+      connectTimeout: const Duration(seconds: 15),
+      receiveTimeout: const Duration(seconds: 30),
+    ),
+  );
 
   Timer? _tickTimer;
   String? _lastTrackedDay;
@@ -630,7 +679,6 @@ class AzanService {
   Future<void> init() async {
     if (_initialized) return;
 
-    
     tz.initializeTimeZones();
     final config = await loadConfig();
     configNotifier.value = config;
@@ -772,6 +820,94 @@ class AzanService {
     );
   }
 
+  Future<List<String>> _getAvailableBundledAudioAssets() async {
+    try {
+      final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
+      return manifest
+          .listAssets()
+          .where((key) =>
+              key.startsWith('assets/audio/') &&
+              (key.endsWith('.mp3') ||
+                  key.endsWith('.wav') ||
+                  key.endsWith('.m4a') ||
+                  key.endsWith('.ogg')))
+          .toList()
+        ..sort();
+    } catch (_) {
+      return const <String>[];
+    }
+  }
+
+  Future<File?> _resolveOrDownloadAudioFile(GlobalAudioOption option) async {
+    final url = option.audioUrl?.trim();
+    if (url == null || url.isEmpty) return null;
+
+    final dir = await getApplicationDocumentsDirectory();
+    final cacheDir = Directory('${dir.path}/sakina_audio_cache');
+    if (!await cacheDir.exists()) {
+      await cacheDir.create(recursive: true);
+    }
+
+    final file = File('${cacheDir.path}/${option.id}.mp3');
+    if (await file.exists() && await file.length() > 1024) {
+      return file;
+    }
+
+    final tempFile = File('${file.path}.tmp');
+    await _dio.download(url, tempFile.path);
+    if (await tempFile.exists() && await tempFile.length() > 1024) {
+      if (await file.exists()) await file.delete();
+      return tempFile.rename(file.path);
+    }
+    return null;
+  }
+
+  Future<bool> playAudioOption(GlobalAudioOption option) async {
+    await init();
+    lastErrorNotifier.value = null;
+    final cfg = configNotifier.value;
+    final targetVolume = cfg.volume > 0 ? cfg.volume : 0.85;
+
+    try {
+      activeAudioIdNotifier.value = option.id;
+      await _player.stop();
+      await _player.setVolume(targetVolume);
+
+      final availableAssets = await _getAvailableBundledAudioAssets();
+      if (availableAssets.contains(option.assetPath)) {
+        await _player.setAsset(option.assetPath);
+        await _player.seek(Duration.zero);
+        unawaited(_player.play());
+        return true;
+      }
+
+      final cachedFile = await _resolveOrDownloadAudioFile(option);
+      if (cachedFile != null) {
+        await _player.setFilePath(cachedFile.path);
+        await _player.seek(Duration.zero);
+        unawaited(_player.play());
+        return true;
+      }
+
+      if (option.audioUrl != null && option.audioUrl!.trim().isNotEmpty) {
+        await _player.setUrl(option.audioUrl!.trim());
+        await _player.seek(Duration.zero);
+        unawaited(_player.play());
+        return true;
+      }
+
+      activeAudioIdNotifier.value = null;
+      await SystemSound.play(SystemSoundType.alert);
+      lastErrorNotifier.value =
+          'لم يُضف رابط صوتي بعد لـ (${option.title}).';
+      return false;
+    } catch (e) {
+      activeAudioIdNotifier.value = null;
+      lastErrorNotifier.value = 'تعذّر تشغيل (${option.title}): $e';
+      return false;
+    }
+  }
+
   Future<void> syncWithExistingPrayerTimes(
     Map<String, DateTime> todayPrayerTimes,
   ) async {
@@ -842,12 +978,9 @@ class AzanService {
     bool fromBackground = false,
   }) async {
     await init();
-    final cfg = configNotifier.value;
     final option = resolveAudioFor(prayerKey, kind);
     final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
     final kindLabel = kind == RecitationKind.azan ? 'أذان' : 'إقامة';
-
-    await _player.setVolume(cfg.volume);
 
     if (fromBackground) {
       await _showNotification(
@@ -857,13 +990,8 @@ class AzanService {
       );
     }
 
-    try {
-      activeAudioIdNotifier.value = option.id;
-      await _player.stop();
-      await _player.setAsset(option.assetPath);
-      await _player.play();
-    } catch (_) {
-      activeAudioIdNotifier.value = null;
+    final played = await playAudioOption(option);
+    if (!played) {
       await _showNotification(
         idKey: '${prayerKey}_${kind.name}_fallback',
         title: 'حان الآن وقت $kindLabel $prayerLabel',
@@ -873,27 +1001,11 @@ class AzanService {
   }
 
   Future<bool> previewAudio(String audioId) async {
-    await init();
-    lastErrorNotifier.value = null;
-    final cfg = configNotifier.value;
     final option = globalAudios.firstWhere(
       (a) => a.id == audioId,
       orElse: () => globalAudios.first,
     );
-
-    await _player.setVolume(cfg.volume);
-    try {
-      activeAudioIdNotifier.value = option.id;
-      await _player.stop();
-      await _player.setAsset(option.assetPath);
-      await _player.play();
-      return true;
-    } catch (_) {
-      activeAudioIdNotifier.value = null;
-      lastErrorNotifier.value =
-          'تعذّر تشغيل (${option.assetPath}). تأكد من وجود الملف داخل assets/audio/ وتشغيل flutter pub get.';
-      return false;
-    }
+    return playAudioOption(option);
   }
 
   Future<void> stopAudio() async {
@@ -974,38 +1086,8 @@ class AzanService {
           ),
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
           uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
+                            UILocalNotificationDateInterpretation.absoluteTime,
         );
-      }
-
-      if (cfg.autoIqamahEnabled && rule.iqamahEnabled) {
-        final iqamahTime =
-            prayerTime.add(Duration(minutes: rule.iqamahDelayMinutes));
-        if (iqamahTime.isAfter(now)) {
-          final iqamahAudio = resolveAudioFor(prayerKey, RecitationKind.iqamah);
-          await _notifications.zonedSchedule(
-            '${prayerKey}_iqamah'.hashCode & 0x7fffffff,
-            'حان وقت إقامة صلاة $prayerLabel',
-            '${iqamahAudio.title} · بعد ${rule.iqamahDelayMinutes} د من الأذان',
-            tz.TZDateTime.from(iqamahTime, tz.local),
-            const NotificationDetails(
-              android: AndroidNotificationDetails(
-                channelId,
-                'جدولة الأذان والإقامة',
-                channelDescription: 'جدولة الأذان والإقامة التلقائية',
-                importance: Importance.max,
-                priority: Priority.high,
-              ),
-              iOS: DarwinNotificationDetails(
-                presentAlert: true,
-                presentSound: true,
-              ),
-            ),
-            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-            uiLocalNotificationDateInterpretation:
-                UILocalNotificationDateInterpretation.absoluteTime,
-          );
-        }
       }
     }
   }
