@@ -1466,7 +1466,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     setState(() {
       for (final item in _entries) {
         final saved = prefs.getInt('azkar_count_${item.id}') ?? 0;
-        _counts[item.id] = saved.clamp(0, item.target);
+        _counts[item.id] = saved.clamp(0, item.target).toInt();
         if (prefs.getBool('azkar_bookmark_${item.id}') ?? false) {
           _bookmarkedIds.add(item.id);
         }
@@ -2137,3 +2137,5 @@ return Directionality(
     ),
   ),
 );
+  }
+}
