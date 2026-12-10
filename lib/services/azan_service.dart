@@ -34,8 +34,8 @@ class GlobalAudioOption {
 class PrayerCustomRule {
   final bool azanEnabled;
   final bool iqamahEnabled;
-  final String? azanAudioId; // null => استخدام التخصيص العام للأذان
-  final String? iqamahAudioId; // null => استخدام التخصيص العام للإقامة
+  final String? azanAudioId;
+  final String? iqamahAudioId;
   final int iqamahDelayMinutes;
 
   const PrayerCustomRule({
@@ -150,7 +150,11 @@ class AzanGlobalConfig {
         fajrAzanId: 'audio_04_fajr_madinah',
         useSeparateFajrAzan: true,
         volume: 0.85,
-        favoriteIds: const ['audio_01_makkah', 'audio_02_madinah', 'audio_03_egypt'],
+        favoriteIds: const [
+          'audio_01_makkah',
+          'audio_02_madinah',
+          'audio_03_egypt',
+        ],
         prayerRules: defaultRules(),
       );
 
@@ -174,7 +178,8 @@ class AzanGlobalConfig {
       useSeparateFajrAzan: useSeparateFajrAzan ?? this.useSeparateFajrAzan,
       volume: (volume ?? this.volume).clamp(0.0, 1.0),
       favoriteIds: favoriteIds ?? List<String>.from(this.favoriteIds),
-      prayerRules: prayerRules ?? Map<String, PrayerCustomRule>.from(this.prayerRules),
+      prayerRules:
+          prayerRules ?? Map<String, PrayerCustomRule>.from(this.prayerRules),
     );
   }
 
@@ -188,7 +193,8 @@ class AzanGlobalConfig {
         'volume': volume,
         'favoriteIds': favoriteIds,
         'prayerRules': {
-          for (final entry in prayerRules.entries) entry.key: entry.value.toJson(),
+          for (final entry in prayerRules.entries)
+            entry.key: entry.value.toJson(),
         },
       };
 
@@ -240,7 +246,6 @@ class AzanService {
     'isha': 'العشاء',
   };
 
-  /// 20 صوتًا متنوعًا للأذان والإقامة من مختلف أنحاء العالم
   static const List<GlobalAudioOption> globalAudios = [
     GlobalAudioOption(
       id: 'audio_01_makkah',
@@ -547,7 +552,6 @@ class AzanService {
     );
   }
 
-  /// يربط الأذان والإقامة تلقائيًا بخريطة مواقيت الصلاة الحالية في التطبيق
   Future<void> syncWithExistingPrayerTimes(
     Map<String, DateTime> todayPrayerTimes,
   ) async {
@@ -612,7 +616,7 @@ class AzanService {
     }
   }
 
-    Future<void> playEvent(
+  Future<void> playEvent(
     String prayerKey,
     RecitationKind kind, {
     bool fromBackground = false,
@@ -647,3 +651,142 @@ class AzanService {
       );
     }
   }
+
+  Future<void> previewAudio(String audioId) async {
+    await init();
+    final cfg = configNotifier.value;
+    final option = globalAudios.firstWhere(
+      (a) => a.id == audioId,
+      orElse: () => globalAudios.first,
+    );
+
+    await _player.setVolume(cfg.volume);
+    try {
+      activeAudioIdNotifier.value = option.id;
+      await _player.stop();
+      await _player.setAsset(option.assetPath);
+      await _player.play();
+    } catch (_) {
+      activeAudioIdNotifier.value = null;
+    }
+  }
+
+  Future<void> stopAudio() async {
+    try {
+      await _player.stop();
+      activeAudioIdNotifier.value = null;
+    } catch (_) {}
+  }
+
+  Future<void> _showNotification({
+    required String idKey,
+    required String title,
+    required String body,
+  }) async {
+    const channelId = 'sakina_global_azan_iqamah_channel';
+    const androidDetails = AndroidNotificationDetails(
+      channelId,
+      'الأذان والإقامة',
+      channelDescription: 'تنبيهات الأذان والإقامة للصلوات الخمس',
+      importance: Importance.max,
+      priority: Priority.high,
+      playSound: true,
+    );
+
+    await _notifications.show(
+      idKey.hashCode & 0x7fffffff,
+      title,
+      body,
+      const NotificationDetails(
+        android: androidDetails,
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: true,
+        ),
+      ),
+    );
+  }
+
+  Future<void> _scheduleBackgroundEvents(
+    Map<String, DateTime> todayPrayerTimes,
+  ) async {
+    await _notifications.cancelAll();
+    final cfg = configNotifier.value;
+    final now = DateTime.now();
+    const channelId = 'sakina_global_azan_iqamah_scheduled';
+
+    for (final entry in todayPrayerTimes.entries) {
+      final prayerKey = entry.key;
+      final prayerTime = entry.value;
+      final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
+      final rule = cfg.prayerRules[prayerKey] ??
+          const PrayerCustomRule(
+            azanEnabled: true,
+            iqamahEnabled: true,
+            iqamahDelayMinutes: 15,
+          );
+
+      if (cfg.autoAzanEnabled && rule.azanEnabled && prayerTime.isAfter(now)) {
+        final azanAudio = resolveAudioFor(prayerKey, RecitationKind.azan);
+        await _notifications.zonedSchedule(
+          '${prayerKey}_azan'.hashCode & 0x7fffffff,
+          'حان وقت أذان $prayerLabel',
+          '${azanAudio.title} · ${azanAudio.region}',
+          tz.TZDateTime.from(prayerTime, tz.local),
+          const NotificationDetails(
+            android: AndroidNotificationDetails(
+              channelId,
+              'جدولة الأذان والإقامة',
+              channelDescription: 'جدولة الأذان والإقامة التلقائية',
+              importance: Importance.max,
+              priority: Priority.high,
+            ),
+            iOS: DarwinNotificationDetails(
+              presentAlert: true,
+              presentSound: true,
+            ),
+          ),
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+        );
+      }
+
+      if (cfg.autoIqamahEnabled && rule.iqamahEnabled) {
+        final iqamahTime =
+            prayerTime.add(Duration(minutes: rule.iqamahDelayMinutes));
+        if (iqamahTime.isAfter(now)) {
+          final iqamahAudio = resolveAudioFor(prayerKey, RecitationKind.iqamah);
+          await _notifications.zonedSchedule(
+            '${prayerKey}_iqamah'.hashCode & 0x7fffffff,
+            'حان وقت إقامة صلاة $prayerLabel',
+            '${iqamahAudio.title} · بعد ${rule.iqamahDelayMinutes} د من الأذان',
+            tz.TZDateTime.from(iqamahTime, tz.local),
+            const NotificationDetails(
+              android: AndroidNotificationDetails(
+                channelId,
+                'جدولة الأذان والإقامة',
+                channelDescription: 'جدولة الأذان والإقامة التلقائية',
+                importance: Importance.max,
+                priority: Priority.high,
+              ),
+              iOS: DarwinNotificationDetails(
+                presentAlert: true,
+                presentSound: true,
+              ),
+            ),
+            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+          );
+        }
+      }
+    }
+  }
+
+  void dispose() {
+    _tickTimer?.cancel();
+    _player.dispose();
+  }
+}
