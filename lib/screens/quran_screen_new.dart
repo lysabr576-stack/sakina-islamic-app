@@ -17,7 +17,7 @@ const Color _deepGreen = Color(0xFF153628);
 const Color _gold = AppColors.goldPrimary;
 const Color _goldBright = Color(0xFFE8CE82);
 const Color _cream = Color(0xFF0A1B14);
-const Color _tashkeelRed = Color(0xFFE85D56);
+const Color _tashkeelRed = Colors.white;
 const String _adhkarBgAssetPath = 'assets/images/adhkar_bg.png';
 
 class QuranScreenNew extends StatefulWidget {
@@ -125,30 +125,33 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   }
 
   String _cleanBasmalaFromVerse(int surah, int ayah, String verseText) {
+    // سورة الفاتحة تبدأ بالبسملة، وسورة التوبة لا تُسبق بالبسملة.
     if (ayah != 1 || surah == 1 || surah == 9) return verseText;
 
     final basmalaWords = _normalize(quran.basmala)
         .split(RegExp(r'\s+'))
-        .where((w) => w.isNotEmpty)
+        .where((word) => word.isNotEmpty)
         .toList();
     if (basmalaWords.isEmpty) return verseText;
 
+    // اقرأ كلمات الآية العربية الأولى وقارنها بالبسملة بعد حذف التشكيل.
     final matches = RegExp(r'[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]+')
         .allMatches(verseText)
         .toList();
     if (matches.length < basmalaWords.length) return verseText;
 
-    for (int i = 0; i < basmalaWords.length; i++) {
-      final wordNorm = _normalize(matches[i].group(0) ?? '');
-      if (wordNorm != basmalaWords[i]) {
-        return verseText;
-      }
+    for (var i = 0; i < basmalaWords.length; i++) {
+      final verseWord = _normalize(matches[i].group(0) ?? '');
+      if (verseWord != basmalaWords[i]) return verseText;
     }
 
-    final endOffset = matches[basmalaWords.length - 1].end;
-    var trimmed = verseText.substring(endOffset).trimLeft();
-    trimmed = trimmed.replaceFirst(RegExp(r'^[\s،؛:.\-—–]+'), '').trimLeft();
-    return trimmed.isEmpty ? verseText : trimmed;
+    final remaining = verseText.substring(matches[basmalaWords.length - 1].end);
+    final cleaned = remaining
+        .replaceFirst(RegExp(r'^[\s،؛:،.\-—–]+'), '')
+        .trimLeft();
+
+    // لا تعرض نصًا فارغًا إذا لم تكن البسملة بادئةً مستقلة للآية.
+    return cleaned.isEmpty ? verseText : cleaned;
   }
 
   TextSpan _buildTashkeelTextSpan(
@@ -260,7 +263,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   }
 
   Map<String, dynamic>? _pickBestMoshaf(List moshafs, int surahNumber) {
-    final List<Map<String, dynamic>> validMoshafs = [];
+    final List> validMoshafs = [];
 
     for (final item in moshafs) {
       if (item is! Map) continue;
@@ -1032,7 +1035,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     ),
                   ),
                   Padding(
-                                        padding: const EdgeInsets.fromLTRB(18, 12, 16, 12),
+                                                            padding: const EdgeInsets.fromLTRB(18, 12, 16, 12),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
