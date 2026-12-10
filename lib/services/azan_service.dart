@@ -252,13 +252,15 @@ class AzanService {
 
   static const List<GlobalAudioOption> globalAudios = [
     // 20 صوت أذان
+        // 20 صوت أذان
     GlobalAudioOption(
       id: 'azan_01_makkah',
       title: 'أذان المسجد الحرام — مكة',
       region: 'السعودية · مكة المكرمة',
       styleTag: 'أذان · حجازي كلاسيكي',
       assetPath: 'assets/audio/01_azan_makkah.mp3',
-      audioUrl: null,
+      audioUrl:
+          'https://archive.org/download/KoleksiAdzan/Adzan-Masjid-Al-Harom-Makkah.MP3',
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -268,7 +270,8 @@ class AzanService {
       region: 'السعودية · المدينة المنورة',
       styleTag: 'أذان · مدني خاشع',
       assetPath: 'assets/audio/02_azan_madinah.mp3',
-      audioUrl: null,
+      audioUrl:
+          'https://archive.org/download/KoleksiAdzan/Adzan-Masjid-Nabawiy-Madinah.MP3',
       supportsAzan: true,
       supportsIqamah: false,
     ),
@@ -288,7 +291,8 @@ class AzanService {
       region: 'السعودية · المدينة المنورة',
       styleTag: 'أذان · فجر هادئ',
       assetPath: 'assets/audio/04_azan_fajr_madinah.mp3',
-      audioUrl: null,
+      audioUrl:
+          'https://archive.org/download/adhan.notifications/Mishary_Rashid_al_Afasy_Fajr_Adhan.ogg',
       supportsAzan: true,
       supportsIqamah: false,
     ),
