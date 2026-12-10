@@ -1999,143 +1999,141 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       orElse: () => _categories.first,
     );
     final categoryEntries =
-        _entries.where((e) => e.categoryId == _selectedCategoryId).toList();
-    final completedEntriesCount =
-        categoryEntries.where((e) => (_counts[e.id] ?? 0) >= e.target).length;
-    final noteText = _categoryNotes[_selectedCategoryId];
+    _entries.where((e) => e.categoryId == _selectedCategoryId).toList();
 
-    return Directionality(
-      textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: Colors.transparent,
-        body: Stack(
-          children: [
-            _buildScreenBackground(),
-            SafeArea(
-              child: Column(
-                children: [
-                  _buildTopBar(),
-                  _buildGoldDivider(),
-                  _buildCategoryTabs(),
-                  _buildSectionSummaryBar(
-                    currentCategory,
-                    categoryEntries.length,
-                    completedEntriesCount,
-                  ),
-                  Expanded(
-                    child: ListView.separated(
-                      key: ValueKey(_selectedCategoryId),
-                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
-                      itemCount:
-                          categoryEntries.length + (noteText != null ? 1 : 0),
-                      separatorBuilder: (_, __) => const SizedBox(height: 14),
-                      itemBuilder: (context, index) {
-                        if (noteText != null &&
-                            index == categoryEntries.length) {
-                          return _KeepAliveZikrCard(
-                            child: Container(
-                              padding: const EdgeInsets.all(16),
-                              decoration: BoxDecoration(
-                                color: AppColors.surfaceElevated
-                                    .withValues(alpha: 0.92),
-                                borderRadius: BorderRadius.circular(20),
-                                border: Border.all(
-                                  color: AppColors.goldPrimary
-                                      .withValues(alpha: 0.75),
-                                  width: 1.3,
-                                ),
-                              ),
-                              child: Text(
-                                noteText,
-                                textAlign: TextAlign.right,
-                                style: _dhikrStyle(
-                                  fontSize: 18,
-                                  height: 1.9,
-                                  color: AppColors.goldLight,
-                                  fontWeight: FontWeight.w500,
-                                ),
-                                                              ),
-                              ),
-                            ),
-                          );
-                        }
+final completedEntriesCount =
+    categoryEntries.where((e) => (_counts[e.id] ?? 0) >= e.target).length;
 
-                        final item = categoryEntries[index];
-                        final current = _counts[item.id] ?? 0;
-                        final completed = current >= item.target;
+final noteText = _categoryNotes[_selectedCategoryId];
 
-                        return _KeepAliveZikrCard(
-                          child: InkWell(
+return Directionality(
+  textDirection: TextDirection.rtl,
+  child: Scaffold(
+    backgroundColor: Colors.transparent,
+    body: Stack(
+      children: [
+        _buildScreenBackground(),
+        SafeArea(
+          child: Column(
+            children: [
+              _buildTopBar(),
+              _buildGoldDivider(),
+              _buildCategoryTabs(),
+              _buildSectionSummaryBar(
+                currentCategory,
+                categoryEntries.length,
+                completedEntriesCount,
+              ),
+              Expanded(
+                child: ListView.separated(
+                  key: ValueKey(_selectedCategoryId),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 22),
+                  itemCount:
+                      categoryEntries.length + (noteText != null ? 1 : 0),
+                  separatorBuilder: (_, __) =>
+                      const SizedBox(height: 14),
+                  itemBuilder: (context, index) {
+                    if (noteText != null &&
+                        index == categoryEntries.length) {
+                      return _KeepAliveZikrCard(
+                        child: Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceElevated
+                                .withValues(alpha: 0.92),
                             borderRadius: BorderRadius.circular(20),
-                            onTap: () => _incrementZikr(item),
-                            child: CustomPaint(
-                              painter: _OrnamentalZikrFramePainter(
-                                completed: completed,
-                              ),
-                              child: Padding(
-                                padding:
-                                    const EdgeInsets.fromLTRB(16, 22, 16, 14),
-                                child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
-                                  children: [
-                                    Text(
-                                      item.text,
-                                      textAlign: TextAlign.center,
-                                      style: _dhikrStyle(),
-                                    ),
-                                    const SizedBox(height: 10),
-                                    Align(
-                                      alignment: Alignment.centerLeft,
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 4,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.surfaceElevated
-                                              .withValues(alpha: 0.85),
-                                          borderRadius:
-                                              BorderRadius.circular(14),
-                                          border: Border.all(
-                                            color: AppColors.goldBorder
-                                                .withValues(alpha: 0.65),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          item.sanad,
-                                          textAlign: TextAlign.right,
-                                          style: _uiStyle(
-                                            fontSize: 12,
-                                            color: AppColors.textSecondary,
-                                            fontWeight: FontWeight.w500,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                    _buildCardActionStrip(
-                                      item: item,
-                                      current: current,
-                                      completed: completed,
-                                    ),
-                                  ],
-                                ),
-                              ),
+                            border: Border.all(
+                              color: AppColors.goldPrimary
+                                  .withValues(alpha: 0.75),
+                              width: 1.3,
                             ),
                           ),
-                        );
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
+                          child: Text(
+                            noteText,
+                            textAlign: TextAlign.right,
+                            style: _dhikrStyle(
+                              fontSize: 18,
+                              height: 1.9,
+                              color: AppColors.goldLight,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      );
+                    }
 
-        
+                    final item = categoryEntries[index];
+                    final current = _counts[item.id] ?? 0;
+                    final completed = current >= item.target;
+
+                    return _KeepAliveZikrCard(
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(20),
+                        onTap: () => _incrementZikr(item),
+                        child: CustomPaint(
+                          painter: _OrnamentalZikrFramePainter(
+                            completed: completed,
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.fromLTRB(
+                                16, 22, 16, 14),
+                            child: Column(
+                              crossAxisAlignment:
+                                  CrossAxisAlignment.stretch,
+                              children: [
+                                Text(
+                                  item.text,
+                                  textAlign: TextAlign.center,
+                                  style: _dhikrStyle(),
+                                ),
+                                const SizedBox(height: 10),
+                                Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 12,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceElevated
+                                          .withValues(alpha: 0.85),
+                                      borderRadius:
+                                          BorderRadius.circular(14),
+                                      border: Border.all(
+                                        color: AppColors.goldBorder
+                                            .withValues(alpha: 0.65),
+                                      ),
+                                    ),
+                                    child: Text(
+                                      item.sanad,
+                                      textAlign: TextAlign.right,
+                                      style: _uiStyle(
+                                        fontSize: 12,
+                                        color: AppColors.textSecondary,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(height: 12),
+                                _buildCardActionStrip(
+                                  item: item,
+                                  current: current,
+                                  completed: completed,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  ),
+);
