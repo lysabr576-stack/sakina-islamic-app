@@ -17,6 +17,7 @@ const Color _deepGreen = Color(0xFF153628);
 const Color _gold = AppColors.goldPrimary;
 const Color _goldBright = Color(0xFFE8CE82);
 const Color _cream = Color(0xFF0A1B14);
+const Color _tashkeelRed = Color(0xFFE85D56);
 const String _adhkarBgAssetPath = 'assets/images/adhkar_bg.png';
 
 class QuranScreenNew extends StatefulWidget {
@@ -150,6 +151,43 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     return trimmed.isEmpty ? verseText : trimmed;
   }
 
+  TextSpan _buildTashkeelTextSpan(
+    String text, {
+    required TextStyle baseStyle,
+    Color tashkeelColor = _tashkeelRed,
+  }) {
+    final tashkeelRegex = RegExp(r'[\u064B-\u065F\u0670\u06D6-\u06ED]');
+    final spans = <TextSpan>[];
+    final buffer = StringBuffer();
+    bool? currentIsTashkeel;
+
+    void flush() {
+      if (buffer.isEmpty || currentIsTashkeel == null) return;
+      spans.add(
+        TextSpan(
+          text: buffer.toString(),
+          style: currentIsTashkeel!
+              ? baseStyle.copyWith(color: tashkeelColor)
+              : baseStyle,
+        ),
+      );
+      buffer.clear();
+    }
+
+    for (final rune in text.runes) {
+      final char = String.fromCharCode(rune);
+      final isMark = tashkeelRegex.hasMatch(char);
+      if (currentIsTashkeel != null && currentIsTashkeel != isMark) {
+        flush();
+      }
+      currentIsTashkeel = isMark;
+      buffer.write(char);
+    }
+    flush();
+
+    return TextSpan(style: baseStyle, children: spans);
+  }
+
   String _key(int surah, int ayah) => '$surah:$ayah';
 
   Future<void> _toggleBookmark(int surah, int ayah) async {
@@ -222,7 +260,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   }
 
   Map<String, dynamic>? _pickBestMoshaf(List moshafs, int surahNumber) {
-    final List<Map<String, dynamic>> validMoshafs = [];
+    final List> validMoshafs = [];
 
     for (final item in moshafs) {
       if (item is! Map) continue;
@@ -382,7 +420,6 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       }
     }
   }
-
   Future<void> _showJuzPicker() async {
     final juz = await showModalBottomSheet<int>(
       context: context,
@@ -677,7 +714,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                 },
                 child: Container(
                   padding: const EdgeInsets.symmetric(vertical: 10),
-                                    decoration: BoxDecoration(
+                  decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(14),
                     gradient: isSelected
                         ? const LinearGradient(
@@ -789,13 +826,16 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
             border: Border.all(color: _gold.withValues(alpha: 0.35)),
           ),
           child: ListTile(
-            title: Text(
-              item.text,
+            title: RichText(
               textAlign: TextAlign.right,
-              style: GoogleFonts.amiriQuran(
-                fontSize: 21,
-                height: 2.0,
-                color: Colors.white,
+              textDirection: ui.TextDirection.rtl,
+              text: _buildTashkeelTextSpan(
+                item.text,
+                baseStyle: GoogleFonts.amiriQuran(
+                  fontSize: 21,
+                  height: 2.0,
+                  color: Colors.white,
+                ),
               ),
             ),
             subtitle: Padding(
@@ -892,6 +932,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       }).toList(),
     );
   }
+
   Widget _buildDraggableHeader() {
     return GestureDetector(
       onVerticalDragEnd: (details) {
@@ -991,7 +1032,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     ),
                   ),
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 14, 14, 10),
+                                        padding: const EdgeInsets.fromLTRB(18, 12, 16, 12),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
@@ -1000,14 +1041,17 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                             mainAxisAlignment: MainAxisAlignment.center,
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
-                              Text(
-                                'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                              RichText(
                                 textAlign: TextAlign.right,
-                                style: GoogleFonts.amiriQuran(
-                                  color: _goldBright,
-                                  fontSize: 19,
-                                  height: 1.7,
-                                  fontWeight: FontWeight.bold,
+                                textDirection: ui.TextDirection.rtl,
+                                text: _buildTashkeelTextSpan(
+                                  'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ',
+                                  baseStyle: GoogleFonts.amiriQuran(
+                                    color: _goldBright,
+                                    fontSize: 19,
+                                    height: 1.7,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                               const SizedBox(height: 4),
@@ -1017,15 +1061,16 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 13.5,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ],
                           ),
                         ),
-                        const SizedBox(width: 10),
+                        const SizedBox(width: 12),
                         SizedBox(
-                          width: 72,
-                          height: 72,
+                          width: 88,
+                          height: 88,
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
@@ -1034,21 +1079,11 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                                   painter: _StarRosettePainter(),
                                 ),
                               ),
-                              Container(
-                                width: 50,
-                                height: 50,
-                                decoration: BoxDecoration(
-                                  color: _green.withValues(alpha: 0.92),
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                    color: _goldBright,
-                                    width: 1.5,
-                                  ),
-                                ),
-                                child: const Icon(
-                                  Icons.menu_book_rounded,
-                                  color: _goldBright,
-                                  size: 25,
+                              SizedBox(
+                                width: 64,
+                                height: 54,
+                                child: CustomPaint(
+                                  painter: _MoshafBookPainter(),
                                 ),
                               ),
                             ],
@@ -1519,12 +1554,16 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     if (_surah != 1 && _surah != 9)
                       Padding(
                         padding: const EdgeInsets.only(top: 10),
-                        child: Text(
-                          quran.basmala,
-                          style: GoogleFonts.amiriQuran(
-                            fontSize: 23,
-                            height: 2.0,
-                            color: Colors.white,
+                        child: RichText(
+                          textAlign: TextAlign.center,
+                          textDirection: ui.TextDirection.rtl,
+                          text: _buildTashkeelTextSpan(
+                            quran.basmala,
+                            baseStyle: GoogleFonts.amiriQuran(
+                              fontSize: 23,
+                              height: 2.0,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),
@@ -1630,13 +1669,16 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                   ],
                 ),
                 const SizedBox(height: 6),
-                Text(
-                  displayVerse,
+                RichText(
                   textAlign: TextAlign.justify,
-                  style: GoogleFonts.amiriQuran(
-                    fontSize: 24.5,
-                    height: 2.05,
-                    color: Colors.white,
+                  textDirection: ui.TextDirection.rtl,
+                  text: _buildTashkeelTextSpan(
+                    displayVerse,
+                    baseStyle: GoogleFonts.amiriQuran(
+                      fontSize: 24.5,
+                      height: 2.05,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
                 if (quran.isSajdahVerse(_surah, ayah))
@@ -1663,6 +1705,99 @@ class _AyahResult {
     required this.ayah,
     required this.text,
   });
+}
+
+class _MoshafBookPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+
+    final auraPaint = Paint()
+      ..shader = ui.Gradient.radial(
+        center,
+        size.width * 0.56,
+        [
+          _goldBright.withValues(alpha: 0.28),
+          Colors.transparent,
+        ],
+      );
+    canvas.drawCircle(center, size.width * 0.56, auraPaint);
+
+    final coverRect = RRect.fromRectAndRadius(
+      Rect.fromLTWH(4, 6, size.width - 8, size.height - 10),
+      const Radius.circular(7),
+    );
+    canvas.drawRRect(
+      coverRect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            Color(0xFF23523D),
+            Color(0xFF0F291E),
+          ],
+        ).createShader(coverRect.outerRect),
+    );
+    canvas.drawRRect(
+      coverRect,
+      Paint()
+        ..color = _goldBright.withValues(alpha: 0.9)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4,
+    );
+
+    final leftPage = Path()
+      ..moveTo(size.width / 2, 12)
+      ..quadraticBezierTo(size.width * 0.28, 9, 9, 13)
+      ..lineTo(9, size.height - 9)
+      ..quadraticBezierTo(size.width * 0.28, size.height - 11, size.width / 2, size.height - 8)
+      ..close();
+
+    final rightPage = Path()
+      ..moveTo(size.width / 2, 12)
+      ..quadraticBezierTo(size.width * 0.72, 9, size.width - 9, 13)
+      ..lineTo(size.width - 9, size.height - 9)
+      ..quadraticBezierTo(size.width * 0.72, size.height - 11, size.width / 2, size.height - 8)
+      ..close();
+
+    final pageFill = Paint()..color = const Color(0xFFF6EED4);
+    final pageStroke = Paint()
+      ..color = _gold.withValues(alpha: 0.75)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.0;
+
+    canvas.drawPath(leftPage, pageFill);
+    canvas.drawPath(rightPage, pageFill);
+    canvas.drawPath(leftPage, pageStroke);
+    canvas.drawPath(rightPage, pageStroke);
+
+    canvas.drawLine(
+      Offset(size.width / 2, 11),
+      Offset(size.width / 2, size.height - 7),
+      Paint()
+        ..color = _goldBright
+        ..strokeWidth = 1.6,
+    );
+
+    final linePaint = Paint()
+      ..color = _green.withValues(alpha: 0.45)
+      ..strokeWidth = 1.1
+      ..strokeCap = StrokeCap.round;
+
+    for (final ratio in [0.36, 0.50, 0.64]) {
+      final y = size.height * ratio;
+      canvas.drawLine(Offset(14, y), Offset(size.width * 0.42, y), linePaint);
+      canvas.drawLine(
+        Offset(size.width * 0.58, y),
+        Offset(size.width - 14, y),
+        linePaint,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class _TopArchOrnamentPainter extends CustomPainter {
@@ -1913,5 +2048,3 @@ class _SurahBannerOrnamentPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
-
-      
