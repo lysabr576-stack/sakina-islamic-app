@@ -9,93 +9,217 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
-class MuezzinOption {
-  final String id;
-  final String name;
-  final String assetPath;
+enum RecitationKind { azan, iqamah }
 
-  const MuezzinOption({
+class GlobalAudioOption {
+  final String id;
+  final String title;
+  final String region;
+  final String styleTag;
+  final String assetPath;
+  final bool supportsAzan;
+  final bool supportsIqamah;
+
+  const GlobalAudioOption({
     required this.id,
-    required this.name,
+    required this.title,
+    required this.region,
+    required this.styleTag,
     required this.assetPath,
+    this.supportsAzan = true,
+    this.supportsIqamah = true,
   });
 }
 
-class AzanConfig {
-  final bool autoAzanEnabled;
-  final String defaultMuezzinId;
-  final String fajrMuezzinId;
-  final bool useSeparateFajrMuezzin;
-  final double volume; // 0.0 -> 1.0
-  final Map<String, bool> enabledPrayers; // keys: fajr, dhuhr, asr, maghrib, isha
+class PrayerCustomRule {
+  final bool azanEnabled;
+  final bool iqamahEnabled;
+  final String? azanAudioId; // null => استخدام التخصيص العام للأذان
+  final String? iqamahAudioId; // null => استخدام التخصيص العام للإقامة
+  final int iqamahDelayMinutes;
 
-  const AzanConfig({
-    required this.autoAzanEnabled,
-    required this.defaultMuezzinId,
-    required this.fajrMuezzinId,
-    required this.useSeparateFajrMuezzin,
-    required this.volume,
-    required this.enabledPrayers,
+  const PrayerCustomRule({
+    required this.azanEnabled,
+    required this.iqamahEnabled,
+    this.azanAudioId,
+    this.iqamahAudioId,
+    required this.iqamahDelayMinutes,
   });
 
-  static const Map<String, bool> defaultEnabledPrayers = {
-    'fajr': true,
-    'dhuhr': true,
-    'asr': true,
-    'maghrib': true,
-    'isha': true,
-  };
+  PrayerCustomRule copyWith({
+    bool? azanEnabled,
+    bool? iqamahEnabled,
+    String? azanAudioId,
+    bool clearAzanAudio = false,
+    String? iqamahAudioId,
+    bool clearIqamahAudio = false,
+    int? iqamahDelayMinutes,
+  }) {
+    return PrayerCustomRule(
+      azanEnabled: azanEnabled ?? this.azanEnabled,
+      iqamahEnabled: iqamahEnabled ?? this.iqamahEnabled,
+      azanAudioId: clearAzanAudio ? null : (azanAudioId ?? this.azanAudioId),
+      iqamahAudioId:
+          clearIqamahAudio ? null : (iqamahAudioId ?? this.iqamahAudioId),
+      iqamahDelayMinutes: (iqamahDelayMinutes ?? this.iqamahDelayMinutes)
+          .clamp(1, 90),
+    );
+  }
 
-  factory AzanConfig.initial() => const AzanConfig(
+  Map<String, dynamic> toJson() => {
+        'azanEnabled': azanEnabled,
+        'iqamahEnabled': iqamahEnabled,
+        'azanAudioId': azanAudioId,
+        'iqamahAudioId': iqamahAudioId,
+        'iqamahDelayMinutes': iqamahDelayMinutes,
+      };
+
+  factory PrayerCustomRule.fromJson(
+    Map<String, dynamic> json, {
+    required int defaultDelay,
+  }) {
+    return PrayerCustomRule(
+      azanEnabled: (json['azanEnabled'] as bool?) ?? true,
+      iqamahEnabled: (json['iqamahEnabled'] as bool?) ?? true,
+      azanAudioId: json['azanAudioId'] as String?,
+      iqamahAudioId: json['iqamahAudioId'] as String?,
+      iqamahDelayMinutes:
+          ((json['iqamahDelayMinutes'] as num?)?.toInt() ?? defaultDelay)
+              .clamp(1, 90),
+    );
+  }
+}
+
+class AzanGlobalConfig {
+  final bool autoAzanEnabled;
+  final bool autoIqamahEnabled;
+  final String defaultAzanId;
+  final String defaultIqamahId;
+  final String fajrAzanId;
+  final bool useSeparateFajrAzan;
+  final double volume;
+  final List<String> favoriteIds;
+  final Map<String, PrayerCustomRule> prayerRules;
+
+  const AzanGlobalConfig({
+    required this.autoAzanEnabled,
+    required this.autoIqamahEnabled,
+    required this.defaultAzanId,
+    required this.defaultIqamahId,
+    required this.fajrAzanId,
+    required this.useSeparateFajrAzan,
+    required this.volume,
+    required this.favoriteIds,
+    required this.prayerRules,
+  });
+
+  static Map<String, PrayerCustomRule> defaultRules() => {
+        'fajr': const PrayerCustomRule(
+          azanEnabled: true,
+          iqamahEnabled: true,
+          azanAudioId: 'audio_04_fajr_madinah',
+          iqamahDelayMinutes: 25,
+        ),
+        'dhuhr': const PrayerCustomRule(
+          azanEnabled: true,
+          iqamahEnabled: true,
+          iqamahDelayMinutes: 15,
+        ),
+        'asr': const PrayerCustomRule(
+          azanEnabled: true,
+          iqamahEnabled: true,
+          iqamahDelayMinutes: 15,
+        ),
+        'maghrib': const PrayerCustomRule(
+          azanEnabled: true,
+          iqamahEnabled: true,
+          iqamahDelayMinutes: 10,
+        ),
+        'isha': const PrayerCustomRule(
+          azanEnabled: true,
+          iqamahEnabled: true,
+          iqamahDelayMinutes: 15,
+        ),
+      };
+
+  factory AzanGlobalConfig.initial() => AzanGlobalConfig(
         autoAzanEnabled: true,
-        defaultMuezzinId: 'makkah',
-        fajrMuezzinId: 'fajr_madinah',
-        useSeparateFajrMuezzin: true,
+        autoIqamahEnabled: true,
+        defaultAzanId: 'audio_01_makkah',
+        defaultIqamahId: 'audio_18_iqamah_haram',
+        fajrAzanId: 'audio_04_fajr_madinah',
+        useSeparateFajrAzan: true,
         volume: 0.85,
-        enabledPrayers: defaultEnabledPrayers,
+        favoriteIds: const ['audio_01_makkah', 'audio_02_madinah', 'audio_03_egypt'],
+        prayerRules: defaultRules(),
       );
 
-  AzanConfig copyWith({
+  AzanGlobalConfig copyWith({
     bool? autoAzanEnabled,
-    String? defaultMuezzinId,
-    String? fajrMuezzinId,
-    bool? useSeparateFajrMuezzin,
+    bool? autoIqamahEnabled,
+    String? defaultAzanId,
+    String? defaultIqamahId,
+    String? fajrAzanId,
+    bool? useSeparateFajrAzan,
     double? volume,
-    Map<String, bool>? enabledPrayers,
+    List<String>? favoriteIds,
+    Map<String, PrayerCustomRule>? prayerRules,
   }) {
-    return AzanConfig(
+    return AzanGlobalConfig(
       autoAzanEnabled: autoAzanEnabled ?? this.autoAzanEnabled,
-      defaultMuezzinId: defaultMuezzinId ?? this.defaultMuezzinId,
-      fajrMuezzinId: fajrMuezzinId ?? this.fajrMuezzinId,
-      useSeparateFajrMuezzin:
-          useSeparateFajrMuezzin ?? this.useSeparateFajrMuezzin,
+      autoIqamahEnabled: autoIqamahEnabled ?? this.autoIqamahEnabled,
+      defaultAzanId: defaultAzanId ?? this.defaultAzanId,
+      defaultIqamahId: defaultIqamahId ?? this.defaultIqamahId,
+      fajrAzanId: fajrAzanId ?? this.fajrAzanId,
+      useSeparateFajrAzan: useSeparateFajrAzan ?? this.useSeparateFajrAzan,
       volume: (volume ?? this.volume).clamp(0.0, 1.0),
-      enabledPrayers: enabledPrayers ?? Map<String, bool>.from(this.enabledPrayers),
+      favoriteIds: favoriteIds ?? List<String>.from(this.favoriteIds),
+      prayerRules: prayerRules ?? Map<String, PrayerCustomRule>.from(this.prayerRules),
     );
   }
 
   Map<String, dynamic> toJson() => {
         'autoAzanEnabled': autoAzanEnabled,
-        'defaultMuezzinId': defaultMuezzinId,
-        'fajrMuezzinId': fajrMuezzinId,
-        'useSeparateFajrMuezzin': useSeparateFajrMuezzin,
+        'autoIqamahEnabled': autoIqamahEnabled,
+        'defaultAzanId': defaultAzanId,
+        'defaultIqamahId': defaultIqamahId,
+        'fajrAzanId': fajrAzanId,
+        'useSeparateFajrAzan': useSeparateFajrAzan,
         'volume': volume,
-        'enabledPrayers': enabledPrayers,
+        'favoriteIds': favoriteIds,
+        'prayerRules': {
+          for (final entry in prayerRules.entries) entry.key: entry.value.toJson(),
+        },
       };
 
-  factory AzanConfig.fromJson(Map<String, dynamic> json) {
-    final rawMap = (json['enabledPrayers'] as Map<String, dynamic>?) ?? {};
-    final mergedPrayers = {
-      for (final entry in defaultEnabledPrayers.entries)
-        entry.key: (rawMap[entry.key] as bool?) ?? entry.value,
+  factory AzanGlobalConfig.fromJson(Map<String, dynamic> json) {
+    final fallbackRules = defaultRules();
+    final rawRules = (json['prayerRules'] as Map<String, dynamic>?) ?? {};
+    final mergedRules = <String, PrayerCustomRule>{
+      for (final entry in fallbackRules.entries)
+        entry.key: rawRules[entry.key] is Map<String, dynamic>
+            ? PrayerCustomRule.fromJson(
+                rawRules[entry.key] as Map<String, dynamic>,
+                defaultDelay: entry.value.iqamahDelayMinutes,
+              )
+            : entry.value,
     };
-    return AzanConfig(
+
+    return AzanGlobalConfig(
       autoAzanEnabled: (json['autoAzanEnabled'] as bool?) ?? true,
-      defaultMuezzinId: (json['defaultMuezzinId'] as String?) ?? 'makkah',
-      fajrMuezzinId: (json['fajrMuezzinId'] as String?) ?? 'fajr_madinah',
-      useSeparateFajrMuezzin: (json['useSeparateFajrMuezzin'] as bool?) ?? true,
+      autoIqamahEnabled: (json['autoIqamahEnabled'] as bool?) ?? true,
+      defaultAzanId: (json['defaultAzanId'] as String?) ?? 'audio_01_makkah',
+      defaultIqamahId:
+          (json['defaultIqamahId'] as String?) ?? 'audio_18_iqamah_haram',
+      fajrAzanId:
+          (json['fajrAzanId'] as String?) ?? 'audio_04_fajr_madinah',
+      useSeparateFajrAzan: (json['useSeparateFajrAzan'] as bool?) ?? true,
       volume: ((json['volume'] as num?)?.toDouble() ?? 0.85).clamp(0.0, 1.0),
-      enabledPrayers: mergedPrayers,
+      favoriteIds: ((json['favoriteIds'] as List<dynamic>?) ??
+              const ['audio_01_makkah', 'audio_02_madinah'])
+          .map((e) => e.toString())
+          .toList(),
+      prayerRules: mergedRules,
     );
   }
 }
@@ -104,33 +228,9 @@ class AzanService {
   AzanService._();
   static final AzanService instance = AzanService._();
 
-  static const String _configKey = 'sakina_azan_config_v1';
-  static const String _playedDayKey = 'sakina_azan_played_day_v1';
-  static const String _playedSetKey = 'sakina_azan_played_prayers_v1';
-
-  // عدّل مسارات الملفات الصوتية لتطابق ملفاتك داخل assets/audio/
-  static const List<MuezzinOption> muezzins = [
-    MuezzinOption(
-      id: 'makkah',
-      name: 'أذان مكة المكرمة',
-      assetPath: 'assets/audio/azan_makkah.mp3',
-    ),
-    MuezzinOption(
-      id: 'madinah',
-      name: 'أذان المسجد النبوي',
-      assetPath: 'assets/audio/azan_madinah.mp3',
-    ),
-    MuezzinOption(
-      id: 'egypt',
-      name: 'أذان مصري كلاسيكي',
-      assetPath: 'assets/audio/azan_egypt.mp3',
-    ),
-    MuezzinOption(
-      id: 'fajr_madinah',
-      name: 'أذان الفجر — المدينة',
-      assetPath: 'assets/audio/azan_fajr_madinah.mp3',
-    ),
-  ];
+  static const String _configKey = 'sakina_azan_global_config_v2';
+  static const String _playedDayKey = 'sakina_azan_played_day_v2';
+  static const String _playedEventsKey = 'sakina_azan_played_events_v2';
 
   static const Map<String, String> prayerArabicNames = {
     'fajr': 'الفجر',
@@ -140,6 +240,155 @@ class AzanService {
     'isha': 'العشاء',
   };
 
+  /// 20 صوتًا متنوعًا للأذان والإقامة من مختلف أنحاء العالم
+  static const List<GlobalAudioOption> globalAudios = [
+    GlobalAudioOption(
+      id: 'audio_01_makkah',
+      title: 'أذان المسجد الحرام — مكة',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'حجازي كلاسيكي',
+      assetPath: 'assets/audio/01_azan_makkah.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_02_madinah',
+      title: 'أذان المسجد النبوي — المدينة',
+      region: 'السعودية · المدينة المنورة',
+      styleTag: 'مدني خاشع',
+      assetPath: 'assets/audio/02_azan_madinah.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_03_egypt',
+      title: 'الأذان المصري الأصيل',
+      region: 'مصر · القاهرة',
+      styleTag: 'مقامات مصرية',
+      assetPath: 'assets/audio/03_azan_egypt_cairo.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_04_fajr_madinah',
+      title: 'أذان الفجر — الصلاة خير من النوم',
+      region: 'السعودية · المدينة المنورة',
+      styleTag: 'فجر هادئ',
+      assetPath: 'assets/audio/04_azan_fajr_madinah.mp3',
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'audio_05_fajr_egypt',
+      title: 'أذان الفجر — المدرسة المصرية',
+      region: 'مصر · الإسكندرية',
+      styleTag: 'فجر شجي',
+      assetPath: 'assets/audio/05_azan_fajr_egypt.mp3',
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'audio_06_aqsa',
+      title: 'أذان المسجد الأقصى المبارك',
+      region: 'فلسطين · القدس',
+      styleTag: 'شامي مقدسي',
+      assetPath: 'assets/audio/06_azan_al_aqsa.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_07_damascus',
+      title: 'أذان الجامع الأموي',
+      region: 'سوريا · دمشق',
+      styleTag: 'شامي عريق',
+      assetPath: 'assets/audio/07_azan_damascus.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_08_istanbul',
+      title: 'أذان جامع السلطان أحمد',
+      region: 'تركيا · إسطنبول',
+      styleTag: 'عثماني رصين',
+      assetPath: 'assets/audio/08_azan_istanbul.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_09_morocco',
+      title: 'أذان جامع الكتبية',
+      region: 'المغرب · مراكش',
+      styleTag: 'مغربي أندلسي',
+      assetPath: 'assets/audio/09_azan_morocco.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_10_tunisia',
+      title: 'أذان جامع الزيتونة',
+      region: 'تونس · تونس العاصمة',
+      styleTag: 'مغاربي متزن',
+      assetPath: 'assets/audio/10_azan_tunisia.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_11_kuwait',
+      title: 'أذان المسجد الكبير',
+      region: 'الكويت · مدينة الكويت',
+      styleTag: 'خليجي واضح',
+      assetPath: 'assets/audio/11_azan_kuwait.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_12_uae',
+      title: 'أذان جامع الشيخ زايد',
+      region: 'الإمارات · أبوظبي',
+      styleTag: 'خليجي هادئ',
+      assetPath: 'assets/audio/12_azan_uae.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_13_qatar',
+      title: 'أذان جامع الإمام محمد بن عبدالوهاب',
+      region: 'قطر · الدوحة',
+      styleTag: 'خليجي تقليدي',
+      assetPath: 'assets/audio/13_azan_qatar.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_14_indonesia',
+      title: 'أذان مسجد الاستقلال',
+      region: 'إندونيسيا · جاكرتا',
+      styleTag: 'آسيوي ناعم',
+      assetPath: 'assets/audio/14_azan_indonesia.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_15_malaysia',
+      title: 'أذان المسجد الوطني',
+      region: 'ماليزيا · كوالالمبور',
+      styleTag: 'ماليزي جهوري',
+      assetPath: 'assets/audio/15_azan_malaysia.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_16_bosnia',
+      title: 'أذان مسجد الغازي خسرو بك',
+      region: 'البوسنة · سراييفو',
+      styleTag: 'بلقاني أصيل',
+      assetPath: 'assets/audio/16_azan_bosnia.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_17_oman',
+      title: 'أذان جامع السلطان قابوس الأكبر',
+      region: 'عُمان · مسقط',
+      styleTag: 'عُماني وقور',
+      assetPath: 'assets/audio/17_azan_oman.mp3',
+    ),
+    GlobalAudioOption(
+      id: 'audio_18_iqamah_haram',
+      title: 'إقامة الصلاة — الحرمين الشريفين',
+      region: 'السعودية · الحرمين',
+      styleTag: 'إقامة سريعة واضحة',
+      assetPath: 'assets/audio/18_iqamah_haram.mp3',
+      supportsAzan: false,
+    ),
+    GlobalAudioOption(
+      id: 'audio_19_iqamah_egypt',
+      title: 'إقامة الصلاة — المقام المصري',
+      region: 'مصر · القاهرة',
+      styleTag: 'إقامة مصرية',
+      assetPath: 'assets/audio/19_iqamah_egypt.mp3',
+      supportsAzan: false,
+    ),
+    GlobalAudioOption(
+      id: 'audio_20_iqamah_levant',
+      title: 'إقامة الصلاة — المقام الشامي',
+      region: 'بلاد الشام · دمشق والقدس',
+      styleTag: 'إقامة شامية',
+      assetPath: 'assets/audio/20_iqamah_levant.mp3',
+      supportsAzan: false,
+    ),
+  ];
+
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
   final AudioPlayer _player = AudioPlayer();
@@ -148,9 +397,11 @@ class AzanService {
   String? _lastTrackedDay;
   bool _initialized = false;
 
-  final ValueNotifier<AzanConfig> configNotifier =
-      ValueNotifier<AzanConfig>(AzanConfig.initial());
+  final ValueNotifier<AzanGlobalConfig> configNotifier =
+      ValueNotifier<AzanGlobalConfig>(AzanGlobalConfig.initial());
   final ValueNotifier<bool> isPlayingNotifier = ValueNotifier<bool>(false);
+  final ValueNotifier<String?> activeAudioIdNotifier =
+      ValueNotifier<String?>(null);
 
   Future<void> init() async {
     if (_initialized) return;
@@ -162,6 +413,9 @@ class AzanService {
 
     _player.playerStateStream.listen((state) {
       isPlayingNotifier.value = state.playing;
+      if (!state.playing) {
+        activeAudioIdNotifier.value = null;
+      }
     });
 
     const androidSettings =
@@ -203,20 +457,22 @@ class AzanService {
     }
   }
 
-  Future<AzanConfig> loadConfig() async {
+  Future<AzanGlobalConfig> loadConfig() async {
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_configKey);
     if (raw == null || raw.isEmpty) {
-      return AzanConfig.initial();
+      return AzanGlobalConfig.initial();
     }
     try {
-      return AzanConfig.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      return AzanGlobalConfig.fromJson(
+        jsonDecode(raw) as Map<String, dynamic>,
+      );
     } catch (_) {
-      return AzanConfig.initial();
+      return AzanGlobalConfig.initial();
     }
   }
 
-  Future<void> saveConfig(AzanConfig next) async {
+  Future<void> saveConfig(AzanGlobalConfig next) async {
     final clamped = next.copyWith(volume: next.volume.clamp(0.0, 1.0));
     configNotifier.value = clamped;
     await _player.setVolume(clamped.volume);
@@ -225,7 +481,21 @@ class AzanService {
     await prefs.setString(_configKey, jsonEncode(clamped.toJson()));
   }
 
+  Future<void> toggleFavorite(String audioId) async {
+    final cfg = configNotifier.value;
+    final nextFavs = List<String>.from(cfg.favoriteIds);
+    if (nextFavs.contains(audioId)) {
+      nextFavs.remove(audioId);
+    } else {
+      nextFavs.add(audioId);
+    }
+    await saveConfig(cfg.copyWith(favoriteIds: nextFavs));
+  }
+
   String _dayKey(DateTime dt) => '${dt.year}-${dt.month}-${dt.day}';
+
+  String _eventToken(String prayerKey, RecitationKind kind) =>
+      '${prayerKey}_${kind.name}';
 
   Future<Set<String>> _ensureCurrentDayState({DateTime? reference}) async {
     final now = reference ?? DateTime.now();
@@ -236,199 +506,144 @@ class AzanService {
     if (savedDay != currentDay || _lastTrackedDay != currentDay) {
       _lastTrackedDay = currentDay;
       await prefs.setString(_playedDayKey, currentDay);
-      await prefs.setStringList(_playedSetKey, const <String>[]);
+      await prefs.setStringList(_playedEventsKey, const <String>[]);
       return <String>{};
     }
 
-    return (prefs.getStringList(_playedSetKey) ?? const <String>[]).toSet();
+    return (prefs.getStringList(_playedEventsKey) ?? const <String>[]).toSet();
   }
 
-  Future<bool> _hasPlayedToday(String prayerKey) async {
+  Future<bool> _hasPlayedToday(String prayerKey, RecitationKind kind) async {
     final played = await _ensureCurrentDayState();
-    return played.contains(prayerKey);
+    return played.contains(_eventToken(prayerKey, kind));
   }
 
-  Future<void> _markPlayedToday(String prayerKey) async {
+  Future<void> _markPlayedToday(String prayerKey, RecitationKind kind) async {
     final played = await _ensureCurrentDayState();
-    if (played.add(prayerKey)) {
+    final token = _eventToken(prayerKey, kind);
+    if (played.add(token)) {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(_playedSetKey, played.toList());
+      await prefs.setStringList(_playedEventsKey, played.toList());
     }
   }
 
-  MuezzinOption resolveMuezzinForPrayer(String prayerKey) {
+  GlobalAudioOption resolveAudioFor(String prayerKey, RecitationKind kind) {
     final cfg = configNotifier.value;
-    final targetId = (prayerKey == 'fajr' && cfg.useSeparateFajrMuezzin)
-        ? cfg.fajrMuezzinId
-        : cfg.defaultMuezzinId;
+    final rule = cfg.prayerRules[prayerKey];
 
-    return muezzins.firstWhere(
-      (m) => m.id == targetId,
-      orElse: () => muezzins.first,
+    String targetId;
+    if (kind == RecitationKind.azan) {
+      targetId = rule?.azanAudioId ??
+          ((prayerKey == 'fajr' && cfg.useSeparateFajrAzan)
+              ? cfg.fajrAzanId
+              : cfg.defaultAzanId);
+    } else {
+      targetId = rule?.iqamahAudioId ?? cfg.defaultIqamahId;
+    }
+
+    return globalAudios.firstWhere(
+      (a) => a.id == targetId,
+      orElse: () => globalAudios.first,
     );
   }
 
-  /// يربط مراقبة الوقت وإشعارات الأذان بخريطة المواقيت الموجودة في البرنامج:
-  /// مثال المفاتيح: {'fajr': DateTime(...), 'dhuhr': DateTime(...), ...}
+  /// يربط الأذان والإقامة تلقائيًا بخريطة مواقيت الصلاة الحالية في التطبيق
   Future<void> syncWithExistingPrayerTimes(
     Map<String, DateTime> todayPrayerTimes,
   ) async {
     await init();
     await _ensureCurrentDayState();
-    await _scheduleBackgroundNotifications(todayPrayerTimes);
+    await _scheduleBackgroundEvents(todayPrayerTimes);
 
     _tickTimer?.cancel();
     _tickTimer = Timer.periodic(const Duration(seconds: 20), (_) {
-      _checkAndTriggerDueAzan(todayPrayerTimes);
+      _checkAndTriggerDueEvents(todayPrayerTimes);
     });
 
-    await _checkAndTriggerDueAzan(todayPrayerTimes);
+    await _checkAndTriggerDueEvents(todayPrayerTimes);
   }
 
-  Future<void> _checkAndTriggerDueAzan(
+  Future<void> _checkAndTriggerDueEvents(
     Map<String, DateTime> todayPrayerTimes,
   ) async {
     final cfg = configNotifier.value;
     final now = DateTime.now();
     await _ensureCurrentDayState(reference: now);
 
-    if (!cfg.autoAzanEnabled) return;
-
     for (final entry in todayPrayerTimes.entries) {
       final prayerKey = entry.key;
       final prayerTime = entry.value;
+      final rule = cfg.prayerRules[prayerKey] ??
+          const PrayerCustomRule(
+            azanEnabled: true,
+            iqamahEnabled: true,
+            iqamahDelayMinutes: 15,
+          );
 
-      if (cfg.enabledPrayers[prayerKey] != true) continue;
-      if (await _hasPlayedToday(prayerKey)) continue;
+      if (cfg.autoAzanEnabled && rule.azanEnabled) {
+        if (!await _hasPlayedToday(prayerKey, RecitationKind.azan)) {
+          final diffSeconds = now.difference(prayerTime).inSeconds;
+          if (diffSeconds >= 0 && diffSeconds <= 90) {
+            await _markPlayedToday(prayerKey, RecitationKind.azan);
+            await playEvent(
+              prayerKey,
+              RecitationKind.azan,
+              fromBackground: false,
+            );
+          }
+        }
+      }
 
-      // نافذة سماح دقيقة واحدة بعد دخول الوقت لتفادي تفويت الثواني
-      final diffSeconds = now.difference(prayerTime).inSeconds;
-      if (diffSeconds >= 0 && diffSeconds <= 90) {
-        await _markPlayedToday(prayerKey);
-        await playAzanForPrayer(prayerKey, fromBackground: false);
+      if (cfg.autoIqamahEnabled && rule.iqamahEnabled) {
+        final iqamahTime =
+            prayerTime.add(Duration(minutes: rule.iqamahDelayMinutes));
+        if (!await _hasPlayedToday(prayerKey, RecitationKind.iqamah)) {
+          final diffSeconds = now.difference(iqamahTime).inSeconds;
+          if (diffSeconds >= 0 && diffSeconds <= 90) {
+            await _markPlayedToday(prayerKey, RecitationKind.iqamah);
+            await playEvent(
+              prayerKey,
+              RecitationKind.iqamah,
+              fromBackground: false,
+            );
+          }
+        }
       }
     }
   }
 
-  Future<void> playAzanForPrayer(
-    String prayerKey, {
+    Future<void> playEvent(
+    String prayerKey,
+    RecitationKind kind, {
     bool fromBackground = false,
   }) async {
     await init();
     final cfg = configNotifier.value;
-    final muezzin = resolveMuezzinForPrayer(prayerKey);
-    final arabicName = prayerArabicNames[prayerKey] ?? prayerKey;
+    final option = resolveAudioFor(prayerKey, kind);
+    final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
+    final kindLabel = kind == RecitationKind.azan ? 'أذان' : 'إقامة';
 
     await _player.setVolume(cfg.volume);
 
     if (fromBackground) {
-      await _showAzanNotification(prayerKey, arabicName, muezzin.name);
+      await _showNotification(
+        idKey: '${prayerKey}_${kind.name}',
+        title: 'حان الآن وقت $kindLabel $prayerLabel',
+        body: '${option.title} · ${option.region}',
+      );
     }
 
     try {
+      activeAudioIdNotifier.value = option.id;
       await _player.stop();
-      await _player.setAsset(muezzin.assetPath);
+      await _player.setAsset(option.assetPath);
       await _player.play();
     } catch (_) {
-      // في حال عدم وجود ملف صوتي محلي بعد، يظهر إشعار الأذان بوضوح دون تعطل التطبيق
-      await _showAzanNotification(prayerKey, arabicName, muezzin.name);
-    }
-  }
-
-  Future<void> previewMuezzin(String muezzinId) async {
-    await init();
-    final cfg = configNotifier.value;
-    final m = muezzins.firstWhere(
-      (item) => item.id == muezzinId,
-      orElse: () => muezzins.first,
-    );
-    await _player.setVolume(cfg.volume);
-    try {
-      await _player.stop();
-      await _player.setAsset(m.assetPath);
-      await _player.play();
-    } catch (_) {}
-  }
-
-  Future<void> stopAzan() async {
-    try {
-      await _player.stop();
-    } catch (_) {}
-  }
-
-  Future<void> _showAzanNotification(
-    String prayerKey,
-    String arabicName,
-    String muezzinName,
-  ) async {
-    const channelId = 'sakina_azan_channel';
-    final androidDetails = AndroidNotificationDetails(
-      channelId,
-      'الأذان التلقائي',
-      channelDescription: 'تنبيهات دخول وقت الصلاة وصوت الأذان',
-      importance: Importance.max,
-      priority: Priority.high,
-      playSound: true,
-    );
-
-    await _notifications.show(
-      prayerKey.hashCode & 0x7fffffff,
-      'حان الآن موعد أذان $arabicName',
-      'المؤذن: $muezzinName',
-      NotificationDetails(
-        android: androidDetails,
-        iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
-      ),
-    );
-  }
-
-  Future<void> _scheduleBackgroundNotifications(
-    Map<String, DateTime> todayPrayerTimes,
-  ) async {
-    await _notifications.cancelAll();
-    final cfg = configNotifier.value;
-    if (!cfg.autoAzanEnabled) return;
-
-    final now = DateTime.now();
-    const channelId = 'sakina_azan_scheduled_channel';
-
-    for (final entry in todayPrayerTimes.entries) {
-      final prayerKey = entry.key;
-      final scheduledTime = entry.value;
-
-      if (cfg.enabledPrayers[prayerKey] != true) continue;
-      if (!scheduledTime.isAfter(now)) continue;
-
-      final arabicName = prayerArabicNames[prayerKey] ?? prayerKey;
-      final muezzin = resolveMuezzinForPrayer(prayerKey);
-      final tzTime = tz.TZDateTime.from(scheduledTime, tz.local);
-
-      final androidDetails = AndroidNotificationDetails(
-        channelId,
-        'جدولة الأذان',
-        channelDescription: 'جدولة الأذان التلقائي للصلوات الخمس',
-        importance: Importance.max,
-        priority: Priority.high,
-      );
-
-      await _notifications.zonedSchedule(
-        prayerKey.hashCode & 0x7fffffff,
-        'حان وقت صلاة $arabicName',
-        'الأذان — $muezzin',
-        tzTime,
-        NotificationDetails(
-          android: androidDetails,
-          iOS: const DarwinNotificationDetails(presentAlert: true, presentSound: true),
-        ),
-        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-        uiLocalNotificationDateInterpretation:
-            UILocalNotificationDateInterpretation.absoluteTime,
+      activeAudioIdNotifier.value = null;
+      await _showNotification(
+        idKey: '${prayerKey}_${kind.name}_fallback',
+        title: 'حان الآن وقت $kindLabel $prayerLabel',
+        body: '${option.title} · ${option.region}',
       );
     }
   }
-
-  void dispose() {
-    _tickTimer?.cancel();
-    _player.dispose();
-  }
-}
