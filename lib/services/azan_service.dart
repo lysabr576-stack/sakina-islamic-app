@@ -117,7 +117,7 @@ class AzanGlobalConfig {
         'fajr': const PrayerCustomRule(
           azanEnabled: true,
           iqamahEnabled: true,
-          azanAudioId: 'audio_04_fajr_madinah',
+          azanAudioId: 'azan_04_fajr_madinah',
           iqamahDelayMinutes: 25,
         ),
         'dhuhr': const PrayerCustomRule(
@@ -145,15 +145,15 @@ class AzanGlobalConfig {
   factory AzanGlobalConfig.initial() => AzanGlobalConfig(
         autoAzanEnabled: true,
         autoIqamahEnabled: true,
-        defaultAzanId: 'audio_01_makkah',
-        defaultIqamahId: 'audio_18_iqamah_haram',
-        fajrAzanId: 'audio_04_fajr_madinah',
+        defaultAzanId: 'azan_01_makkah',
+        defaultIqamahId: 'iqamah_01_makkah',
+        fajrAzanId: 'azan_04_fajr_madinah',
         useSeparateFajrAzan: true,
         volume: 0.85,
         favoriteIds: const [
-          'audio_01_makkah',
-          'audio_02_madinah',
-          'audio_03_egypt',
+          'azan_01_makkah',
+          'azan_02_madinah',
+          'iqamah_01_makkah',
         ],
         prayerRules: defaultRules(),
       );
@@ -214,15 +214,15 @@ class AzanGlobalConfig {
     return AzanGlobalConfig(
       autoAzanEnabled: (json['autoAzanEnabled'] as bool?) ?? true,
       autoIqamahEnabled: (json['autoIqamahEnabled'] as bool?) ?? true,
-      defaultAzanId: (json['defaultAzanId'] as String?) ?? 'audio_01_makkah',
+      defaultAzanId: (json['defaultAzanId'] as String?) ?? 'azan_01_makkah',
       defaultIqamahId:
-          (json['defaultIqamahId'] as String?) ?? 'audio_18_iqamah_haram',
+          (json['defaultIqamahId'] as String?) ?? 'iqamah_01_makkah',
       fajrAzanId:
-          (json['fajrAzanId'] as String?) ?? 'audio_04_fajr_madinah',
+          (json['fajrAzanId'] as String?) ?? 'azan_04_fajr_madinah',
       useSeparateFajrAzan: (json['useSeparateFajrAzan'] as bool?) ?? true,
       volume: ((json['volume'] as num?)?.toDouble() ?? 0.85).clamp(0.0, 1.0),
       favoriteIds: ((json['favoriteIds'] as List<dynamic>?) ??
-              const ['audio_01_makkah', 'audio_02_madinah'])
+              const ['azan_01_makkah', 'azan_02_madinah'])
           .map((e) => e.toString())
           .toList(),
       prayerRules: mergedRules,
@@ -234,9 +234,9 @@ class AzanService {
   AzanService._();
   static final AzanService instance = AzanService._();
 
-  static const String _configKey = 'sakina_azan_global_config_v2';
-  static const String _playedDayKey = 'sakina_azan_played_day_v2';
-  static const String _playedEventsKey = 'sakina_azan_played_events_v2';
+  static const String _configKey = 'sakina_azan_global_config_v3';
+  static const String _playedDayKey = 'sakina_azan_played_day_v3';
+  static const String _playedEventsKey = 'sakina_azan_played_events_v3';
 
   static const Map<String, String> prayerArabicNames = {
     'fajr': 'الفجر',
@@ -247,150 +247,368 @@ class AzanService {
   };
 
   static const List<GlobalAudioOption> globalAudios = [
+    // 20 صوت أذان
     GlobalAudioOption(
-      id: 'audio_01_makkah',
+      id: 'azan_01_makkah',
       title: 'أذان المسجد الحرام — مكة',
       region: 'السعودية · مكة المكرمة',
-      styleTag: 'حجازي كلاسيكي',
+      styleTag: 'أذان · حجازي كلاسيكي',
       assetPath: 'assets/audio/01_azan_makkah.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_02_madinah',
+      id: 'azan_02_madinah',
       title: 'أذان المسجد النبوي — المدينة',
       region: 'السعودية · المدينة المنورة',
-      styleTag: 'مدني خاشع',
+      styleTag: 'أذان · مدني خاشع',
       assetPath: 'assets/audio/02_azan_madinah.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_03_egypt',
+      id: 'azan_03_egypt_cairo',
       title: 'الأذان المصري الأصيل',
       region: 'مصر · القاهرة',
-      styleTag: 'مقامات مصرية',
+      styleTag: 'أذان · مقامات مصرية',
       assetPath: 'assets/audio/03_azan_egypt_cairo.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_04_fajr_madinah',
+      id: 'azan_04_fajr_madinah',
       title: 'أذان الفجر — الصلاة خير من النوم',
       region: 'السعودية · المدينة المنورة',
-      styleTag: 'فجر هادئ',
+      styleTag: 'أذان · فجر هادئ',
       assetPath: 'assets/audio/04_azan_fajr_madinah.mp3',
+      supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_05_fajr_egypt',
+      id: 'azan_05_fajr_egypt',
       title: 'أذان الفجر — المدرسة المصرية',
       region: 'مصر · الإسكندرية',
-      styleTag: 'فجر شجي',
+      styleTag: 'أذان · فجر شجي',
       assetPath: 'assets/audio/05_azan_fajr_egypt.mp3',
+      supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_06_aqsa',
+      id: 'azan_06_al_aqsa',
       title: 'أذان المسجد الأقصى المبارك',
       region: 'فلسطين · القدس',
-      styleTag: 'شامي مقدسي',
+      styleTag: 'أذان · شامي مقدسي',
       assetPath: 'assets/audio/06_azan_al_aqsa.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_07_damascus',
+      id: 'azan_07_damascus',
       title: 'أذان الجامع الأموي',
       region: 'سوريا · دمشق',
-      styleTag: 'شامي عريق',
+      styleTag: 'أذان · شامي عريق',
       assetPath: 'assets/audio/07_azan_damascus.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_08_istanbul',
+      id: 'azan_08_istanbul',
       title: 'أذان جامع السلطان أحمد',
       region: 'تركيا · إسطنبول',
-      styleTag: 'عثماني رصين',
+      styleTag: 'أذان · عثماني رصين',
       assetPath: 'assets/audio/08_azan_istanbul.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_09_morocco',
+      id: 'azan_09_morocco',
       title: 'أذان جامع الكتبية',
       region: 'المغرب · مراكش',
-      styleTag: 'مغربي أندلسي',
+      styleTag: 'أذان · مغربي أندلسي',
       assetPath: 'assets/audio/09_azan_morocco.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_10_tunisia',
+      id: 'azan_10_tunisia',
       title: 'أذان جامع الزيتونة',
       region: 'تونس · تونس العاصمة',
-      styleTag: 'مغاربي متزن',
+      styleTag: 'أذان · مغاربي متزن',
       assetPath: 'assets/audio/10_azan_tunisia.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_11_kuwait',
+      id: 'azan_11_kuwait',
       title: 'أذان المسجد الكبير',
       region: 'الكويت · مدينة الكويت',
-      styleTag: 'خليجي واضح',
+      styleTag: 'أذان · خليجي واضح',
       assetPath: 'assets/audio/11_azan_kuwait.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_12_uae',
+      id: 'azan_12_uae',
       title: 'أذان جامع الشيخ زايد',
       region: 'الإمارات · أبوظبي',
-      styleTag: 'خليجي هادئ',
+      styleTag: 'أذان · خليجي هادئ',
       assetPath: 'assets/audio/12_azan_uae.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_13_qatar',
+      id: 'azan_13_qatar',
       title: 'أذان جامع الإمام محمد بن عبدالوهاب',
       region: 'قطر · الدوحة',
-      styleTag: 'خليجي تقليدي',
+      styleTag: 'أذان · خليجي تقليدي',
       assetPath: 'assets/audio/13_azan_qatar.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_14_indonesia',
+      id: 'azan_14_indonesia',
       title: 'أذان مسجد الاستقلال',
       region: 'إندونيسيا · جاكرتا',
-      styleTag: 'آسيوي ناعم',
+      styleTag: 'أذان · آسيوي ناعم',
       assetPath: 'assets/audio/14_azan_indonesia.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_15_malaysia',
+      id: 'azan_15_malaysia',
       title: 'أذان المسجد الوطني',
       region: 'ماليزيا · كوالالمبور',
-      styleTag: 'ماليزي جهوري',
+      styleTag: 'أذان · ماليزي جهوري',
       assetPath: 'assets/audio/15_azan_malaysia.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_16_bosnia',
+      id: 'azan_16_bosnia',
       title: 'أذان مسجد الغازي خسرو بك',
       region: 'البوسنة · سراييفو',
-      styleTag: 'بلقاني أصيل',
+      styleTag: 'أذان · بلقاني أصيل',
       assetPath: 'assets/audio/16_azan_bosnia.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_17_oman',
+      id: 'azan_17_oman',
       title: 'أذان جامع السلطان قابوس الأكبر',
       region: 'عُمان · مسقط',
-      styleTag: 'عُماني وقور',
+      styleTag: 'أذان · عُماني وقور',
       assetPath: 'assets/audio/17_azan_oman.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'audio_18_iqamah_haram',
-      title: 'إقامة الصلاة — الحرمين الشريفين',
-      region: 'السعودية · الحرمين',
-      styleTag: 'إقامة سريعة واضحة',
-      assetPath: 'assets/audio/18_iqamah_haram.mp3',
+      id: 'azan_18_jordan',
+      title: 'أذان مسجد الملك عبدالله الأول',
+      region: 'الأردن · عمّان',
+      styleTag: 'أذان · شامي هادئ',
+      assetPath: 'assets/audio/18_azan_jordan.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_19_algeria',
+      title: 'أذان الجامع الأعظم',
+      region: 'الجزائر · الجزائر العاصمة',
+      styleTag: 'أذان · مغاربي رصين',
+      assetPath: 'assets/audio/19_azan_algeria.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_20_india_delhi',
+      title: 'أذان المسجد الجامع',
+      region: 'الهند · دلهي',
+      styleTag: 'أذان · شبه قارة أصيل',
+      assetPath: 'assets/audio/20_azan_india_delhi.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+
+    // 20 صوت إقامة
+    GlobalAudioOption(
+      id: 'iqamah_01_makkah',
+      title: 'إقامة الصلاة — المسجد الحرام',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'إقامة · حجازية واضحة',
+      assetPath: 'assets/audio/21_iqamah_makkah.mp3',
       supportsAzan: false,
+      supportsIqamah: true,
     ),
     GlobalAudioOption(
-      id: 'audio_19_iqamah_egypt',
+      id: 'iqamah_02_madinah',
+      title: 'إقامة الصلاة — المسجد النبوي',
+      region: 'السعودية · المدينة المنورة',
+      styleTag: 'إقامة · مدنية خاشعة',
+      assetPath: 'assets/audio/22_iqamah_madinah.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_03_egypt_cairo',
       title: 'إقامة الصلاة — المقام المصري',
       region: 'مصر · القاهرة',
-      styleTag: 'إقامة مصرية',
-      assetPath: 'assets/audio/19_iqamah_egypt.mp3',
+      styleTag: 'إقامة · مصرية',
+      assetPath: 'assets/audio/23_iqamah_egypt_cairo.mp3',
       supportsAzan: false,
+      supportsIqamah: true,
     ),
     GlobalAudioOption(
-      id: 'audio_20_iqamah_levant',
+      id: 'iqamah_04_egypt_azhar',
+      title: 'إقامة الصلاة — الجامع الأزهر',
+      region: 'مصر · القاهرة',
+      styleTag: 'إقامة · أزهرية متزنة',
+      assetPath: 'assets/audio/24_iqamah_egypt_azhar.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_05_al_aqsa',
+      title: 'إقامة الصلاة — المسجد الأقصى',
+      region: 'فلسطين · القدس',
+      styleTag: 'إقامة · مقدسية',
+      assetPath: 'assets/audio/25_iqamah_al_aqsa.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_06_damascus',
+      title: 'إقامة الصلاة — الجامع الأموي',
+      region: 'سوريا · دمشق',
+      styleTag: 'إقامة · شامية',
+      assetPath: 'assets/audio/26_iqamah_damascus.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_07_levant',
       title: 'إقامة الصلاة — المقام الشامي',
       region: 'بلاد الشام · دمشق والقدس',
-      styleTag: 'إقامة شامية',
-      assetPath: 'assets/audio/20_iqamah_levant.mp3',
+      styleTag: 'إقامة · شامية واضحة',
+      assetPath: 'assets/audio/27_iqamah_levant.mp3',
       supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_08_istanbul',
+      title: 'إقامة الصلاة — جامع السلطان أحمد',
+      region: 'تركيا · إسطنبول',
+      styleTag: 'إقامة · عثمانية',
+      assetPath: 'assets/audio/28_iqamah_istanbul.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_09_morocco',
+      title: 'إقامة الصلاة — جامع الكتبية',
+      region: 'المغرب · مراكش',
+      styleTag: 'إقامة · مغربية',
+      assetPath: 'assets/audio/29_iqamah_morocco.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_10_tunisia',
+      title: 'إقامة الصلاة — جامع الزيتونة',
+      region: 'تونس · تونس العاصمة',
+      styleTag: 'إقامة · تونسية',
+      assetPath: 'assets/audio/30_iqamah_tunisia.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_11_kuwait',
+      title: 'إقامة الصلاة — المسجد الكبير',
+      region: 'الكويت · مدينة الكويت',
+      styleTag: 'إقامة · خليجية',
+      assetPath: 'assets/audio/31_iqamah_kuwait.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_12_uae',
+      title: 'إقامة الصلاة — جامع الشيخ زايد',
+      region: 'الإمارات · أبوظبي',
+      styleTag: 'إقامة · إماراتية',
+      assetPath: 'assets/audio/32_iqamah_uae.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_13_qatar',
+      title: 'إقامة الصلاة — الدوحة',
+      region: 'قطر · الدوحة',
+      styleTag: 'إقامة · قطرية',
+      assetPath: 'assets/audio/33_iqamah_qatar.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_14_indonesia',
+      title: 'إقامة الصلاة — مسجد الاستقلال',
+      region: 'إندونيسيا · جاكرتا',
+      styleTag: 'إقامة · إندونيسية',
+      assetPath: 'assets/audio/34_iqamah_indonesia.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_15_malaysia',
+      title: 'إقامة الصلاة — المسجد الوطني',
+      region: 'ماليزيا · كوالالمبور',
+      styleTag: 'إقامة · ماليزية',
+      assetPath: 'assets/audio/35_iqamah_malaysia.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_16_bosnia',
+      title: 'إقامة الصلاة — سراييفو',
+      region: 'البوسنة · سراييفو',
+      styleTag: 'إقامة · بلقانية',
+      assetPath: 'assets/audio/36_iqamah_bosnia.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_17_oman',
+      title: 'إقامة الصلاة — مسقط',
+      region: 'عُمان · مسقط',
+      styleTag: 'إقامة · عُمانية',
+      assetPath: 'assets/audio/37_iqamah_oman.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_18_jordan',
+      title: 'إقامة الصلاة — عمّان',
+      region: 'الأردن · عمّان',
+      styleTag: 'إقامة · أردنية',
+      assetPath: 'assets/audio/38_iqamah_jordan.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_19_algeria',
+      title: 'إقامة الصلاة — الجزائر',
+      region: 'الجزائر · الجزائر العاصمة',
+      styleTag: 'إقامة · جزائرية',
+      assetPath: 'assets/audio/39_iqamah_algeria.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
+    GlobalAudioOption(
+      id: 'iqamah_20_fast_clear',
+      title: 'إقامة الصلاة — إقامة سريعة واضحة',
+      region: 'عام · ترتيل سريع',
+      styleTag: 'إقامة · سريعة ومباشرة',
+      assetPath: 'assets/audio/40_iqamah_fast_clear.mp3',
+      supportsAzan: false,
+      supportsIqamah: true,
     ),
   ];
 
@@ -407,10 +625,12 @@ class AzanService {
   final ValueNotifier<bool> isPlayingNotifier = ValueNotifier<bool>(false);
   final ValueNotifier<String?> activeAudioIdNotifier =
       ValueNotifier<String?>(null);
+  final ValueNotifier<String?> lastErrorNotifier = ValueNotifier<String?>(null);
 
   Future<void> init() async {
     if (_initialized) return;
 
+    
     tz.initializeTimeZones();
     final config = await loadConfig();
     configNotifier.value = config;
@@ -652,8 +872,9 @@ class AzanService {
     }
   }
 
-  Future<void> previewAudio(String audioId) async {
+  Future<bool> previewAudio(String audioId) async {
     await init();
+    lastErrorNotifier.value = null;
     final cfg = configNotifier.value;
     final option = globalAudios.firstWhere(
       (a) => a.id == audioId,
@@ -666,8 +887,12 @@ class AzanService {
       await _player.stop();
       await _player.setAsset(option.assetPath);
       await _player.play();
+      return true;
     } catch (_) {
       activeAudioIdNotifier.value = null;
+      lastErrorNotifier.value =
+          'تعذّر تشغيل (${option.assetPath}). تأكد من وجود الملف داخل assets/audio/ وتشغيل flutter pub get.';
+      return false;
     }
   }
 
