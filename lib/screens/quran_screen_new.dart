@@ -263,7 +263,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   }
 
   Map<String, dynamic>? _pickBestMoshaf(List moshafs, int surahNumber) {
-    final List> validMoshafs = [];
+    final List<Map<String, dynamic>> validMoshafs = [];
 
     for (final item in moshafs) {
       if (item is! Map) continue;
