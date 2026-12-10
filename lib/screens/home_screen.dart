@@ -171,6 +171,9 @@ class _HomeScreenState extends State<HomeScreen> {
   static const double _fallbackLng = 29.9187;
   static const String _fallbackCity = 'Alexandria';
 
+  final ScrollController _scrollController = ScrollController();
+  double _bgParallaxOffset = 0.0;
+
   _PrayerBoardState? _prayerBoard;
   bool loading = true;
   String city = _fallbackCity;
@@ -178,7 +181,25 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _scrollController.addListener(_onScroll);
     _load(showFeedback: false);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final nextOffset = _scrollController.offset * 0.35;
+    if ((nextOffset - _bgParallaxOffset).abs() > 0.5) {
+      setState(() {
+        _bgParallaxOffset = nextOffset;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
   }
 
   String _twoDigits(int n) => n.toString().padLeft(2, '0');
@@ -502,33 +523,45 @@ class _HomeScreenState extends State<HomeScreen> {
     return null;
   }
 
-    Widget _buildHomeBackground() {
-    return Positioned.fill(
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          Image.asset(
-            _homeBgAssetPath,
-            fit: BoxFit.cover,
-            alignment: Alignment.topCenter,
-            errorBuilder: (_, __, ___) =>
-                const ArabesqueBackground(child: SizedBox.expand()),
-          ),
-          Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  const Color(0xFF071A12).withValues(alpha: 0.0),
-                  const Color(0xFF071A12).withValues(alpha: 0.08),
-                  const Color(0xFF06150E).withValues(alpha: 0.34),
-                ],
-                stops: const [0.0, 0.40, 1.0],
+  Widget _buildHomeBackground(BuildContext context) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final extraBleed =
+        _bgParallaxOffset.clamp(0.0, screenSize.height * 0.45);
+
+    return Positioned(
+      top: -extraBleed,
+      left: 0,
+      right: 0,
+      height: screenSize.height + extraBleed,
+      child: IgnorePointer(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Image.asset(
+              _homeBgAssetPath,
+              width: screenSize.width,
+              height: screenSize.height + extraBleed,
+              fit: BoxFit.cover,
+              alignment: Alignment.topCenter,
+              errorBuilder: (_, __, ___) =>
+                  const ArabesqueBackground(child: SizedBox.expand()),
+            ),
+            Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    const Color(0xFF06150E).withValues(alpha: 0.04),
+                    const Color(0xFF071C13).withValues(alpha: 0.24),
+                    const Color(0xFF05130C).withValues(alpha: 0.68),
+                  ],
+                  stops: const [0.0, 0.42, 1.0],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -581,11 +614,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return Directionality(
       textDirection: ui.TextDirection.rtl,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0A1E15),
+        backgroundColor: const Color(0xFF06150E),
         body: Stack(
           children: [
-            _buildHomeBackground(),
+            _buildHomeBackground(context),
             CustomScrollView(
+              controller: _scrollController,
               slivers: [
                 SliverToBoxAdapter(
                   child: _TopGreetingHeader(
@@ -685,10 +719,10 @@ class _TopGreetingHeader extends StatelessWidget {
                 Container(
                   padding: const EdgeInsets.all(6),
                   decoration: BoxDecoration(
-                    color: const Color(0xFF0D261B).withValues(alpha: 0.72),
+                    color: const Color(0xFF092117).withValues(alpha: 0.78),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: goldBase.withValues(alpha: 0.48),
+                      color: goldBase.withValues(alpha: 0.52),
                     ),
                   ),
                   child: const Icon(
@@ -703,7 +737,7 @@ class _TopGreetingHeader extends StatelessWidget {
             Text(
               'السلام عليكم ورحمة الله',
               style: GoogleFonts.cairo(
-                color: Colors.white.withValues(alpha: 0.88),
+                color: Colors.white.withValues(alpha: 0.90),
                 fontSize: 12.5,
                 fontWeight: FontWeight.w500,
               ),
@@ -721,7 +755,7 @@ class _TopGreetingHeader extends StatelessWidget {
             Text(
               '$dateText · $city',
               style: GoogleFonts.cairo(
-                color: goldBright.withValues(alpha: 0.92),
+                color: goldBright.withValues(alpha: 0.95),
                 fontSize: 11.5,
                 fontWeight: FontWeight.w600,
               ),
@@ -813,19 +847,19 @@ class _QuickServicesGrid extends StatelessWidget {
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
             colors: [
-              const Color(0xFF1F4938).withValues(alpha: 0.88),
-              const Color(0xFF112A1F).withValues(alpha: 0.92),
+              const Color(0xFF143B2C).withValues(alpha: 0.84),
+              const Color(0xFF0A2118).withValues(alpha: 0.92),
             ],
           ),
           border: Border.all(
-            color: goldAccent.withValues(alpha: 0.55),
+            color: goldAccent.withValues(alpha: 0.54),
             width: 1.25,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.28),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
+              color: Colors.black.withValues(alpha: 0.34),
+              blurRadius: 16,
+              offset: const Offset(0, 7),
             ),
           ],
         ),
@@ -894,8 +928,8 @@ class _QuickServiceItem extends StatelessWidget {
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
                     colors: [
-                      goldAccent.withValues(alpha: 0.24),
-                      const Color(0xFF0C2017).withValues(alpha: 0.88),
+                      goldAccent.withValues(alpha: 0.25),
+                      const Color(0xFF071A12).withValues(alpha: 0.90),
                     ],
                   ),
                   borderRadius: BorderRadius.circular(15),
@@ -1017,7 +1051,7 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
 
     showModalBottomSheet<void>(
       context: context,
-      backgroundColor: const Color(0xFF17362A),
+      backgroundColor: const Color(0xFF0F2B1F),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -1068,7 +1102,7 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                           Text(
                             'الوقت: ${item.time} · ${widget.city}',
                             style: GoogleFonts.cairo(
-                              color: Colors.white.withValues(alpha: 0.75),
+                              color: Colors.white.withValues(alpha: 0.78),
                               fontSize: 13,
                             ),
                           ),
@@ -1106,7 +1140,7 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.22),
+                      color: Colors.black.withValues(alpha: 0.26),
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Text(
@@ -1134,8 +1168,8 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
 
   @override
   Widget build(BuildContext context) {
-    const Color cardBgTop = Color(0xFF234D3C);
-    const Color cardBgBottom = Color(0xFF132F23);
+    const Color cardBgTop = Color(0xFF153D2D);
+    const Color cardBgBottom = Color(0xFF0B2319);
     const Color goldAccent = Color(0xFFD9BE6B);
     const Color goldBright = Color(0xFFE8CE82);
 
@@ -1144,18 +1178,21 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [cardBgTop, cardBgBottom],
+            colors: [
+              cardBgTop.withValues(alpha: 0.86),
+              cardBgBottom.withValues(alpha: 0.92),
+            ],
           ),
           border: Border.all(
-            color: goldAccent.withValues(alpha: 0.58),
+            color: goldAccent.withValues(alpha: 0.56),
             width: 1.3,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.30),
+              color: Colors.black.withValues(alpha: 0.36),
               blurRadius: 18,
               offset: const Offset(0, 8),
             ),
@@ -1170,7 +1207,7 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                 left: -35,
                 child: _IslamicStarPattern(
                   size: 160,
-                  color: goldAccent.withValues(alpha: 0.16),
+                  color: goldAccent.withValues(alpha: 0.15),
                 ),
               ),
               Positioned(
@@ -1178,7 +1215,7 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                 right: -35,
                 child: _IslamicStarPattern(
                   size: 150,
-                  color: goldAccent.withValues(alpha: 0.14),
+                  color: goldAccent.withValues(alpha: 0.13),
                 ),
               ),
               Padding(
@@ -1196,7 +1233,7 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                             Text(
                               'الصلاة القادمة',
                               style: GoogleFonts.cairo(
-                                color: Colors.white.withValues(alpha: 0.78),
+                                color: Colors.white.withValues(alpha: 0.80),
                                 fontSize: 13,
                                 fontWeight: FontWeight.w500,
                               ),
@@ -1226,10 +1263,10 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                               vertical: 5,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.black.withValues(alpha: 0.22),
+                              color: const Color(0xFF071A12).withValues(alpha: 0.55),
                               borderRadius: BorderRadius.circular(12),
                               border: Border.all(
-                                color: goldAccent.withValues(alpha: 0.35),
+                                color: goldAccent.withValues(alpha: 0.40),
                               ),
                             ),
                             child: Row(
@@ -1244,8 +1281,8 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                                 Text(
                                   widget.city,
                                   style: GoogleFonts.cairo(
-                                    color: Colors.white.withValues(alpha: 0.85),
-                                    fontSize:                                    12.5,
+                                                                        color: Colors.white.withValues(alpha: 0.90),
+                                    fontSize: 12.5,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -1259,7 +1296,7 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                     Text(
                       'تاريخ المواقيت: ${widget.dateText}',
                       style: GoogleFonts.cairo(
-                        color: Colors.white.withValues(alpha: 0.76),
+                        color: Colors.white.withValues(alpha: 0.78),
                         fontSize: 12,
                       ),
                     ),
@@ -1378,19 +1415,19 @@ class _InteractivePrayerTileState extends State<_InteractivePrayerTile> {
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
                           colors: [
-                            Color(0xFF9D7D33),
-                            Color(0xFFD9BE6B),
-                            Color(0xFF8B6D29),
+                            Color(0xFF9E7E32),
+                            Color(0xFFE3C776),
+                            Color(0xFF8A6B25),
                           ],
                         )
                       : null,
                   color: highlighted
                       ? null
-                      : const Color(0xFF1E4334).withValues(alpha: 0.78),
+                      : const Color(0xFF0F2E22).withValues(alpha: 0.76),
                   border: Border.all(
                     color: highlighted
                         ? goldBright
-                        : goldAccent.withValues(alpha: 0.28),
+                        : goldAccent.withValues(alpha: 0.26),
                     width: highlighted ? 1.6 : 1.0,
                   ),
                   boxShadow: highlighted
@@ -1409,7 +1446,7 @@ class _InteractivePrayerTileState extends State<_InteractivePrayerTile> {
                     Icon(
                       widget.item.icon,
                       color: highlighted
-                          ? const Color(0xFF14281E)
+                          ? const Color(0xFF0E2118)
                           : goldAccent,
                       size: 17,
                     ),
@@ -1420,7 +1457,7 @@ class _InteractivePrayerTileState extends State<_InteractivePrayerTile> {
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.cairo(
                           color: highlighted
-                              ? const Color(0xFF14281E)
+                              ? const Color(0xFF0E2118)
                               : Colors.white,
                           fontSize: 13,
                           fontWeight:
@@ -1554,30 +1591,33 @@ class _InteractiveDailyVerseCardState
 
   @override
   Widget build(BuildContext context) {
-    const Color bgTop = Color(0xFF1F4737);
-    const Color bgBottom = Color(0xFF132D23);
-    const Color goldOuter = Color(0xFFC9A853);
-    const Color goldBright = Color(0xFFE3C878);
+    const Color bgTop = Color(0xFF143B2C);
+    const Color bgBottom = Color(0xFF0A2118);
+    const Color goldOuter = Color(0xFFD9BE6B);
+    const Color goldBright = Color(0xFFE8CE82);
 
     return Directionality(
       textDirection: ui.TextDirection.rtl,
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          gradient: const LinearGradient(
+          gradient: LinearGradient(
             begin: Alignment.topRight,
             end: Alignment.bottomLeft,
-            colors: [bgTop, bgBottom],
+            colors: [
+              bgTop.withValues(alpha: 0.85),
+              bgBottom.withValues(alpha: 0.92),
+            ],
           ),
           border: Border.all(
-            color: goldOuter.withValues(alpha: 0.68),
+            color: goldOuter.withValues(alpha: 0.56),
             width: 1.3,
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.26),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
+              color: Colors.black.withValues(alpha: 0.34),
+              blurRadius: 16,
+              offset: const Offset(0, 7),
             ),
           ],
         ),
@@ -1589,8 +1629,8 @@ class _InteractiveDailyVerseCardState
                 child: IgnorePointer(
                   child: CustomPaint(
                     painter: _VerseFramePainter(
-                      borderColor: goldOuter.withValues(alpha: 0.40),
-                      ornamentColor: goldBright.withValues(alpha: 0.38),
+                      borderColor: goldOuter.withValues(alpha: 0.36),
+                      ornamentColor: goldBright.withValues(alpha: 0.36),
                     ),
                   ),
                 ),
@@ -1635,10 +1675,10 @@ class _InteractiveDailyVerseCardState
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.22),
+                                color: const Color(0xFF071A12).withValues(alpha: 0.55),
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: goldOuter.withValues(alpha: 0.32),
+                                  color: goldOuter.withValues(alpha: 0.35),
                                 ),
                               ),
                               child: Text(
@@ -1671,10 +1711,10 @@ class _InteractiveDailyVerseCardState
                           vertical: 12,
                         ),
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.04),
+                          color: const Color(0xFF071A12).withValues(alpha: 0.35),
                           borderRadius: BorderRadius.circular(14),
                           border: Border.all(
-                            color: goldOuter.withValues(alpha: 0.18),
+                            color: goldOuter.withValues(alpha: 0.22),
                           ),
                         ),
                         child: Text(
@@ -1694,7 +1734,7 @@ class _InteractiveDailyVerseCardState
                       child: Text(
                         'سورة $_surahName · الآية ${_ref.verse}',
                         style: GoogleFonts.cairo(
-                          color: Colors.white.withValues(alpha: 0.80),
+                          color: Colors.white.withValues(alpha: 0.82),
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
                         ),
@@ -1703,7 +1743,7 @@ class _InteractiveDailyVerseCardState
                     const SizedBox(height: 10),
                     Divider(
                       height: 1,
-                      color: goldOuter.withValues(alpha: 0.22),
+                      color: goldOuter.withValues(alpha: 0.24),
                     ),
                     const SizedBox(height: 8),
                     Row(
@@ -1755,7 +1795,7 @@ class _MiniNavButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Color goldBright = Color(0xFFE3C878);
+    const Color goldBright = Color(0xFFE8CE82);
 
     return Tooltip(
       message: tooltip,
@@ -1766,9 +1806,9 @@ class _MiniNavButton extends StatelessWidget {
           width: 24,
           height: 24,
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.22),
+            color: const Color(0xFF071A12).withValues(alpha: 0.55),
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: goldBright.withValues(alpha: 0.30)),
+            border: Border.all(color: goldBright.withValues(alpha: 0.34)),
           ),
           child: Icon(icon, size: 15, color: goldBright),
         ),
@@ -1792,7 +1832,7 @@ class _VerseActionChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const Color goldBright = Color(0xFFE3C878);
+    const Color goldBright = Color(0xFFE8CE82);
 
     return InkWell(
       onTap: onTap,
@@ -1801,13 +1841,13 @@ class _VerseActionChip extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
         decoration: BoxDecoration(
           color: active
-              ? goldBright.withValues(alpha: 0.22)
-              : Colors.black.withValues(alpha: 0.20),
+              ? goldBright.withValues(alpha: 0.24)
+              : const Color(0xFF071A12).withValues(alpha: 0.45),
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
             color: active
                 ? goldBright
-                : goldBright.withValues(alpha: 0.32),
+                : goldBright.withValues(alpha: 0.34),
           ),
         ),
         child: Row(
@@ -1822,7 +1862,7 @@ class _VerseActionChip extends StatelessWidget {
             Text(
               label,
               style: GoogleFonts.cairo(
-                color: active ? goldBright : Colors.white.withValues(alpha: 0.9),
+                color: active ? goldBright : Colors.white.withValues(alpha: 0.92),
                 fontSize: 12,
                 fontWeight: active ? FontWeight.bold : FontWeight.w500,
               ),
@@ -1938,7 +1978,7 @@ class _StarPainter extends CustomPainter {
         if (i == 0) {
           path.moveTo(point.dx, point.dy);
         } else {
-          path.lineTo(point.dx, point.dy);
+                    path.lineTo(point.dx, point.dy);
         }
       }
       path.close();
@@ -1947,8 +1987,8 @@ class _StarPainter extends CustomPainter {
   }
 
   @override
-    bool shouldRepaint(covariant _StarPainter oldDelegate) =>
+  bool shouldRepaint(covariant _StarPainter oldDelegate) =>
       oldDelegate.color != color;
 }
 
-           
+    
