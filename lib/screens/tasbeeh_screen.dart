@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 class TasbeehScreen extends StatefulWidget {
   const TasbeehScreen({super.key});
@@ -11,6 +12,8 @@ class TasbeehScreen extends StatefulWidget {
 
 class _TasbeehScreenState extends State<TasbeehScreen>
     with SingleTickerProviderStateMixin {
+  static const String _bgAssetPath = 'assets/images/adhkar_bg.png';
+
   int _counter = 10;
   int _target = 33;
   int _round = 1;
@@ -22,6 +25,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
     'الله أكبر',
     'أستغفر الله العظيم',
     'لا حول ولا قوة إلا بالله',
+    'اللهم صلِّ وسلم على نبينا محمد',
   ];
   int _currentZekrIndex = 0;
 
@@ -74,17 +78,199 @@ class _TasbeehScreenState extends State<TasbeehScreen>
     });
   }
 
-  void _nextZekr() {
+  void _selectZekrAt(int index) {
     setState(() {
-      _currentZekrIndex = (_currentZekrIndex + 1) % _azkarList.length;
+      _currentZekrIndex = index % _azkarList.length;
       _counter = 0;
       _round = 1;
     });
   }
 
+  void _nextZekr() {
+    _selectZekrAt(_currentZekrIndex + 1);
+  }
+
+  void _showZekrPickerSheet() {
+    final customController = TextEditingController();
+
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: bgDarkGreen,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        side: BorderSide(color: goldPrimary, width: 1.1),
+      ),
+      builder: (sheetContext) {
+        return Directionality(
+          textDirection: TextDirection.rtl,
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              16,
+              20,
+              MediaQuery.of(sheetContext).viewInsets.bottom + 24,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 42,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: goldLight.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  'اختر الذكر للتسبيح',
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.cairo(
+                    fontSize: 19,
+                    fontWeight: FontWeight.bold,
+                    color: goldLight,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxHeight: MediaQuery.of(sheetContext).size.height * 0.42,
+                  ),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: _azkarList.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 8),
+                    itemBuilder: (_, index) {
+                      final zekr = _azkarList[index];
+                      final isSelected = index == _currentZekrIndex;
+
+                      return InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () {
+                          _selectZekrAt(index);
+                          Navigator.pop(sheetContext);
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            color: isSelected
+                                ? goldPrimary.withValues(alpha: 0.22)
+                                : cardFill.withValues(alpha: 0.85),
+                            border: Border.all(
+                              color: isSelected
+                                  ? goldLight
+                                  : goldPrimary.withValues(alpha: 0.35),
+                              width: isSelected ? 1.5 : 1.0,
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  zekr,
+                                  textAlign: TextAlign.right,
+                                  style: GoogleFonts.amiri(
+                                    fontSize: 21,
+                                    fontWeight: FontWeight.bold,
+                                    color: isSelected ? goldLight : Colors.white,
+                                  ),
+                                ),
+                              ),
+                              if (isSelected)
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: goldLight,
+                                  size: 20,
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: customController,
+                        style: GoogleFonts.cairo(color: Colors.white),
+                        decoration: InputDecoration(
+                          hintText: 'أضف ذكرًا مخصصًا...',
+                          hintStyle: GoogleFonts.cairo(
+                            color: Colors.white54,
+                            fontSize: 13,
+                          ),
+                          filled: true,
+                          fillColor: cardFill,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: BorderSide(
+                              color: goldPrimary.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(color: goldLight),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: goldPrimary,
+                        foregroundColor: bgDarkGreen,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: () {
+                        final text = customController.text.trim();
+                        if (text.isEmpty) return;
+                        setState(() {
+                          _azkarList.add(text);
+                          _currentZekrIndex = _azkarList.length - 1;
+                          _counter = 0;
+                          _round = 1;
+                        });
+                        Navigator.pop(sheetContext);
+                      },
+                      child: Text(
+                        'إضافة',
+                        style: GoogleFonts.cairo(fontWeight: FontWeight.bold),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ).whenComplete(() => customController.dispose());
+  }
+
   void _showTargetDialog() {
     final targets = [33, 99, 100, 500, 1000];
-    showModalBottomSheet(
+    showModalBottomSheet<void>(
       context: context,
       backgroundColor: bgDarkGreen,
       shape: const RoundedRectangleBorder(
@@ -99,9 +285,9 @@ class _TasbeehScreenState extends State<TasbeehScreen>
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                Text(
                   'اختر الهدف المطلوب',
-                  style: TextStyle(
+                  style: GoogleFonts.cairo(
                     fontSize: 20,
                     fontWeight: FontWeight.bold,
                     color: goldLight,
@@ -117,7 +303,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                     return ChoiceChip(
                       label: Text(
                         '$t',
-                        style: TextStyle(
+                        style: GoogleFonts.cairo(
                           color: isSelected ? bgDarkGreen : Colors.white,
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
@@ -146,6 +332,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
       },
     );
   }
+
   @override
   Widget build(BuildContext context) {
     final double progress = (_counter / _target).clamp(0.0, 1.0);
@@ -154,32 +341,28 @@ class _TasbeehScreenState extends State<TasbeehScreen>
       backgroundColor: bgDarkGreen,
       body: Stack(
         children: [
-          Container(
-            decoration: const BoxDecoration(
-              gradient: RadialGradient(
-                center: Alignment(0.0, -0.35),
-                radius: 1.1,
-                colors: [
-                  Color(0xFF215241),
-                  bgMidGreen,
-                  bgDarkGreen,
-                ],
+          Positioned.fill(
+            child: Image.asset(
+              _bgAssetPath,
+              fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => Container(
+                decoration: const BoxDecoration(
+                  gradient: RadialGradient(
+                    center: Alignment(0.0, -0.35),
+                    radius: 1.1,
+                    colors: [
+                      Color(0xFF215241),
+                      bgMidGreen,
+                      bgDarkGreen,
+                    ],
+                  ),
+                ),
               ),
-            ),
-            child: CustomPaint(
-              painter: IslamicPatternPainter(),
-              size: Size.infinite,
             ),
           ),
-          Positioned(
-            top: 85,
-            left: 0,
-            right: 0,
-            child: SizedBox(
-              height: 155,
-              child: CustomPaint(
-                painter: MosqueSilhouettePainter(),
-              ),
+          Positioned.fill(
+            child: Container(
+              color: bgDarkGreen.withValues(alpha: 0.35),
             ),
           ),
           SafeArea(
@@ -187,7 +370,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
               children: [
                 const SizedBox(height: 12),
                 _buildHeader(),
-                const SizedBox(height: 115),
+                const SizedBox(height: 24),
                 _buildZekrCard(),
                 const Spacer(),
                 _buildTasbeehRing(progress),
@@ -211,26 +394,30 @@ class _TasbeehScreenState extends State<TasbeehScreen>
           _buildTopIconButton(Icons.tune_rounded, onTap: _showTargetDialog),
           Row(
             children: [
-              const Text(
+              Text(
                 'المسبحة الإلكترونية',
-                style: TextStyle(
-                  fontSize: 22,
+                style: GoogleFonts.cairo(
+                  fontSize: 21,
                   fontWeight: FontWeight.bold,
                   color: Colors.white,
-                  shadows: [
-                    Shadow(color: Colors.black45, blurRadius: 8, offset: Offset(0, 2)),
+                  shadows: const [
+                    Shadow(
+                      color: Colors.black45,
+                      blurRadius: 8,
+                      offset: Offset(0, 2),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
               Icon(
                 Icons.nightlight_round,
-                color: goldLight.withOpacity(0.9),
+                color: goldLight.withValues(alpha: 0.9),
                 size: 24,
               ),
             ],
           ),
-          _buildTopIconButton(Icons.swap_vert_rounded, onTap: _nextZekr),
+          _buildTopIconButton(Icons.list_alt_rounded, onTap: _showZekrPickerSheet),
         ],
       ),
     );
@@ -243,12 +430,15 @@ class _TasbeehScreenState extends State<TasbeehScreen>
         width: 42,
         height: 42,
         decoration: BoxDecoration(
-          color: cardFill.withOpacity(0.75),
+          color: cardFill.withValues(alpha: 0.80),
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: goldPrimary.withOpacity(0.5), width: 1.2),
+          border: Border.all(
+            color: goldPrimary.withValues(alpha: 0.55),
+            width: 1.2,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.25),
+              color: Colors.black.withValues(alpha: 0.25),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -260,48 +450,76 @@ class _TasbeehScreenState extends State<TasbeehScreen>
   }
 
   Widget _buildZekrCard() {
-    return GestureDetector(
-      onTap: _nextZekr,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 24),
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              const Color(0xFF285847).withOpacity(0.92),
-              const Color(0xFF183B2E).withOpacity(0.95),
-            ],
-          ),
-          borderRadius: BorderRadius.circular(32),
-          border: Border.all(color: goldPrimary.withOpacity(0.75), width: 1.4),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.35),
-              blurRadius: 15,
-              offset: const Offset(0, 6),
-            ),
+    return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 24),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF285847).withValues(alpha: 0.92),
+            const Color(0xFF183B2E).withValues(alpha: 0.95),
           ],
         ),
+        borderRadius: BorderRadius.circular(32),
+        border: Border.all(
+          color: goldPrimary.withValues(alpha: 0.78),
+          width: 1.4,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.35),
+            blurRadius: 15,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         child: Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Icon(Icons.compare_arrows_rounded, color: goldLight, size: 22),
-            Expanded(
-              child: Text(
-                _azkarList[_currentZekrIndex],
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
+            InkWell(
+              onTap: _showZekrPickerSheet,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  color: goldLight,
+                  size: 24,
                 ),
               ),
             ),
-            GestureDetector(
+            Expanded(
+              child: InkWell(
+                onTap: _showZekrPickerSheet,
+                borderRadius: BorderRadius.circular(18),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 2),
+                  child: Text(
+                    _azkarList[_currentZekrIndex],
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.amiri(
+                      fontSize: 25,
+                      fontWeight: FontWeight.bold,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            InkWell(
               onTap: _resetCounter,
-              child: Icon(Icons.replay_rounded, color: goldLight, size: 22),
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.all(4),
+                child: Icon(
+                  Icons.replay_rounded,
+                  color: goldLight,
+                  size: 21,
+                ),
+              ),
             ),
           ],
         ),
@@ -320,12 +538,12 @@ class _TasbeehScreenState extends State<TasbeehScreen>
             shape: BoxShape.circle,
             boxShadow: [
               BoxShadow(
-                color: goldPrimary.withOpacity(0.18),
+                color: goldPrimary.withValues(alpha: 0.18),
                 blurRadius: 32,
                 spreadRadius: 4,
               ),
               BoxShadow(
-                color: Colors.black.withOpacity(0.45),
+                color: Colors.black.withValues(alpha: 0.45),
                 blurRadius: 20,
                 offset: const Offset(0, 10),
               ),
@@ -355,9 +573,9 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                     ).createShader(bounds),
                     child: Text(
                       '$_counter',
-                      style: const TextStyle(
-                        fontSize: 64,
-                        fontWeight: FontWeight.bold,
+                      style: GoogleFonts.cairo(
+                        fontSize: 60,
+                        fontWeight: FontWeight.w800,
                         height: 1.05,
                         color: Colors.white,
                       ),
@@ -369,14 +587,18 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                     children: [
                       Text(
                         'الهدف: $_target',
-                        style: const TextStyle(
-                          fontSize: 16,
+                        style: GoogleFonts.cairo(
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
                           color: Colors.white,
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Icon(Icons.track_changes, color: goldLight, size: 17),
+                      const Icon(
+                        Icons.track_changes,
+                        color: goldLight,
+                        size: 17,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 2),
@@ -385,19 +607,26 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                     children: [
                       Text(
                         'الدورة الحالية: $_round',
-                        style: const TextStyle(
-                          fontSize: 15,
+                        style: GoogleFonts.cairo(
+                          fontSize: 14,
                           fontWeight: FontWeight.w500,
                           color: Colors.white70,
                         ),
                       ),
                       const SizedBox(width: 6),
-                      const Icon(Icons.refresh_rounded, color: goldLight, size: 17),
+                      const Icon(
+                        Icons.refresh_rounded,
+                        color: goldLight,
+                        size: 17,
+                      ),
                     ],
                   ),
                   const SizedBox(height: 14),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 26,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       gradient: const LinearGradient(
                         begin: Alignment.topCenter,
@@ -411,25 +640,33 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                       border: Border.all(color: goldLight, width: 1.2),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.3),
+                          color: Colors.black.withValues(alpha: 0.3),
                           blurRadius: 8,
                           offset: const Offset(0, 4),
                         ),
                       ],
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(Icons.touch_app_rounded, color: Colors.white, size: 22),
-                        SizedBox(width: 8),
+                        const Icon(
+                          Icons.touch_app_rounded,
+                          color: Colors.white,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 8),
                         Text(
                           'اضغط للتسبيح',
-                          style: TextStyle(
-                            fontSize: 17,
+                          style: GoogleFonts.cairo(
+                            fontSize: 16,
                             fontWeight: FontWeight.bold,
                             color: Colors.white,
-                            shadows: [
-                              Shadow(color: Colors.black26, blurRadius: 4, offset: Offset(0, 1)),
+                            shadows: const [
+                              Shadow(
+                                color: Colors.black26,
+                                blurRadius: 4,
+                                offset: Offset(0, 1),
+                              ),
                             ],
                           ),
                         ),
@@ -489,10 +726,13 @@ class _TasbeehScreenState extends State<TasbeehScreen>
             ],
           ),
           borderRadius: BorderRadius.circular(30),
-          border: Border.all(color: goldPrimary.withOpacity(0.75), width: 1.2),
+          border: Border.all(
+            color: goldPrimary.withValues(alpha: 0.75),
+            width: 1.2,
+          ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.3),
+              color: Colors.black.withValues(alpha: 0.3),
               blurRadius: 10,
               offset: const Offset(0, 4),
             ),
@@ -503,8 +743,8 @@ class _TasbeehScreenState extends State<TasbeehScreen>
           children: [
             Text(
               label,
-              style: const TextStyle(
-                fontSize: 16,
+              style: GoogleFonts.cairo(
+                fontSize: 15.5,
                 fontWeight: FontWeight.bold,
                 color: Colors.white,
               ),
@@ -516,129 +756,6 @@ class _TasbeehScreenState extends State<TasbeehScreen>
       ),
     );
   }
-}
-class IslamicPatternPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = const Color(0xFFD4AF37).withOpacity(0.06)
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.0;
-
-    const double step = 75.0;
-    for (double x = 0; x < size.width + step; x += step) {
-      for (double y = 0; y < size.height + step; y += step) {
-        _drawEightPointStar(canvas, Offset(x, y), 24, paint);
-      }
-    }
-  }
-
-  void _drawEightPointStar(Canvas canvas, Offset center, double radius, Paint paint) {
-    canvas.save();
-    canvas.translate(center.dx, center.dy);
-    final rect = Rect.fromCenter(center: Offset.zero, width: radius * 1.4, height: radius * 1.4);
-    canvas.drawRect(rect, paint);
-    canvas.rotate(math.pi / 4);
-    canvas.drawRect(rect, paint);
-    canvas.restore();
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
-}
-
-class MosqueSilhouettePainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    final starPaint = Paint()..color = const Color(0xFFF3D58D).withOpacity(0.75);
-    final starPositions = [
-      Offset(w * 0.18, h * 0.25),
-      Offset(w * 0.25, h * 0.12),
-      Offset(w * 0.36, h * 0.28),
-      Offset(w * 0.65, h * 0.22),
-      Offset(w * 0.78, h * 0.10),
-      Offset(w * 0.86, h * 0.32),
-    ];
-    for (final pos in starPositions) {
-      canvas.drawCircle(pos, 1.8, starPaint);
-    }
-
-    final glowPaint = Paint()
-      ..shader = RadialGradient(
-        colors: [
-          const Color(0xFFF3D58D).withOpacity(0.22),
-          Colors.transparent,
-        ],
-      ).createShader(Rect.fromCircle(center: Offset(w * 0.5, h * 0.45), radius: 95));
-    canvas.drawCircle(Offset(w * 0.5, h * 0.45), 95, glowPaint);
-
-    final mosquePaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [
-          Color(0xFF2B634F),
-          Color(0xFF102B22),
-        ],
-      ).createShader(Rect.fromLTWH(0, 0, w, h));
-
-    final path = Path();
-    path.addRect(Rect.fromLTWH(w * 0.22, h * 0.58, w * 0.56, h * 0.42));
-    path.addOval(Rect.fromCenter(center: Offset(w * 0.5, h * 0.52), width: 88, height: 82));
-    path.addOval(Rect.fromCenter(center: Offset(w * 0.35, h * 0.60), width: 46, height: 42));
-    path.addOval(Rect.fromCenter(center: Offset(w * 0.65, h * 0.60), width: 46, height: 42));
-    path.addRect(Rect.fromLTWH(w * 0.26, h * 0.28, 12, h * 0.45));
-    path.addRect(Rect.fromLTWH(w * 0.74 - 12, h * 0.28, 12, h * 0.45));
-
-    canvas.drawPath(path, mosquePaint);
-
-    final windowPaint = Paint()
-      ..shader = const LinearGradient(
-        begin: Alignment.topCenter,
-        end: Alignment.bottomCenter,
-        colors: [Color(0xFFF3D58D), Color(0xFF9E7B2F)],
-      ).createShader(Rect.fromLTWH(0, h * 0.5, w, h * 0.5));
-
-    canvas.drawRRect(
-      RRect.fromRectAndCorners(
-        Rect.fromCenter(center: Offset(w * 0.5, h * 0.82), width: 28, height: 42),
-        topLeft: const Radius.circular(14),
-        topRight: const Radius.circular(14),
-      ),
-      windowPaint,
-    );
-
-    for (int i = -1; i <= 1; i++) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(w * 0.35 + (i * 11), h * 0.80), width: 6, height: 18),
-          const Radius.circular(3),
-        ),
-        windowPaint,
-      );
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromCenter(center: Offset(w * 0.65 + (i * 11), h * 0.80), width: 6, height: 18),
-          const Radius.circular(3),
-        ),
-        windowPaint,
-      );
-    }
-
-    final crescentPaint = Paint()..color = const Color(0xFFF3D58D);
-    canvas.drawLine(
-      Offset(w * 0.5, h * 0.16),
-      Offset(w * 0.5, h * 0.24),
-      crescentPaint..strokeWidth = 1.8,
-    );
-    canvas.drawCircle(Offset(w * 0.5, h * 0.14), 4.5, crescentPaint);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class OrnateRingPainter extends CustomPainter {
@@ -670,7 +787,7 @@ class OrnateRingPainter extends CustomPainter {
     canvas.drawCircle(center, outerRadius, fillPaint);
 
     final ornamentPaint = Paint()
-      ..color = goldPrimary.withOpacity(0.32)
+      ..color = goldPrimary.withValues(alpha: 0.32)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2;
 
@@ -686,13 +803,13 @@ class OrnateRingPainter extends CustomPainter {
     }
 
     final innerBorderPaint = Paint()
-      ..color = goldPrimary.withOpacity(0.55)
+      ..color = goldPrimary.withValues(alpha: 0.55)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.5;
     canvas.drawCircle(center, innerRadius, innerBorderPaint);
 
     final outerBorderPaint = Paint()
-      ..color = goldPrimary.withOpacity(0.35)
+      ..color = goldPrimary.withValues(alpha: 0.35)
       ..style = PaintingStyle.stroke
       ..strokeWidth = 4.0;
     canvas.drawCircle(center, outerRadius, outerBorderPaint);
