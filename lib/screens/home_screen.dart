@@ -502,7 +502,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return null;
   }
 
-  Widget _buildHomeBackground() {
+    Widget _buildHomeBackground() {
     return Positioned.fill(
       child: Stack(
         fit: StackFit.expand,
@@ -510,6 +510,7 @@ class _HomeScreenState extends State<HomeScreen> {
           Image.asset(
             _homeBgAssetPath,
             fit: BoxFit.cover,
+            alignment: Alignment.topCenter,
             errorBuilder: (_, __, ___) =>
                 const ArabesqueBackground(child: SizedBox.expand()),
           ),
@@ -519,11 +520,11 @@ class _HomeScreenState extends State<HomeScreen> {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  const Color(0xFF071A12).withValues(alpha: 0.22),
-                  const Color(0xFF092117).withValues(alpha: 0.38),
-                  const Color(0xFF06150E).withValues(alpha: 0.58),
+                  const Color(0xFF071A12).withValues(alpha: 0.0),
+                  const Color(0xFF071A12).withValues(alpha: 0.08),
+                  const Color(0xFF06150E).withValues(alpha: 0.34),
                 ],
-                stops: const [0.0, 0.32, 1.0],
+                stops: const [0.0, 0.40, 1.0],
               ),
             ),
           ),
