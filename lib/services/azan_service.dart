@@ -733,7 +733,8 @@ class AzanService {
       onDidReceiveNotificationResponse: _handleNotificationResponse,
     );
 
-    await requestPermissionsIfNeeded();
+        await requestPermissionsIfNeeded(openExactAlarmSettingsIfDenied: false);
+    
     await _ensureCurrentDayState();
     _initialized = true;
   }
