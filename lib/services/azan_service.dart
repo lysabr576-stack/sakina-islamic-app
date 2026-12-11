@@ -241,8 +241,9 @@ class AzanGlobalConfig {
     );
   }
 }
+
 class AzanService {
-    static const MethodChannel _nativeAdhanChannel =
+  static const MethodChannel _nativeAdhanChannel =
       MethodChannel('com.sakina.adhan/scheduler');
   AzanService._();
   static final AzanService instance = AzanService._();
@@ -627,7 +628,7 @@ class AzanService {
       supportsAzan: false,
       supportsIqamah: true,
     ),
-    GlobalAudioOption(
+        GlobalAudioOption(
       id: 'iqamah_17_oman',
       title: 'إقامة الصلاة — مسقط',
       region: 'عُمان · مسقط',
@@ -868,7 +869,7 @@ class AzanService {
     );
   }
 
-    Future<List<String>> _getAvailableBundledAudioAssets() async {
+  Future<List<String>> _getAvailableBundledAudioAssets() async {
     try {
       final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
       return manifest
@@ -909,63 +910,64 @@ class AzanService {
     }
     return null;
   }
-  
+
   Future<String?> _prepareNativeAudioFile(
-  GlobalAudioOption option,
-) async {
-  try {
-    final availableAssets = await _getAvailableBundledAudioAssets();
+    GlobalAudioOption option,
+  ) async {
+    try {
+      final availableAssets = await _getAvailableBundledAudioAssets();
 
-    final directory = await getApplicationDocumentsDirectory();
-    final audioDirectory = Directory(
-      '${directory.path}/sakina_native_audio',
-    );
+      final directory = await getApplicationDocumentsDirectory();
+      final audioDirectory = Directory(
+        '${directory.path}/sakina_native_audio',
+      );
 
-    if (!await audioDirectory.exists()) {
-      await audioDirectory.create(recursive: true);
-    }
+      if (!await audioDirectory.exists()) {
+        await audioDirectory.create(recursive: true);
+      }
 
-    final safeId = option.id.replaceAll(
-      RegExp(r'[^a-zA-Z0-9_-]'),
-      '_',
-    );
+      final safeId = option.id.replaceAll(
+        RegExp(r'[^a-zA-Z0-9_-]'),
+        '_',
+      );
 
-    if (availableAssets.contains(option.assetPath)) {
-      final byteData = await rootBundle.load(option.assetPath);
+      if (availableAssets.contains(option.assetPath)) {
+        final byteData = await rootBundle.load(option.assetPath);
 
-      final file = File(
+        final file = File(
+          '${audioDirectory.path}/$safeId.mp3',
+        );
+
+        await file.writeAsBytes(
+          byteData.buffer.asUint8List(
+            byteData.offsetInBytes,
+            byteData.lengthInBytes,
+          ),
+          flush: true,
+        );
+
+        return file.path;
+      }
+
+      final downloadedFile = await _resolveOrDownloadAudioFile(option);
+
+      if (downloadedFile == null ||
+          !await downloadedFile.exists() ||
+          await downloadedFile.length() <= 1024) {
+        return null;
+      }
+
+      final nativeFile = File(
         '${audioDirectory.path}/$safeId.mp3',
       );
 
-      await file.writeAsBytes(
-        byteData.buffer.asUint8List(
-          byteData.offsetInBytes,
-          byteData.lengthInBytes,
-        ),
-        flush: true,
-      );
+      await downloadedFile.copy(nativeFile.path);
 
-      return file.path;
-    }
-
-    final downloadedFile = await _resolveOrDownloadAudioFile(option);
-
-    if (downloadedFile == null ||
-        !await downloadedFile.exists() ||
-        await downloadedFile.length() <= 1024) {
+      return nativeFile.path;
+    } catch (e) {
+      debugPrint('Native audio preparation failed: $e');
       return null;
     }
-
-    final nativeFile = File(
-      '${audioDirectory.path}/$safeId.mp3',
-    );
-
-    await downloadedFile.copy(nativeFile.path);
-
-    return nativeFile.path;
-  } catch (e) {
-    debugPrint('Native audio preparation failed: $e');
-    return null;
   }
 
   Future<bool> playAudioOption(GlobalAudioOption option) async {
@@ -1013,6 +1015,7 @@ class AzanService {
       return false;
     }
   }
+
   Future<void> syncWithExistingPrayerTimes(
     Map<String, DateTime> todayPrayerTimes,
   ) async {
@@ -1251,7 +1254,6 @@ class AzanService {
     );
   }
 
-  
   Future<void> _scheduleBackgroundEvents(
     Map<String, DateTime> todayPrayerTimes,
   ) async {
@@ -1259,14 +1261,14 @@ class AzanService {
     final now = DateTime.now();
     const channelId = 'sakina_global_azan_iqamah_scheduled';
 
-    final List<Map<String, dynamic>> nativeEvents = [];
+    final List> nativeEvents = [];
 
     for (final entry in todayPrayerTimes.entries) {
       final prayerKey = entry.key;
       final prayerTime = entry.value;
       final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
 
-      final rule = cfg.prayerRules[prayerKey] ??
+            final rule = cfg.prayerRules[prayerKey] ??
           const PrayerCustomRule(
             azanEnabled: true,
             iqamahEnabled: true,
@@ -1408,3 +1410,6 @@ class AzanService {
     _player.dispose();
   }
 }
+
+    
+  
