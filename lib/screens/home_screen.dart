@@ -251,11 +251,19 @@ class _HomeScreenState extends State<HomeScreen> {
     return result;
   }
 
-  Future<void> _syncAzanService(_PrayerBoardState board) async {
+  Future<void> _syncAzanService(
+    _PrayerBoardState board, {
+    double? latitude,
+    double? longitude,
+  }) async {
     try {
       final timesMap = _buildTodayPrayerTimesMap(board);
       if (timesMap.isNotEmpty) {
-        await AzanService.instance.syncWithExistingPrayerTimes(timesMap);
+        await AzanService.instance.syncWithExistingPrayerTimes(
+          timesMap,
+          latitude: latitude,
+          longitude: longitude,
+        );
       }
     } catch (_) {}
   }
@@ -370,7 +378,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (resolved != null) {
       await _saveCached(resolved);
-      await _syncAzanService(resolved);
+      await _syncAzanService(
+        resolved,
+        latitude: loc.lat,
+        longitude: loc.lng,
+      );
     }
 
     if (!mounted) return;

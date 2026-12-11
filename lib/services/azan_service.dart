@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:adhan/adhan.dart' as adhan;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -683,6 +684,72 @@ class AzanService {
   Timer? _tickTimer;
   Timer? _countdownNotifTimer;
   Map<String, DateTime> _latestPrayerTimes = const <String, DateTime>{};
+  double? _latitude;
+  double? _longitude;
+
+  static const String _batteryPromptedKey = 'sakina_battery_prompted_v1';
+
+  /// عدد الأيام المجدولة مسبقاً. iOS يسمح بـ 64 إشعاراً معلقاً فقط
+  /// (5 أيام × 10 أحداث = 50)، وأندرويد لا يحدّ بذلك.
+  int get _scheduleHorizonDays => Platform.isIOS ? 5 : 7;
+
+  /// مواقيت الأيام التالية. تُحسب بـ adhan لكل يوم بالإحداثيات المحفوظة
+  /// (المواقيت تتغير نحو دقيقة يومياً، فلا يصح إضافة 24 ساعة)،
+  /// ويُستعمل التقريب القديم فقط إن لم تتوفر الإحداثيات.
+  List<Map<String, DateTime>> _upcomingDaysPrayerTimes(
+    Map<String, DateTime> today,
+  ) {
+    final days = <Map<String, DateTime>>[];
+    final lat = _latitude;
+    final lng = _longitude;
+    final base = DateTime.now();
+
+    for (var d = 1; d < _scheduleHorizonDays; d++) {
+      Map<String, DateTime>? computed;
+      if (lat != null && lng != null) {
+        try {
+          final date = DateTime(base.year, base.month, base.day)
+              .add(Duration(days: d));
+          final params = adhan.CalculationMethod.egyptian.getParameters()
+            ..madhab = adhan.Madhab.shafi;
+          final t = adhan.PrayerTimes(
+            adhan.Coordinates(lat, lng),
+            adhan.DateComponents(date.year, date.month, date.day),
+            params,
+          );
+          computed = {
+            'fajr': t.fajr,
+            'dhuhr': t.dhuhr,
+            'asr': t.asr,
+            'maghrib': t.maghrib,
+            'isha': t.isha,
+          };
+        } catch (e) {
+          debugPrint('Prayer time calculation failed: $e');
+        }
+      }
+      computed ??= {
+        for (final e in today.entries) e.key: e.value.add(Duration(days: d)),
+      };
+      days.add(computed);
+    }
+    return days;
+  }
+
+  /// يطلب مرة واحدة فقط استثناء التطبيق من توفير البطارية، لأن بعض
+  /// الأجهزة (Xiaomi وHuawei وSamsung) تقتل المنبهات وإلا.
+  Future<void> _requestBatteryExemptionOnce() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getBool(_batteryPromptedKey) ?? false) return;
+      await prefs.setBool(_batteryPromptedKey, true);
+      await _nativeAdhanChannel
+          .invokeMethod<bool>('requestIgnoreBatteryOptimizations');
+    } catch (e) {
+      debugPrint('Battery exemption request failed: $e');
+    }
+  }
   String? _lastTrackedDay;
   bool _initialized = false;
 
@@ -734,6 +801,7 @@ class AzanService {
     );
 
     await requestPermissionsIfNeeded(openExactAlarmSettingsIfDenied: false);
+    await _requestBatteryExemptionOnce();
     await _ensureCurrentDayState();
     _initialized = true;
   }
@@ -797,15 +865,7 @@ class AzanService {
     if (!_initialized) return;
     await _ensureCurrentDayState();
     if (_latestPrayerTimes.isNotEmpty) {
-      // يجب تمرير مواقيت الغد أيضاً، وإلا يمسح scheduleAlarms الأصلي
-      // (cancelAll ثم جدولة اليوم فقط) أذان الغد عند كل عودة للتطبيق.
-      await _scheduleBackgroundEvents(
-        _latestPrayerTimes,
-        tomorrowPrayerTimes: {
-          for (final entry in _latestPrayerTimes.entries)
-            entry.key: entry.value.add(const Duration(days: 1)),
-        },
-      );
+      await _scheduleBackgroundEvents(_latestPrayerTimes);
       startPersistentCountdownNotification(_latestPrayerTimes);
       await _checkAndTriggerDueEvents(_latestPrayerTimes);
     }
@@ -1069,24 +1129,18 @@ class AzanService {
 
   Future<void> syncWithExistingPrayerTimes(
     Map<String, DateTime> todayPrayerTimes, {
-    Map<String, DateTime>? tomorrowPrayerTimes,
+    double? latitude,
+    double? longitude,
   }) async {
     await init();
     _latestPrayerTimes = Map<String, DateTime>.from(todayPrayerTimes);
-
-    final resolvedTomorrowTimes = <String, DateTime>{
-      if (tomorrowPrayerTimes != null)
-        ...tomorrowPrayerTimes
-      else
-        for (final entry in todayPrayerTimes.entries)
-          entry.key: entry.value.add(const Duration(days: 1)),
-    };
+    if (latitude != null && longitude != null) {
+      _latitude = latitude;
+      _longitude = longitude;
+    }
 
     await _ensureCurrentDayState();
-    await _scheduleBackgroundEvents(
-      todayPrayerTimes,
-      tomorrowPrayerTimes: resolvedTomorrowTimes,
-    );
+    await _scheduleBackgroundEvents(todayPrayerTimes);
     startPersistentCountdownNotification(todayPrayerTimes);
 
     _tickTimer?.cancel();
@@ -1319,20 +1373,27 @@ class AzanService {
   }
 
   Future<void> _scheduleBackgroundEvents(
-    Map<String, DateTime> todayPrayerTimes, {
-    Map<String, DateTime>? tomorrowPrayerTimes,
-  }) async {
+    Map<String, DateTime> todayPrayerTimes,
+  ) async {
     final cfg = configNotifier.value;
     final now = DateTime.now();
     const channelId = 'sakina_global_azan_iqamah_scheduled';
 
     final List<Map<String, dynamic>> nativeEvents = [];
 
-final List<Map<String, DateTime>> dayBatches = [
+    final dayBatches = <Map<String, DateTime>>[
       todayPrayerTimes,
-      if (tomorrowPrayerTimes != null && tomorrowPrayerTimes.isNotEmpty)
-        tomorrowPrayerTimes,
+      ..._upcomingDaysPrayerTimes(todayPrayerTimes),
     ];
+
+    // نسخ ملف الصوت مرة واحدة لكل خيار بدل نسخه لكل حدث.
+    final audioPathCache = <String, String?>{};
+    Future<String?> nativePathFor(GlobalAudioOption option) async {
+      if (!audioPathCache.containsKey(option.id)) {
+        audioPathCache[option.id] = await _prepareNativeAudioFile(option);
+      }
+      return audioPathCache[option.id];
+    }
 
     for (final batch in dayBatches) {
       for (final entry in batch.entries) {
@@ -1376,7 +1437,7 @@ final List<Map<String, DateTime>> dayBatches = [
           String? nativeAudioPath;
 
           if (Platform.isAndroid) {
-            nativeAudioPath = await _prepareNativeAudioFile(azanAudio);
+            nativeAudioPath = await nativePathFor(azanAudio);
 
             if (nativeAudioPath != null) {
               nativeEvents.add({
@@ -1428,7 +1489,7 @@ final List<Map<String, DateTime>> dayBatches = [
           String? nativeAudioPath;
 
           if (Platform.isAndroid) {
-            nativeAudioPath = await _prepareNativeAudioFile(iqamahAudio);
+            nativeAudioPath = await nativePathFor(iqamahAudio);
 
             if (nativeAudioPath != null) {
               nativeEvents.add({
