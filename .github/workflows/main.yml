@@ -220,6 +220,224 @@ jobs:
           }
           KOTLIN
 
+      - name: Create Android alarm scheduler and receivers
+        run: |
+          cat > android/app/src/main/kotlin/com/sakina/sakina/AlarmScheduler.kt <<'KOTLIN'
+          package com.sakina.sakina
+
+          import android.app.AlarmManager
+          import android.app.PendingIntent
+          import android.content.Context
+          import android.content.Intent
+          import android.os.Build
+          import org.json.JSONArray
+          import org.json.JSONObject
+
+          object AlarmScheduler {
+              private const val PREFS = "sakina_native_alarms"
+              private const val KEY_EVENTS = "events"
+
+              const val EXTRA_PATH = "audio_path"
+              const val EXTRA_VOLUME = "volume"
+              const val EXTRA_ID = "alarm_id"
+
+              fun schedule(context: Context, events: JSONArray) {
+                  cancelAll(context)
+
+                  context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .edit()
+                      .putString(KEY_EVENTS, events.toString())
+                      .apply()
+
+                  scheduleAll(context)
+              }
+
+              fun scheduleAll(context: Context) {
+                  val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getString(KEY_EVENTS, "[]") ?: "[]"
+
+                  val events = try {
+                      JSONArray(raw)
+                  } catch (_: Exception) {
+                      JSONArray()
+                  }
+
+                  for (i in 0 until events.length()) {
+                      val event = events.optJSONObject(i) ?: continue
+                      scheduleOne(context, event)
+                  }
+              }
+
+              fun cancelAll(context: Context) {
+                  val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getString(KEY_EVENTS, "[]") ?: "[]"
+
+                  val events = try {
+                      JSONArray(raw)
+                  } catch (_: Exception) {
+                      JSONArray()
+                  }
+
+                  val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+                  for (i in 0 until events.length()) {
+                      val event = events.optJSONObject(i) ?: continue
+                      val id = event.optInt("id", i + 1)
+                      val intent = Intent(context, AlarmReceiver::class.java)
+                      val pending = PendingIntent.getBroadcast(
+                          context,
+                          id,
+                          intent,
+                          PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                      )
+                      manager.cancel(pending)
+                      pending.cancel()
+                  }
+              }
+
+              private fun scheduleOne(context: Context, event: JSONObject) {
+                  val timestamp = event.optLong("timestamp", 0L)
+                  val path = event.optString("audioPath", "")
+                  val volume = event.optDouble("volume", 1.0).toFloat()
+                  val id = event.optInt("id", 1)
+
+                  if (timestamp <= System.currentTimeMillis() || path.isBlank()) return
+
+                  val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                      !manager.canScheduleExactAlarms()
+                  ) {
+                      return
+                  }
+
+                  val intent = Intent(context, AlarmReceiver::class.java).apply {
+                      putExtra(EXTRA_PATH, path)
+                      putExtra(EXTRA_VOLUME, volume)
+                      putExtra(EXTRA_ID, id)
+                  }
+
+                  val pending = PendingIntent.getBroadcast(
+                      context,
+                      id,
+                      intent,
+                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                  )
+
+                  try {
+                      manager.setExactAndAllowWhileIdle(
+                          AlarmManager.RTC_WAKEUP,
+                          timestamp,
+                          pending
+                      )
+                  } catch (_: SecurityException) {
+                  }
+              }
+          }
+          KOTLIN
+
+          cat > android/app/src/main/kotlin/com/sakina/sakina/AlarmReceiver.kt <<'KOTLIN'
+          package com.sakina.sakina
+
+          import android.content.BroadcastReceiver
+          import android.content.Context
+          import android.content.Intent
+          import android.os.Build
+
+          class AlarmReceiver : BroadcastReceiver() {
+              override fun onReceive(context: Context, intent: Intent) {
+                  val path = intent.getStringExtra(AlarmScheduler.EXTRA_PATH) ?: return
+                  val volume = intent.getFloatExtra(AlarmScheduler.EXTRA_VOLUME, 1.0f)
+
+                  val serviceIntent = Intent(context, AdhanPlaybackService::class.java).apply {
+                      action = AdhanPlaybackService.ACTION_PLAY
+                      putExtra(AdhanPlaybackService.EXTRA_AUDIO_PATH, path)
+                      putExtra(AdhanPlaybackService.EXTRA_VOLUME, volume)
+                  }
+
+                  try {
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          context.startForegroundService(serviceIntent)
+                      } else {
+                          context.startService(serviceIntent)
+                      }
+                  } catch (_: Exception) {
+                  }
+              }
+          }
+          KOTLIN
+
+          cat > android/app/src/main/kotlin/com/sakina/sakina/BootReceiver.kt <<'KOTLIN'
+          package com.sakina.sakina
+
+          import android.content.BroadcastReceiver
+          import android.content.Context
+          import android.content.Intent
+
+          class BootReceiver : BroadcastReceiver() {
+              override fun onReceive(context: Context, intent: Intent) {
+                  if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+                      AlarmScheduler.scheduleAll(context)
+                  }
+              }
+          }
+          KOTLIN
+
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+
+          path = "android/app/src/main/AndroidManifest.xml"
+          ns = "http://schemas.android.com/apk/res/android"
+          ET.register_namespace("android", ns)
+
+          tree = ET.parse(path)
+          root = tree.getroot()
+          app = root.find("application")
+
+          if app is None:
+              raise RuntimeError("AndroidManifest.xml has no application element")
+
+          def add_component(tag, name, attributes):
+              for item in app.findall(tag):
+                  if item.attrib.get(f"{{{ns}}}name") == name:
+                      return
+              attrs = {f"{{{ns}}}{key}": value for key, value in attributes.items()}
+              attrs[f"{{{ns}}}name"] = name
+              app.append(ET.Element(tag, attrs))
+
+          add_component("service", ".AdhanPlaybackService", {
+              "exported": "false",
+              "foregroundServiceType": "mediaPlayback"
+          })
+
+          add_component("receiver", ".AlarmReceiver", {
+              "enabled": "true",
+              "exported": "false"
+          })
+
+          boot = ET.Element("receiver", {
+              f"{{{ns}}}name": ".BootReceiver",
+              f"{{{ns}}}enabled": "true",
+              f"{{{ns}}}exported": "true"
+          })
+          intent_filter = ET.SubElement(boot, "intent-filter")
+          ET.SubElement(intent_filter, "action", {
+              f"{{{ns}}}name": "android.intent.action.BOOT_COMPLETED"
+          })
+
+          exists = any(
+              item.tag == "receiver" and
+              item.attrib.get(f"{{{ns}}}name") == ".BootReceiver"
+              for item in app.findall("receiver")
+          )
+
+          if not exists:
+              app.append(boot)
+
+          ET.indent(tree, space="    ")
+          tree.write(path, encoding="utf-8", xml_declaration=True)
+          PY
+
 
       - name: Configure Android permissions
         run: |
