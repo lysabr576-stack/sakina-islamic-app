@@ -218,7 +218,6 @@ jobs:
               override fun onBind(intent: Intent?): IBinder? = null
           }
           KOTLIN
-
       - name: Create Android alarm scheduler and receivers
         run: |
           cat > android/app/src/main/kotlin/com/sakina/sakina/AlarmScheduler.kt <<'KOTLIN'
@@ -527,13 +526,12 @@ jobs:
               for item in app.findall("receiver")
           )
 
-                    if not exists:
+          if not exists:
               app.append(boot)
 
           ET.indent(tree, space="    ")
           tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
-
       - name: Configure Android permissions
         run: |
           python3 - <<'PY'
@@ -685,6 +683,3 @@ jobs:
         with:
           name: Sakina-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-
-
-       
