@@ -56,6 +56,7 @@ jobs:
           import android.app.Notification
           import android.app.NotificationChannel
           import android.app.NotificationManager
+          import android.app.PendingIntent
           import android.app.Service
           import android.content.Intent
           import android.content.pm.ServiceInfo
@@ -73,8 +74,15 @@ jobs:
                   const val ACTION_STOP = "com.sakina.sakina.STOP_ADHAN"
                   const val EXTRA_AUDIO_PATH = "audio_path"
                   const val EXTRA_VOLUME = "volume"
-                  private const val CHANNEL_ID = "sakina_adhan_playback"
+                  const val EXTRA_PRAYER = "sakina_prayer"
+                  const val EXTRA_KIND = "sakina_kind"
+                  const val EXTRA_TITLE = "sakina_title"
+                  // قناة جديدة بأهمية عالية (لا يمكن رفع أهمية قناة موجودة)، بلا صوت
+                  // لأن الصوت يشغّله MediaPlayer.
+                  private const val CHANNEL_ID = "sakina_adhan_playback_v2"
                   private const val NOTIFICATION_ID = 7301
+                  private const val PI_FLAGS =
+                      PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
               }
 
               override fun onCreate() {
@@ -98,13 +106,18 @@ jobs:
                       ACTION_PLAY -> {
                           val path = intent.getStringExtra(EXTRA_AUDIO_PATH)
                           val volume = intent.getFloatExtra(EXTRA_VOLUME, 1.0f)
+                          val prayer = intent.getStringExtra(EXTRA_PRAYER) ?: ""
+                          val kind = intent.getStringExtra(EXTRA_KIND) ?: "azan"
+                          val title = intent.getStringExtra(EXTRA_TITLE) ?: "حان وقت الأذان"
+
+                          // يجب استدعاء startForeground فوراً بعد startForegroundService.
+                          startPlaybackNotification(prayer, kind, title)
 
                           if (path.isNullOrBlank()) {
+                              stopForeground(STOP_FOREGROUND_REMOVE)
                               stopSelf()
                               return START_NOT_STICKY
                           }
-
-                          startPlaybackNotification()
                           playFile(path, volume)
                       }
                   }
@@ -112,18 +125,64 @@ jobs:
                   return START_NOT_STICKY
               }
 
-              private fun startPlaybackNotification() {
-                  val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                      Notification.Builder(this, CHANNEL_ID)
-                  } else {
-                      @Suppress("DEPRECATION")
-                      Notification.Builder(this)
+              private fun startPlaybackNotification(
+                  prayer: String,
+                  kind: String,
+                  title: String
+              ) {
+                  val stopPendingIntent = PendingIntent.getService(
+                      this,
+                      0,
+                      Intent(this, AdhanPlaybackService::class.java).apply {
+                          action = ACTION_STOP
+                      },
+                      PI_FLAGS
+                  )
+
+                  // يفتح MainActivity فوق شاشة القفل ويوقظ الشاشة (full-screen intent).
+                  val launchIntent = Intent(this, MainActivity::class.java).apply {
+                      flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                          Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                          Intent.FLAG_ACTIVITY_CLEAR_TOP
+                      putExtra(EXTRA_PRAYER, prayer)
+                      putExtra(EXTRA_KIND, kind)
                   }
+                  val launchPendingIntent = PendingIntent.getActivity(
+                      this,
+                      1,
+                      launchIntent,
+                      PI_FLAGS
+                  )
+
+                  val builder: Notification.Builder =
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          Notification.Builder(this, CHANNEL_ID)
+                      } else {
+                          @Suppress("DEPRECATION")
+                          Notification.Builder(this)
+                      }
+
+                  builder
                       .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
-                      .setContentTitle("سكينة - الأذان")
-                      .setContentText("جاري تشغيل الأذان")
+                      .setContentTitle(title)
+                      .setContentText("اضغط لفتح شاشة الأذان")
                       .setOngoing(true)
-                      .build()
+                      .setCategory(Notification.CATEGORY_ALARM)
+                      .setVisibility(Notification.VISIBILITY_PUBLIC)
+                      .setContentIntent(launchPendingIntent)
+                      .setFullScreenIntent(launchPendingIntent, true)
+                      .addAction(
+                          android.R.drawable.ic_media_pause,
+                          "إيقاف",
+                          stopPendingIntent
+                      )
+
+                  if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                      @Suppress("DEPRECATION")
+                      builder.setPriority(Notification.PRIORITY_MAX)
+                  }
+
+                  val notification = builder.build()
 
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                       startForeground(
@@ -141,9 +200,13 @@ jobs:
                       val channel = NotificationChannel(
                           CHANNEL_ID,
                           "تشغيل الأذان",
-                          NotificationManager.IMPORTANCE_LOW
+                          NotificationManager.IMPORTANCE_HIGH
                       )
-                      channel.description = "إشعار أثناء تشغيل الأذان"
+                      channel.description = "إشعار وشاشة الأذان عند دخول الوقت"
+                      channel.setSound(null, null)
+                      channel.enableVibration(false)
+                      channel.setShowBadge(false)
+                      channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
                       val manager = getSystemService(NotificationManager::class.java)
                       manager.createNotificationChannel(channel)
                   }
@@ -307,6 +370,9 @@ jobs:
                       putExtra(EXTRA_PATH, path)
                       putExtra(EXTRA_VOLUME, volume)
                       putExtra(EXTRA_ID, id)
+                      putExtra(AdhanPlaybackService.EXTRA_PRAYER, event.optString("prayer", ""))
+                      putExtra(AdhanPlaybackService.EXTRA_KIND, event.optString("kind", "azan"))
+                      putExtra(AdhanPlaybackService.EXTRA_TITLE, event.optString("title", ""))
                   }
 
                   val pending = PendingIntent.getBroadcast(
@@ -364,6 +430,18 @@ jobs:
                       action = AdhanPlaybackService.ACTION_PLAY
                       putExtra(AdhanPlaybackService.EXTRA_AUDIO_PATH, path)
                       putExtra(AdhanPlaybackService.EXTRA_VOLUME, volume)
+                      putExtra(
+                          AdhanPlaybackService.EXTRA_PRAYER,
+                          intent.getStringExtra(AdhanPlaybackService.EXTRA_PRAYER) ?: ""
+                      )
+                      putExtra(
+                          AdhanPlaybackService.EXTRA_KIND,
+                          intent.getStringExtra(AdhanPlaybackService.EXTRA_KIND) ?: "azan"
+                      )
+                      putExtra(
+                          AdhanPlaybackService.EXTRA_TITLE,
+                          intent.getStringExtra(AdhanPlaybackService.EXTRA_TITLE) ?: ""
+                      )
                   }
 
                   try {
@@ -387,7 +465,8 @@ jobs:
 
           class BootReceiver : BroadcastReceiver() {
               override fun onReceive(context: Context, intent: Intent) {
-                  if (intent.action == Intent.ACTION_BOOT_COMPLETED) {
+                  if (intent.action == Intent.ACTION_BOOT_COMPLETED ||
+                      intent.action == Intent.ACTION_MY_PACKAGE_REPLACED) {
                       AlarmScheduler.scheduleAll(context)
                   }
               }
@@ -397,10 +476,15 @@ jobs:
           cat > android/app/src/main/kotlin/com/sakina/sakina/MainActivity.kt <<'KOTLIN'
           package com.sakina.sakina
 
+          import android.app.NotificationManager
+          import android.content.Context
           import android.content.Intent
           import android.net.Uri
           import android.os.Build
+          import android.os.Bundle
+          import android.os.PowerManager
           import android.provider.Settings
+          import android.view.WindowManager
           import io.flutter.embedding.android.FlutterActivity
           import io.flutter.embedding.engine.FlutterEngine
           import io.flutter.plugin.common.MethodChannel
@@ -409,14 +493,63 @@ jobs:
 
           class MainActivity : FlutterActivity() {
               private val channelName = "com.sakina.adhan/scheduler"
+              private var channel: MethodChannel? = null
+
+              // "prayer|kind" عندما يُفتح التطبيق من إشعار الأذان، ويقرؤه Dart مرة واحدة.
+              private var pendingAzan: String? = null
+
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState)
+                  captureAzanIntent(intent)
+              }
+
+              override fun onNewIntent(intent: Intent) {
+                  super.onNewIntent(intent)
+                  setIntent(intent)
+                  captureAzanIntent(intent)
+                  val launch = pendingAzan
+                  if (launch != null) {
+                      pendingAzan = null
+                      channel?.invokeMethod("onAzanLaunch", launch)
+                  }
+              }
+
+              private fun captureAzanIntent(intent: Intent?) {
+                  val prayer = intent?.getStringExtra(AdhanPlaybackService.EXTRA_PRAYER)
+                  if (prayer.isNullOrBlank()) return
+                  val kind = intent.getStringExtra(AdhanPlaybackService.EXTRA_KIND) ?: "azan"
+                  pendingAzan = "$prayer|$kind"
+                  // لا نعيد الإطلاق إن أُعيد إنشاء النشاط.
+                  intent.removeExtra(AdhanPlaybackService.EXTRA_PRAYER)
+                  intent.removeExtra(AdhanPlaybackService.EXTRA_KIND)
+                  showOverLockScreen()
+              }
+
+              // إظهار الشاشة فوق القفل وإيقاظ الجهاز، عند فتحه من الأذان فقط.
+              private fun showOverLockScreen() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                      setShowWhenLocked(true)
+                      setTurnScreenOn(true)
+                  } else {
+                      @Suppress("DEPRECATION")
+                      window.addFlags(
+                          WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                              WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                      )
+                  }
+                  window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+              }
 
               override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
                   super.configureFlutterEngine(flutterEngine)
 
-                  MethodChannel(
+                  val methodChannel = MethodChannel(
                       flutterEngine.dartExecutor.binaryMessenger,
                       channelName
-                  ).setMethodCallHandler { call, result ->
+                  )
+                  channel = methodChannel
+
+                  methodChannel.setMethodCallHandler { call, result ->
                       when (call.method) {
                           "scheduleAlarms" -> {
                               try {
@@ -456,6 +589,24 @@ jobs:
                               result.success(true)
                           }
 
+                          "consumeLaunchAzan" -> {
+                              val launch = pendingAzan
+                              pendingAzan = null
+                              result.success(launch)
+                          }
+
+                          "stopAdhan" -> {
+                              try {
+                                  startService(
+                                      Intent(this, AdhanPlaybackService::class.java).apply {
+                                          action = AdhanPlaybackService.ACTION_STOP
+                                      }
+                                  )
+                              } catch (_: Exception) {
+                              }
+                              result.success(true)
+                          }
+
                           "openExactAlarmSettings" -> {
                               try {
                                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -468,6 +619,41 @@ jobs:
                                   result.success(true)
                               } catch (e: Exception) {
                                   result.error("SETTINGS_ERROR", e.message, null)
+                              }
+                          }
+
+                          "requestIgnoreBatteryOptimizations" -> {
+                              try {
+                                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                                      val pm = getSystemService(Context.POWER_SERVICE) as PowerManager
+                                      if (!pm.isIgnoringBatteryOptimizations(packageName)) {
+                                          val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+                                              data = Uri.parse("package:$packageName")
+                                          }
+                                          startActivity(intent)
+                                      }
+                                  }
+                                  result.success(true)
+                              } catch (e: Exception) {
+                                  result.error("BATTERY_ERROR", e.message, null)
+                              }
+                          }
+
+                          // أندرويد 14+ قد يسحب إذن الشاشة الكاملة افتراضياً.
+                          "requestFullScreenIntentPermission" -> {
+                              try {
+                                  if (Build.VERSION.SDK_INT >= 34) {
+                                      val nm = getSystemService(NotificationManager::class.java)
+                                      if (!nm.canUseFullScreenIntent()) {
+                                          val intent = Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+                                              data = Uri.parse("package:$packageName")
+                                          }
+                                          startActivity(intent)
+                                      }
+                                  }
+                                  result.success(true)
+                              } catch (e: Exception) {
+                                  result.error("FULLSCREEN_ERROR", e.message, null)
                               }
                           }
 
@@ -519,6 +705,9 @@ jobs:
           ET.SubElement(intent_filter, "action", {
               f"{{{ns}}}name": "android.intent.action.BOOT_COMPLETED"
           })
+          ET.SubElement(intent_filter, "action", {
+              f"{{{ns}}}name": "android.intent.action.MY_PACKAGE_REPLACED"
+          })
 
           exists = any(
               item.tag == "receiver" and
@@ -553,6 +742,7 @@ jobs:
               "android.permission.FOREGROUND_SERVICE",
               "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
               "android.permission.USE_FULL_SCREEN_INTENT",
+              "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
           ]
           app_idx = next((i for i, c in enumerate(root) if c.tag == "application"), len(root))
           added = 0
