@@ -383,7 +383,73 @@ jobs:
           }
           KOTLIN
 
-          python3 - <<'PY'
+          cat > android/app/src/main/kotlin/com/sakina/sakina/MainActivity.kt <<'KOTLIN'
+          package com.sakina.sakina
+
+          import io.flutter.embedding.android.FlutterActivity
+          import io.flutter.embedding.engine.FlutterEngine
+          import io.flutter.plugin.common.MethodChannel
+          import org.json.JSONArray
+          import org.json.JSONObject
+
+          class MainActivity : FlutterActivity() {
+              private val channelName = "com.sakina.adhan/scheduler"
+
+              override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+                  super.configureFlutterEngine(flutterEngine)
+
+                  MethodChannel(
+                      flutterEngine.dartExecutor.binaryMessenger,
+                      channelName
+                  ).setMethodCallHandler { call, result ->
+                      when (call.method) {
+                          "scheduleAlarms" -> {
+                              try {
+                                  val rawEvents = call.arguments as? List<*>
+                                  val events = JSONArray()
+
+                                  rawEvents?.forEach { raw ->
+                                      val map = raw as? Map<*, *> ?: return@forEach
+                                      val json = JSONObject()
+
+                                      map.forEach { (key, value) ->
+                                          if (key is String) {
+                                              json.put(key, value)
+                                          }
+                                      }
+
+                                      events.put(json)
+                                  }
+
+                                  AlarmScheduler.schedule(
+                                      applicationContext,
+                                      events
+                                  )
+
+                                  result.success(true)
+                              } catch (e: Exception) {
+                                  result.error(
+                                      "SCHEDULE_ERROR",
+                                      e.message,
+                                      null
+                                  )
+                              }
+                          }
+
+                          "cancelAlarms" -> {
+                              AlarmScheduler.cancelAll(applicationContext)
+                              result.success(true)
+                          }
+
+                          else -> result.notImplemented()
+                      }
+                  }
+              }
+          }
+          KOTLIN
+
+
+           python3 - <<'PY'
           import xml.etree.ElementTree as ET
 
           path = "android/app/src/main/AndroidManifest.xml"
