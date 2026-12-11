@@ -46,7 +46,6 @@ jobs:
       - name: Create Android project
         run: flutter create --platforms=android --org com.sakina --project-name sakina .
 
-      
       - name: Create native Android adhan files
         run: |
           mkdir -p android/app/src/main/kotlin/com/sakina/sakina
@@ -305,12 +304,6 @@ jobs:
 
                   val manager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
 
-                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-                      !manager.canScheduleExactAlarms()
-                  ) {
-                      return
-                  }
-
                   val intent = Intent(context, AlarmReceiver::class.java).apply {
                       putExtra(EXTRA_PATH, path)
                       putExtra(EXTRA_VOLUME, volume)
@@ -324,13 +317,32 @@ jobs:
                       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                   )
 
+                  val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+                      manager.canScheduleExactAlarms()
+
                   try {
-                      manager.setExactAndAllowWhileIdle(
-                          AlarmManager.RTC_WAKEUP,
-                          timestamp,
-                          pending
-                      )
+                      if (canExact) {
+                          manager.setExactAndAllowWhileIdle(
+                              AlarmManager.RTC_WAKEUP,
+                              timestamp,
+                              pending
+                          )
+                      } else {
+                          manager.setAndAllowWhileIdle(
+                              AlarmManager.RTC_WAKEUP,
+                              timestamp,
+                              pending
+                          )
+                      }
                   } catch (_: SecurityException) {
+                      try {
+                          manager.setAndAllowWhileIdle(
+                              AlarmManager.RTC_WAKEUP,
+                              timestamp,
+                              pending
+                          )
+                      } catch (_: Exception) {
+                      }
                   }
               }
           }
@@ -386,6 +398,10 @@ jobs:
           cat > android/app/src/main/kotlin/com/sakina/sakina/MainActivity.kt <<'KOTLIN'
           package com.sakina.sakina
 
+          import android.content.Intent
+          import android.net.Uri
+          import android.os.Build
+          import android.provider.Settings
           import io.flutter.embedding.android.FlutterActivity
           import io.flutter.embedding.engine.FlutterEngine
           import io.flutter.plugin.common.MethodChannel
@@ -441,6 +457,21 @@ jobs:
                               result.success(true)
                           }
 
+                          "openExactAlarmSettings" -> {
+                              try {
+                                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                      val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                                          data = Uri.parse("package:$packageName")
+                                          addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                      }
+                                      startActivity(intent)
+                                  }
+                                  result.success(true)
+                              } catch (e: Exception) {
+                                  result.error("SETTINGS_ERROR", e.message, null)
+                              }
+                          }
+
                           else -> result.notImplemented()
                       }
                   }
@@ -448,8 +479,7 @@ jobs:
           }
           KOTLIN
 
-
-           python3 - <<'PY'
+          python3 - <<'PY'
           import xml.etree.ElementTree as ET
 
           path = "android/app/src/main/AndroidManifest.xml"
@@ -497,7 +527,7 @@ jobs:
               for item in app.findall("receiver")
           )
 
-          if not exists:
+                    if not exists:
               app.append(boot)
 
           ET.indent(tree, space="    ")
@@ -524,6 +554,7 @@ jobs:
               "android.permission.WAKE_LOCK",
               "android.permission.FOREGROUND_SERVICE",
               "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
+              "android.permission.USE_FULL_SCREEN_INTENT",
           ]
           app_idx = next((i for i, c in enumerate(root) if c.tag == "application"), len(root))
           added = 0
@@ -654,3 +685,6 @@ jobs:
         with:
           name: Sakina-APK
           path: build/app/outputs/flutter-apk/app-release.apk
+
+
+       
