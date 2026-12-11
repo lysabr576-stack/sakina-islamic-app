@@ -8,10 +8,14 @@ class AzanFullScreen extends StatefulWidget {
   final String prayerKey;
   final RecitationKind kind;
 
+  /// true عندما يشغّل النظام الصوت (خدمة أندرويد) فلا نشغّله هنا.
+  final bool externalPlayback;
+
   const AzanFullScreen({
     super.key,
     required this.prayerKey,
     required this.kind,
+    this.externalPlayback = false,
   });
 
   @override
@@ -31,7 +35,11 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
     super.initState();
     _selectedAudio =
         AzanService.instance.resolveAudioFor(widget.prayerKey, widget.kind);
-    _startPlaybackIfNeeded();
+    if (!widget.externalPlayback &&
+        !AzanService.instance
+            .nativeAudioHandles(widget.prayerKey, widget.kind)) {
+      _startPlaybackIfNeeded();
+    }
   }
 
   Future<void> _startPlaybackIfNeeded() async {

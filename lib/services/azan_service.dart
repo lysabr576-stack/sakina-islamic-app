@@ -246,7 +246,9 @@ class AzanGlobalConfig {
 class AzanService {
   static const MethodChannel _nativeAdhanChannel =
       MethodChannel('com.sakina.adhan/scheduler');
-  AzanService._();
+  AzanService._() {
+    _nativeAdhanChannel.setMethodCallHandler(_onNativeCall);
+  }
   static final AzanService instance = AzanService._();
 
   static const String _configKey = 'sakina_azan_global_config_v3';
@@ -687,7 +689,7 @@ class AzanService {
   double? _latitude;
   double? _longitude;
 
-  static const String _batteryPromptedKey = 'sakina_battery_prompted_v1';
+  static const String _permissionStageKey = 'sakina_permission_stage_v1';
 
   /// عدد الأيام المجدولة مسبقاً. iOS يسمح بـ 64 إشعاراً معلقاً فقط
   /// (5 أيام × 10 أحداث = 50)، وأندرويد لا يحدّ بذلك.
@@ -736,24 +738,79 @@ class AzanService {
     return days;
   }
 
-  /// يطلب مرة واحدة فقط استثناء التطبيق من توفير البطارية، لأن بعض
-  /// الأجهزة (Xiaomi وHuawei وSamsung) تقتل المنبهات وإلا.
-  Future<void> _requestBatteryExemptionOnce() async {
+  /// يطلب أذونات أندرويد الإضافية على مراحل (واحد في كل تشغيل) حتى لا
+  /// تتراكم شاشات النظام فوق بعضها:
+  /// 1) استثناء البطارية، 2) إذن الشاشة الكاملة (أندرويد 14+).
+  Future<void> _requestOptionalPermissionsStepwise() async {
     if (!Platform.isAndroid) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      if (prefs.getBool(_batteryPromptedKey) ?? false) return;
-      await prefs.setBool(_batteryPromptedKey, true);
-      await _nativeAdhanChannel
-          .invokeMethod<bool>('requestIgnoreBatteryOptimizations');
+      final stage = prefs.getInt(_permissionStageKey) ?? 0;
+      if (stage == 0) {
+        await prefs.setInt(_permissionStageKey, 1);
+        await _nativeAdhanChannel
+            .invokeMethod<bool>('requestIgnoreBatteryOptimizations');
+      } else if (stage == 1) {
+        await prefs.setInt(_permissionStageKey, 2);
+        await _nativeAdhanChannel
+            .invokeMethod<bool>('requestFullScreenIntentPermission');
+      }
     } catch (e) {
-      debugPrint('Battery exemption request failed: $e');
+      debugPrint('Optional permission request failed: $e');
     }
   }
+
   String? _lastTrackedDay;
   bool _initialized = false;
 
-  void Function(String prayerKey, RecitationKind kind)? onTriggerFullScreen;
+  /// [externalPlayback] = true يعني أن الصوت يشغّله النظام (خدمة أندرويد)،
+  /// فلا يجوز للشاشة تشغيله مرة ثانية.
+  void Function(
+    String prayerKey,
+    RecitationKind kind, {
+    bool externalPlayback,
+  })? onTriggerFullScreen;
+
+  // أحداث لها صوت أصلي مجدول في أندرويد: prayer|kind|yyyymmdd
+  final Set<String> _nativeAudioKeys = <String>{};
+
+  String _nativeKey(String prayerKey, RecitationKind kind, DateTime t) =>
+      '$prayerKey|${kind.name}|${t.year}${t.month.toString().padLeft(2, '0')}'
+      '${t.day.toString().padLeft(2, '0')}';
+
+  /// هل سيشغّل أندرويد صوت هذا الحدث بنفسه (لتجنب التشغيل المزدوج)؟
+  bool nativeAudioHandles(String prayerKey, RecitationKind kind) =>
+      Platform.isAndroid &&
+      _nativeAudioKeys.contains(_nativeKey(prayerKey, kind, DateTime.now()));
+
+  Future<dynamic> _onNativeCall(MethodCall call) async {
+    if (call.method == 'onAzanLaunch') {
+      _dispatchNativeLaunch(call.arguments as String?);
+    }
+  }
+
+  void _dispatchNativeLaunch(String? raw) {
+    if (raw == null || !raw.contains('|')) return;
+    final parts = raw.split('|');
+    if (parts.length != 2) return;
+    final kind = parts[1] == RecitationKind.iqamah.name
+        ? RecitationKind.iqamah
+        : RecitationKind.azan;
+    onTriggerFullScreen?.call(parts[0], kind, externalPlayback: true);
+  }
+
+  /// يُستدعى عند فتح الشاشة الرئيسية: إن فُتح التطبيق من إشعار الأذان
+  /// (وهو مغلق أو الشاشة مقفلة) تُعرض شاشة الأذان فوراً.
+  Future<void> checkLaunchFromNative() async {
+    if (!Platform.isAndroid) return;
+    try {
+      final raw =
+          await _nativeAdhanChannel.invokeMethod<String>('consumeLaunchAzan');
+      _dispatchNativeLaunch(raw);
+    } catch (e) {
+      debugPrint('consumeLaunchAzan failed: $e');
+    }
+  }
 
   final ValueNotifier<AzanGlobalConfig> configNotifier =
       ValueNotifier<AzanGlobalConfig>(AzanGlobalConfig.initial());
@@ -761,6 +818,7 @@ class AzanService {
   final ValueNotifier<String?> activeAudioIdNotifier =
       ValueNotifier<String?>(null);
   final ValueNotifier<String?> lastErrorNotifier = ValueNotifier<String?>(null);
+
 
   Future<void> init() async {
     if (_initialized) return;
@@ -801,7 +859,7 @@ class AzanService {
     );
 
     await requestPermissionsIfNeeded(openExactAlarmSettingsIfDenied: false);
-    await _requestBatteryExemptionOnce();
+    await _requestOptionalPermissionsStepwise();
     await _ensureCurrentDayState();
     _initialized = true;
   }
@@ -1220,7 +1278,15 @@ class AzanService {
       );
     }
 
-    onTriggerFullScreen?.call(prayerKey, kind);
+    final nativeHandles = nativeAudioHandles(prayerKey, kind);
+    onTriggerFullScreen?.call(
+      prayerKey,
+      kind,
+      externalPlayback: nativeHandles,
+    );
+
+    // الصوت يشغّله النظام عبر خدمة أندرويد: لا نشغّله هنا لتفادي الصدى.
+    if (nativeHandles) return;
 
     final played = await playAudioOption(option);
     if (!played) {
@@ -1246,6 +1312,11 @@ class AzanService {
       await _player.stop();
       activeAudioIdNotifier.value = null;
     } catch (_) {}
+    if (Platform.isAndroid) {
+      try {
+        await _nativeAdhanChannel.invokeMethod<bool>('stopAdhan');
+      } catch (_) {}
+    }
   }
 
   MapEntry<String, DateTime>? _findNextPrayer(Map<String, DateTime> times) {
@@ -1380,6 +1451,7 @@ class AzanService {
     const channelId = 'sakina_global_azan_iqamah_scheduled';
 
     final List<Map<String, dynamic>> nativeEvents = [];
+    _nativeAudioKeys.clear();
 
     final dayBatches = <Map<String, DateTime>>[
       todayPrayerTimes,
@@ -1445,11 +1517,18 @@ class AzanService {
                 'audioPath': nativeAudioPath,
                 'volume': cfg.volume,
                 'id': azanId,
+                'prayer': prayerKey,
+                'kind': RecitationKind.azan.name,
+                'title': 'حان وقت أذان $prayerLabel',
               });
+              _nativeAudioKeys.add(
+                _nativeKey(prayerKey, RecitationKind.azan, prayerTime),
+              );
             }
           }
 
-          await _notifications.zonedSchedule(
+          // عند وجود صوت أصلي يتكفل به إشعار الخدمة، فلا إشعار مكرر.
+          if (nativeAudioPath == null) await _notifications.zonedSchedule(
             azanId,
             'حان وقت أذان $prayerLabel',
             '${azanAudio.title} · ${azanAudio.region}',
@@ -1497,11 +1576,17 @@ class AzanService {
                 'audioPath': nativeAudioPath,
                 'volume': cfg.volume,
                 'id': iqamahId,
+                'prayer': prayerKey,
+                'kind': RecitationKind.iqamah.name,
+                'title': 'حان وقت إقامة $prayerLabel',
               });
+              _nativeAudioKeys.add(
+                _nativeKey(prayerKey, RecitationKind.iqamah, iqamahTime),
+              );
             }
           }
 
-          await _notifications.zonedSchedule(
+          if (nativeAudioPath == null) await _notifications.zonedSchedule(
             iqamahId,
             'حان وقت إقامة $prayerLabel',
             '${iqamahAudio.title} · ${iqamahAudio.region}',
@@ -1540,6 +1625,8 @@ class AzanService {
         );
       } catch (e) {
         debugPrint('Native alarm scheduling failed: $e');
+        // فشلت الجدولة الأصلية: يعود Dart لتشغيل الصوت بنفسه.
+        _nativeAudioKeys.clear();
       }
     }
   }
