@@ -449,6 +449,34 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                 onChanged: (v) =>
                     _updateConfig(_config.copyWith(autoIqamahEnabled: v)),
               ),
+              SwitchListTile(
+                value: _config.showCountdownTimer,
+                activeThumbColor: goldBright,
+                activeTrackColor: gold.withValues(alpha: 0.45),
+                title: Text(
+                  'إشعار العد التنازلي الدائم',
+                  style: GoogleFonts.cairo(
+                    color: Colors.white,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                subtitle: Text(
+                  'إظهار أو إخفاء إشعار الوقت المتبقي على الصلاة القادمة',
+                  style: GoogleFonts.cairo(
+                    color: Colors.white70,
+                    fontSize: 11.5,
+                  ),
+                ),
+                onChanged: (v) async {
+                  await AzanService.instance.setCountdownTimerVisible(v);
+                  if (!mounted) return;
+                  setState(() {
+                    _config = AzanService.instance.configNotifier.value;
+                  });
+                  widget.onConfigChanged?.call();
+                },
+              ),
             ],
           ),
         ),
@@ -484,52 +512,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
-                items: azanOptions
-                    .map(
-                      (a) => DropdownMenuItem(
-                        value: a.id,
-                        child: Text(
-                          '${a.title} (${a.region})',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.cairo(fontSize: 12.5),
-                        ),
-                      ),
-                    )
-                    .toList(),
-                onChanged: (v) {
-                  if (v != null) {
-                    _updateConfig(_config.copyWith(defaultAzanId: v));
-                  }
-                },
-              ),
-              const SizedBox(height: 14),
-              Text(
-                'الصوت الأساسي للإقامة (من 20 صوت إقامة)',
-                style: GoogleFonts.cairo(
-                  color: goldBright,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<String>(
-                                value: _config.defaultAzanId,
-                isExpanded: true,
-                dropdownColor: cardBottom,
-                style: GoogleFonts.cairo(color: Colors.white, fontSize: 12.5),
-                decoration: InputDecoration(
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: BorderSide(color: gold.withValues(alpha: 0.4)),
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                ),
-                items: azanOptions
+                                items: azanOptions
                     .map(
                       (a) => DropdownMenuItem(
                         value: a.id,
@@ -1027,7 +1010,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                       dropdownColor: cardTop,
                       style:
                           GoogleFonts.cairo(color: Colors.white, fontSize: 12.5),
-                      decoration                      : InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'مؤذن الأذان',
                         labelStyle: GoogleFonts.cairo(color: Colors.white70),
                         border: OutlineInputBorder(
@@ -1041,7 +1024,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                             'الافتراضي العام / الفجر',
                             overflow: TextOverflow.ellipsis,
                             style: GoogleFonts.cairo(fontSize: 12.5),
-                          ),
+                                                    ),
                         ),
                         ...azanOptions.map(
                           (a) => DropdownMenuItem<String?>(
