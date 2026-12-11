@@ -17,8 +17,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'arabesque_background.dart';
 import 'islamic_services_screen.dart';
-// TODO: استورد هنا ملف شاشة الأذان الكاملة لديك إذا كان في ملف منفصل
-// import 'azan_full_screen.dart';
+import 'azan_full_screen.dart';
+
 
 const String _homeBgAssetPath = 'assets/images/CustomScrollView.png';
 
