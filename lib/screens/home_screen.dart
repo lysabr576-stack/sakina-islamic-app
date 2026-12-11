@@ -11,11 +11,14 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:http/http.dart' as http;
 import 'package:quran/quran.dart' as quran;
 import 'package:sakina/app_colors.dart';
+import 'package:sakina/services/azan_service.dart';
 import 'package:sakina/services/prayer_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'arabesque_background.dart';
 import 'islamic_services_screen.dart';
+// TODO: استورد هنا ملف شاشة الأذان الكاملة لديك إذا كان في ملف منفصل
+// import 'azan_full_screen.dart';
 
 const String _homeBgAssetPath = 'assets/images/CustomScrollView.png';
 
@@ -184,13 +187,78 @@ class _HomeScreenState extends State<HomeScreen> {
   _PrayerBoardState? _prayerBoard;
   bool loading = true;
   String city = _fallbackCity;
+  bool _isFullScreenOpen = false;
 
   @override
   void initState() {
     super.initState();
+    AzanService.instance.onTriggerFullScreen = _handleFullScreenAzan;
     _load(showFeedback: false);
   }
 
+  @override
+  void dispose() {
+    if (AzanService.instance.onTriggerFullScreen == _handleFullScreenAzan) {
+      AzanService.instance.onTriggerFullScreen = null;
+    }
+    super.dispose();
+  }
+
+  void _handleFullScreenAzan(String prayerKey, RecitationKind kind) {
+    if (!mounted || _isFullScreenOpen) return;
+    _isFullScreenOpen = true;
+
+    // استبدل AzanFullScreen باسم شاشة الأذان الكاملة لديك إذا كان مختلفاً
+    Navigator.of(context)
+        .push(
+      MaterialPageRoute<void>(
+        builder: (_) => AzanFullScreen(
+          prayerKey: prayerKey,
+          kind: kind,
+        ),
+      ),
+    )
+        .whenComplete(() {
+      _isFullScreenOpen = false;
+    });
+  }
+
+  Map<String, DateTime> _buildTodayPrayerTimesMap(_PrayerBoardState board) {
+    final now = DateTime.now();
+    final result = <String, DateTime>{};
+
+    const nameToKey = <String, String>{
+      'الفجر': 'fajr',
+      'الظهر': 'dhuhr',
+      'العصر': 'asr',
+      'المغرب': 'maghrib',
+      'العشاء': 'isha',
+    };
+
+    for (final p in board.prayers) {
+      final key = nameToKey[p.name];
+      final tod = _parseTimeOfDay(p.time);
+      if (key != null && tod != null) {
+        result[key] = DateTime(
+          now.year,
+          now.month,
+          now.day,
+          tod.hour,
+          tod.minute,
+        );
+      }
+    }
+    return result;
+  }
+
+  Future<void> _syncAzanService(_PrayerBoardState board) async {
+    try {
+      final timesMap = _buildTodayPrayerTimesMap(board);
+      if (timesMap.isNotEmpty) {
+        await AzanService.instance.syncWithExistingPrayerTimes(timesMap);
+      }
+    } catch (_) {}
+  }
   String _twoDigits(int n) => n.toString().padLeft(2, '0');
 
   String _formatClock(DateTime dt) {
@@ -302,6 +370,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     if (resolved != null) {
       await _saveCached(resolved);
+      await _syncAzanService(resolved);
     }
 
     if (!mounted) return;
@@ -665,7 +734,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       style: GoogleFonts.cairo(
                         color: const Color(0xFFE8CE82).withValues(alpha: 0.90),
                         fontSize: 10.5,
-                           fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w600,
                         height: 1.25,
                       ),
                     ),
@@ -716,6 +785,61 @@ class _TopGreetingHeader extends StatelessWidget {
                   color: goldBright,
                   size: 19,
                 ),
+              ),
+              const SizedBox(width: 8),
+              ValueListenableBuilder<AzanGlobalConfig>(
+                valueListenable: AzanService.instance.configNotifier,
+                builder: (context, cfg, _) {
+                  final active = cfg.showCountdownTimer;
+                  return Tooltip(
+                    message: active
+                        ? 'إخفاء إشعار العد التنازلي'
+                        : 'إظهار إشعار العد التنازلي',
+                    child: InkWell(
+                      onTap: () {
+                        AzanService.instance.setCountdownTimerVisible(!active);
+                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              !active
+                                  ? 'تم تفعيل إشعار العد التنازلي الدائم'
+                                  : 'تم إخفاء إشعار العد التنازلي الدائم',
+                              textDirection: ui.TextDirection.rtl,
+                              style: GoogleFonts.cairo(color: Colors.white),
+                            ),
+                            behavior: SnackBarBehavior.floating,
+                            duration: const Duration(seconds: 2),
+                          ),
+                        );
+                      },
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: active
+                              ? goldBase.withValues(alpha: 0.24)
+                              : const Color(0xFF0A2419).withValues(alpha: 0.78),
+                          border: Border.all(
+                            color: goldBase.withValues(
+                              alpha: active ? 0.90 : 0.45,
+                            ),
+                            width: 1.2,
+                          ),
+                        ),
+                        child: Icon(
+                          active
+                              ? Icons.timer_rounded
+                              : Icons.timer_off_outlined,
+                          color: goldBright,
+                          size: 18,
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
               const Spacer(),
               Text(
@@ -1168,7 +1292,7 @@ class _PrayerArchFramePainter extends CustomPainter {
         size.width * 0.5 + archShoulder,
         0,
       )
-      ..lineTo(size.width - r, 0)
+            ..lineTo(size.width - r, 0)
       ..quadraticBezierTo(size.width, 0, size.width, r)
       ..lineTo(size.width, size.height - r)
       ..quadraticBezierTo(size.width, size.height, size.width - r, size.height)
@@ -1947,7 +2071,7 @@ class _StarPainter extends CustomPainter {
         final angle = angleOffset + i * (math.pi / 2);
         final point = Offset(
           center.dx + radius * math.cos(angle),
-           center.dy + radius * math.sin(angle),
+                    center.dy + radius * math.sin(angle),
         );
         if (i == 0) {
           path.moveTo(point.dx, point.dy);
@@ -1964,5 +2088,3 @@ class _StarPainter extends CustomPainter {
   bool shouldRepaint(covariant _StarPainter oldDelegate) =>
       oldDelegate.color != color;
 }
-
-    
