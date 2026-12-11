@@ -20,7 +20,7 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
   static const Color gold = Color(0xFFD9BE6B);
   static const Color goldBright = Color(0xFFE8CE82);
 
-  AzanConfig _config = AzanConfig.initial();
+  AzanGlobalConfig _config = AzanGlobalConfig.initial();
   bool _loading = true;
 
   @override
@@ -31,7 +31,7 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
 
   @override
   void dispose() {
-    AzanService.instance.stopAzan();
+    AzanService.instance.stopAudio();
     super.dispose();
   }
 
@@ -44,7 +44,7 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
     });
   }
 
-  Future<void> _update(AzanConfig next) async {
+  Future<void> _update(AzanGlobalConfig next) async {
     setState(() => _config = next);
     await AzanService.instance.saveConfig(next);
     widget.onConfigChanged?.call();
@@ -62,6 +62,9 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final azanOptions =
+        AzanService.globalAudios.where((a) => a.supportsAzan).toList();
+
     return Directionality(
       textDirection: ui.TextDirection.rtl,
       child: Scaffold(
@@ -85,7 +88,7 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                 return IconButton(
                   tooltip: 'إيقاف الصوت',
                   icon: const Icon(Icons.stop_circle_outlined, color: goldBright),
-                  onPressed: () => AzanService.instance.stopAzan(),
+                  onPressed: () => AzanService.instance.stopAudio(),
                 );
               },
             ),
@@ -97,28 +100,63 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                     decoration: _cardDecoration(),
-                    child: SwitchListTile(
-                      value: _config.autoAzanEnabled,
-                      activeThumbColor: goldBright,
-                      activeTrackColor: gold.withValues(alpha: 0.45),
-                      title: Text(
-                        'تشغيل الأذان التلقائي',
-                        style: GoogleFonts.cairo(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          value: _config.autoAzanEnabled,
+                          activeThumbColor: goldBright,
+                          activeTrackColor: gold.withValues(alpha: 0.45),
+                          title: Text(
+                            'تشغيل الأذان التلقائي',
+                            style: GoogleFonts.cairo(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'يربط التنبيه تلقائيًا بمواقيت الصلاة الحالية في التطبيق',
+                            style: GoogleFonts.cairo(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                          onChanged: (v) =>
+                              _update(_config.copyWith(autoAzanEnabled: v)),
                         ),
-                      ),
-                      subtitle: Text(
-                        'يربط التنبيه تلقائيًا بمواقيت الصلاة الحالية في التطبيق',
-                        style: GoogleFonts.cairo(
-                          color: Colors.white70,
-                          fontSize: 12,
+                        const Divider(color: Colors.white12),
+                        SwitchListTile(
+                          value: _config.showCountdownTimer,
+                          activeThumbColor: goldBright,
+                          activeTrackColor: gold.withValues(alpha: 0.45),
+                          title: Text(
+                            'إشعار العد التنازلي الدائم',
+                            style: GoogleFonts.cairo(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          subtitle: Text(
+                            'إظهار أو إخفاء إشعار الوقت المتبقي على الصلاة القادمة',
+                            style: GoogleFonts.cairo(
+                              color: Colors.white70,
+                              fontSize: 12,
+                            ),
+                          ),
+                          onChanged: (v) async {
+                            await AzanService.instance
+                                .setCountdownTimerVisible(v);
+                            if (!mounted) return;
+                            setState(() {
+                              _config =
+                                  AzanService.instance.configNotifier.value;
+                            });
+                            widget.onConfigChanged?.call();
+                          },
                         ),
-                      ),
-                      onChanged: (v) =>
-                          _update(_config.copyWith(autoAzanEnabled: v)),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -138,7 +176,7 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                         ),
                         const SizedBox(height: 10),
                         DropdownButtonFormField<String>(
-                          initialValue: _config.defaultMuezzinId,
+                          value: _config.defaultAzanId,
                           dropdownColor: cardBottom,
                           style: GoogleFonts.cairo(color: Colors.white),
                           decoration: InputDecoration(
@@ -152,17 +190,20 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                               borderRadius: BorderRadius.circular(14),
                             ),
                           ),
-                          items: AzanService.muezzins
+                          items: azanOptions
                               .map(
                                 (m) => DropdownMenuItem(
                                   value: m.id,
-                                  child: Text(m.name),
+                                  child: Text(
+                                    m.title,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 ),
                               )
                               .toList(),
                           onChanged: (val) {
                             if (val == null) return;
-                            _update(_config.copyWith(defaultMuezzinId: val));
+                            _update(_config.copyWith(defaultAzanId: val));
                           },
                         ),
                         const SizedBox(height: 10),
@@ -171,10 +212,12 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                           child: OutlinedButton.icon(
                             style: OutlinedButton.styleFrom(
                               foregroundColor: goldBright,
-                              side: BorderSide(color: gold.withValues(alpha: 0.6)),
+                              side: BorderSide(
+                                color: gold.withValues(alpha: 0.6),
+                              ),
                             ),
                             onPressed: () => AzanService.instance
-                                .previewMuezzin(_config.defaultMuezzinId),
+                                .previewAudio(_config.defaultAzanId),
                             icon: const Icon(Icons.volume_up_rounded, size: 18),
                             label: Text(
                               'معاينة الصوت',
@@ -194,7 +237,7 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                       children: [
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          value: _config.useSeparateFajrMuezzin,
+                          value: _config.useSeparateFajrAzan,
                           activeThumbColor: goldBright,
                           activeTrackColor: gold.withValues(alpha: 0.45),
                           title: Text(
@@ -212,13 +255,13 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                             ),
                           ),
                           onChanged: (v) => _update(
-                            _config.copyWith(useSeparateFajrMuezzin: v),
+                            _config.copyWith(useSeparateFajrAzan: v),
                           ),
                         ),
-                        if (_config.useSeparateFajrMuezzin) ...[
+                        if (_config.useSeparateFajrAzan) ...[
                           const SizedBox(height: 8),
                           DropdownButtonFormField<String>(
-                            initialValue: _config.fajrMuezzinId,
+                            value: _config.fajrAzanId,
                             dropdownColor: cardBottom,
                             style: GoogleFonts.cairo(color: Colors.white),
                             decoration: InputDecoration(
@@ -232,17 +275,20 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                             ),
-                            items: AzanService.muezzins
+                            items: azanOptions
                                 .map(
                                   (m) => DropdownMenuItem(
                                     value: m.id,
-                                    child: Text(m.name),
+                                    child: Text(
+                                      m.title,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
                                   ),
                                 )
                                 .toList(),
                             onChanged: (val) {
                               if (val == null) return;
-                              _update(_config.copyWith(fajrMuezzinId: val));
+                              _update(_config.copyWith(fajrAzanId: val));
                             },
                           ),
                         ],
@@ -305,11 +351,16 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                         ...AzanService.prayerArabicNames.entries.map((entry) {
                           final key = entry.key;
                           final label = entry.value;
-                          final enabled = _config.enabledPrayers[key] ?? true;
+                          final rule = _config.prayerRules[key] ??
+                              const PrayerCustomRule(
+                                azanEnabled: true,
+                                iqamahEnabled: true,
+                                iqamahDelayMinutes: 15,
+                              );
 
                           return SwitchListTile(
                             contentPadding: EdgeInsets.zero,
-                            value: enabled,
+                            value: rule.azanEnabled,
                             activeThumbColor: goldBright,
                             activeTrackColor: gold.withValues(alpha: 0.45),
                             title: Text(
@@ -317,11 +368,12 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                               style: GoogleFonts.cairo(color: Colors.white),
                             ),
                             onChanged: (val) {
-                              final updatedMap = Map<String, bool>.from(
-                                _config.enabledPrayers,
-                              )..[key] = val;
+                              final updatedRules =
+                                  Map<String, PrayerCustomRule>.from(
+                                _config.prayerRules,
+                              )..[key] = rule.copyWith(azanEnabled: val);
                               _update(
-                                _config.copyWith(enabledPrayers: updatedMap),
+                                _config.copyWith(prayerRules: updatedRules),
                               );
                             },
                           );
