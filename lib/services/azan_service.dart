@@ -242,6 +242,8 @@ class AzanGlobalConfig {
   }
 }
 class AzanService {
+    static const MethodChannel _nativeAdhanChannel =
+      MethodChannel('com.sakina.adhan/scheduler');
   AzanService._();
   static final AzanService instance = AzanService._();
 
