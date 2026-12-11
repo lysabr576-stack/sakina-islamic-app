@@ -733,8 +733,7 @@ class AzanService {
       onDidReceiveNotificationResponse: _handleNotificationResponse,
     );
 
-        await requestPermissionsIfNeeded(openExactAlarmSettingsIfDenied: false);
-    
+    await requestPermissionsIfNeeded(openExactAlarmSettingsIfDenied: false);
     await _ensureCurrentDayState();
     _initialized = true;
   }
@@ -751,13 +750,39 @@ class AzanService {
     onTriggerFullScreen?.call(prayerKey, kind);
   }
 
-  Future<void> requestPermissionsIfNeeded() async {
+  Future<bool> canScheduleExactAlarms() async {
+    if (!Platform.isAndroid) return true;
+    final androidPlugin = _notifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+    if (androidPlugin == null) return true;
+    try {
+      final granted = await androidPlugin.canScheduleExactAlarms();
+      return granted ?? true;
+    } catch (_) {
+      return true;
+    }
+  }
+
+  Future<void> requestPermissionsIfNeeded({
+    bool openExactAlarmSettingsIfDenied = false,
+  }) async {
     if (Platform.isAndroid) {
       final androidPlugin = _notifications
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>();
       await androidPlugin?.requestNotificationsPermission();
-      await androidPlugin?.requestExactAlarmsPermission();
+
+      final canExact = await canScheduleExactAlarms();
+      if (!canExact) {
+        await androidPlugin?.requestExactAlarmsPermission();
+        if (openExactAlarmSettingsIfDenied && !await canScheduleExactAlarms()) {
+          try {
+            await _nativeAdhanChannel
+                .invokeMethod<void>('openExactAlarmSettings');
+          } catch (_) {}
+        }
+      }
     } else if (Platform.isIOS) {
       final iosPlugin = _notifications
           .resolvePlatformSpecificImplementation<
@@ -767,6 +792,16 @@ class AzanService {
         badge: true,
         sound: true,
       );
+    }
+  }
+
+  Future<void> onAppResumed() async {
+    if (!_initialized) return;
+    await _ensureCurrentDayState();
+    if (_latestPrayerTimes.isNotEmpty) {
+      await _scheduleBackgroundEvents(_latestPrayerTimes);
+      startPersistentCountdownNotification(_latestPrayerTimes);
+      await _checkAndTriggerDueEvents(_latestPrayerTimes);
     }
   }
 
@@ -1227,7 +1262,7 @@ class AzanService {
     required String body,
     String? payload,
   }) async {
-    const channelId = 'sakina_global_azan_iqamah_channel';
+        const channelId = 'sakina_global_azan_iqamah_channel';
     const androidDetails = AndroidNotificationDetails(
       channelId,
       'الأذان والإقامة',
@@ -1262,14 +1297,14 @@ class AzanService {
     final now = DateTime.now();
     const channelId = 'sakina_global_azan_iqamah_scheduled';
 
-    final List<Map<String, dynamic>> nativeEvents = [];
+    final List> nativeEvents = [];
 
     for (final entry in todayPrayerTimes.entries) {
       final prayerKey = entry.key;
       final prayerTime = entry.value;
       final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
 
-            final rule = cfg.prayerRules[prayerKey] ??
+      final rule = cfg.prayerRules[prayerKey] ??
           const PrayerCustomRule(
             azanEnabled: true,
             iqamahEnabled: true,
