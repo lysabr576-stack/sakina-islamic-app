@@ -909,6 +909,64 @@ class AzanService {
     }
     return null;
   }
+  
+  Future<String?> _prepareNativeAudioFile(
+  GlobalAudioOption option,
+) async {
+  try {
+    final availableAssets = await _getAvailableBundledAudioAssets();
+
+    final directory = await getApplicationDocumentsDirectory();
+    final audioDirectory = Directory(
+      '${directory.path}/sakina_native_audio',
+    );
+
+    if (!await audioDirectory.exists()) {
+      await audioDirectory.create(recursive: true);
+    }
+
+    final safeId = option.id.replaceAll(
+      RegExp(r'[^a-zA-Z0-9_-]'),
+      '_',
+    );
+
+    if (availableAssets.contains(option.assetPath)) {
+      final byteData = await rootBundle.load(option.assetPath);
+
+      final file = File(
+        '${audioDirectory.path}/$safeId.mp3',
+      );
+
+      await file.writeAsBytes(
+        byteData.buffer.asUint8List(
+          byteData.offsetInBytes,
+          byteData.lengthInBytes,
+        ),
+        flush: true,
+      );
+
+      return file.path;
+    }
+
+    final downloadedFile = await _resolveOrDownloadAudioFile(option);
+
+    if (downloadedFile == null ||
+        !await downloadedFile.exists() ||
+        await downloadedFile.length() <= 1024) {
+      return null;
+    }
+
+    final nativeFile = File(
+      '${audioDirectory.path}/$safeId.mp3',
+    );
+
+    await downloadedFile.copy(nativeFile.path);
+
+    return nativeFile.path;
+  } catch (e) {
+    debugPrint('Native audio preparation failed: $e');
+    return null;
+  }
 
   Future<bool> playAudioOption(GlobalAudioOption option) async {
     await init();
