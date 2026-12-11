@@ -1320,7 +1320,7 @@ class AzanService {
 
     final List<Map<String, dynamic>> nativeEvents = [];
 
-final List<List<Map<String, dynamic>>> dayBatches = [
+final List<Map<String, DateTime>> dayBatches = [
       todayPrayerTimes,
       if (tomorrowPrayerTimes != null && tomorrowPrayerTimes.isNotEmpty)
         tomorrowPrayerTimes,
