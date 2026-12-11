@@ -757,7 +757,7 @@ class AzanService {
             AndroidFlutterLocalNotificationsPlugin>();
     if (androidPlugin == null) return true;
     try {
-      final granted = await androidPlugin.canScheduleExactAlarms();
+      final granted = await androidPlugin.canScheduleExactNotifications();
       return granted ?? true;
     } catch (_) {
       return true;
@@ -1318,9 +1318,9 @@ class AzanService {
     final now = DateTime.now();
     const channelId = 'sakina_global_azan_iqamah_scheduled';
 
-    final List> nativeEvents = [];
+    final List<Map<String, dynamic>> nativeEvents = [];
 
-    final List> dayBatches = [
+final List<List<Map<String, dynamic>>> dayBatches = [
       todayPrayerTimes,
       if (tomorrowPrayerTimes != null && tomorrowPrayerTimes.isNotEmpty)
         tomorrowPrayerTimes,
