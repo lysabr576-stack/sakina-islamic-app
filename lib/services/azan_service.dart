@@ -797,7 +797,15 @@ class AzanService {
     if (!_initialized) return;
     await _ensureCurrentDayState();
     if (_latestPrayerTimes.isNotEmpty) {
-      await _scheduleBackgroundEvents(_latestPrayerTimes);
+      // يجب تمرير مواقيت الغد أيضاً، وإلا يمسح scheduleAlarms الأصلي
+      // (cancelAll ثم جدولة اليوم فقط) أذان الغد عند كل عودة للتطبيق.
+      await _scheduleBackgroundEvents(
+        _latestPrayerTimes,
+        tomorrowPrayerTimes: {
+          for (final entry in _latestPrayerTimes.entries)
+            entry.key: entry.value.add(const Duration(days: 1)),
+        },
+      );
       startPersistentCountdownNotification(_latestPrayerTimes);
       await _checkAndTriggerDueEvents(_latestPrayerTimes);
     }
