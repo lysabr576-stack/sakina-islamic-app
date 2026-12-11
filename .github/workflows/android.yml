@@ -1,4 +1,4 @@
-name: Build Sakina APK
+Name: Build Sakina APK
 
 on:
   push:
@@ -63,6 +63,9 @@ jobs:
               "android.permission.SCHEDULE_EXACT_ALARM",
               "android.permission.RECEIVE_BOOT_COMPLETED",
               "android.permission.WAKE_LOCK",
+              "android.permission.USE_FULL_SCREEN_INTENT",
+              "android.permission.SYSTEM_ALERT_WINDOW",
+              "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
           ]
           app_idx = next((i for i, c in enumerate(root) if c.tag == "application"), len(root))
           added = 0
@@ -70,6 +73,15 @@ jobs:
               if p not in existing:
                   root.insert(app_idx + added, ET.Element("uses-permission", {f"{{{ns}}}name": p}))
                   added += 1
+
+          app = root.find("application")
+          if app is not None:
+              for act in app.findall("activity"):
+                  act_name = act.attrib.get(f"{{{ns}}}name", "")
+                  if act_name.endswith("MainActivity") or act_name == ".MainActivity":
+                      act.set(f"{{{ns}}}showWhenLocked", "true")
+                      act.set(f"{{{ns}}}turnScreenOn", "true")
+
           ET.indent(tree, space="    ")
           tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
@@ -157,4 +169,3 @@ jobs:
         with:
           name: Sakina-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-          
