@@ -1051,14 +1051,36 @@ class AzanService {
       return false;
     }
   }
+  int _buildScheduleId(
+    String prayerKey,
+    RecitationKind kind,
+    DateTime targetTime,
+  ) {
+    final dayStamp =
+        '${targetTime.year}${targetTime.month.toString().padLeft(2, '0')}${targetTime.day.toString().padLeft(2, '0')}';
+    return '${prayerKey}_${kind.name}_$dayStamp'.hashCode & 0x7fffffff;
+  }
 
   Future<void> syncWithExistingPrayerTimes(
-    Map<String, DateTime> todayPrayerTimes,
-  ) async {
+    Map<String, DateTime> todayPrayerTimes, {
+    Map<String, DateTime>? tomorrowPrayerTimes,
+  }) async {
     await init();
     _latestPrayerTimes = Map<String, DateTime>.from(todayPrayerTimes);
+
+    final resolvedTomorrowTimes = <String, DateTime>{
+      if (tomorrowPrayerTimes != null)
+        ...tomorrowPrayerTimes
+      else
+        for (final entry in todayPrayerTimes.entries)
+          entry.key: entry.value.add(const Duration(days: 1)),
+    };
+
     await _ensureCurrentDayState();
-    await _scheduleBackgroundEvents(todayPrayerTimes);
+    await _scheduleBackgroundEvents(
+      todayPrayerTimes,
+      tomorrowPrayerTimes: resolvedTomorrowTimes,
+    );
     startPersistentCountdownNotification(todayPrayerTimes);
 
     _tickTimer?.cancel();
@@ -1262,7 +1284,7 @@ class AzanService {
     required String body,
     String? payload,
   }) async {
-        const channelId = 'sakina_global_azan_iqamah_channel';
+    const channelId = 'sakina_global_azan_iqamah_channel';
     const androidDetails = AndroidNotificationDetails(
       channelId,
       'الأذان والإقامة',
@@ -1291,92 +1313,107 @@ class AzanService {
   }
 
   Future<void> _scheduleBackgroundEvents(
-    Map<String, DateTime> todayPrayerTimes,
-  ) async {
+    Map<String, DateTime> todayPrayerTimes, {
+    Map<String, DateTime>? tomorrowPrayerTimes,
+  }) async {
     final cfg = configNotifier.value;
     final now = DateTime.now();
     const channelId = 'sakina_global_azan_iqamah_scheduled';
 
     final List> nativeEvents = [];
 
-    for (final entry in todayPrayerTimes.entries) {
-      final prayerKey = entry.key;
-      final prayerTime = entry.value;
-      final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
+    final List> dayBatches = [
+      todayPrayerTimes,
+      if (tomorrowPrayerTimes != null && tomorrowPrayerTimes.isNotEmpty)
+        tomorrowPrayerTimes,
+    ];
 
-      final rule = cfg.prayerRules[prayerKey] ??
-          const PrayerCustomRule(
-            azanEnabled: true,
-            iqamahEnabled: true,
-            iqamahDelayMinutes: 15,
-          );
+    for (final batch in dayBatches) {
+      for (final entry in batch.entries) {
+        final prayerKey = entry.key;
+        final prayerTime = entry.value;
+        final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
 
-      await _notifications.cancel(
-        '${prayerKey}_azan'.hashCode & 0x7fffffff,
-      );
-      await _notifications.cancel(
-        '${prayerKey}_iqamah'.hashCode & 0x7fffffff,
-      );
+        final rule = cfg.prayerRules[prayerKey] ??
+            const PrayerCustomRule(
+              azanEnabled: true,
+              iqamahEnabled: true,
+              iqamahDelayMinutes: 15,
+            );
 
-      // جدولة الأذان
-      if (cfg.autoAzanEnabled &&
-          rule.azanEnabled &&
-          prayerTime.isAfter(now)) {
-        final azanAudio = resolveAudioFor(
+        final azanId = _buildScheduleId(
           prayerKey,
           RecitationKind.azan,
+          prayerTime,
         );
-
-        String? nativeAudioPath;
-
-        if (Platform.isAndroid) {
-          nativeAudioPath = await _prepareNativeAudioFile(azanAudio);
-
-          if (nativeAudioPath != null) {
-            nativeEvents.add({
-              'timestamp': prayerTime.millisecondsSinceEpoch,
-              'audioPath': nativeAudioPath,
-              'volume': cfg.volume,
-              'id': '${prayerKey}_azan'.hashCode & 0x7fffffff,
-            });
-          }
-        }
-
-        await _notifications.zonedSchedule(
-          '${prayerKey}_azan'.hashCode & 0x7fffffff,
-          'حان وقت أذان $prayerLabel',
-          '${azanAudio.title} · ${azanAudio.region}',
-          tz.TZDateTime.from(prayerTime, tz.local),
-          NotificationDetails(
-            android: AndroidNotificationDetails(
-              channelId,
-              'جدولة الأذان والإقامة',
-              channelDescription: 'جدولة الأذان والإقامة التلقائية',
-              importance: Importance.max,
-              priority: Priority.max,
-              category: AndroidNotificationCategory.alarm,
-              fullScreenIntent: true,
-              playSound: nativeAudioPath == null,
-            ),
-            iOS: const DarwinNotificationDetails(
-              presentAlert: true,
-              presentSound: true,
-            ),
-          ),
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-          payload: '$prayerKey|${RecitationKind.azan.name}',
-        );
-      }
-
-      // جدولة الإقامة
-      if (cfg.autoIqamahEnabled && rule.iqamahEnabled) {
         final iqamahTime = prayerTime.add(
           Duration(minutes: rule.iqamahDelayMinutes),
         );
+        final iqamahId = _buildScheduleId(
+          prayerKey,
+          RecitationKind.iqamah,
+          iqamahTime,
+        );
 
-        if (iqamahTime.isAfter(now)) {
+        await _notifications.cancel(azanId);
+        await _notifications.cancel(iqamahId);
+
+        // جدولة الأذان
+        if (cfg.autoAzanEnabled &&
+            rule.azanEnabled &&
+            prayerTime.isAfter(now)) {
+          final azanAudio = resolveAudioFor(
+            prayerKey,
+            RecitationKind.azan,
+          );
+
+          String? nativeAudioPath;
+
+          if (Platform.isAndroid) {
+            nativeAudioPath = await _prepareNativeAudioFile(azanAudio);
+
+            if (nativeAudioPath != null) {
+              nativeEvents.add({
+                'timestamp': prayerTime.millisecondsSinceEpoch,
+                'audioPath': nativeAudioPath,
+                'volume': cfg.volume,
+                'id': azanId,
+              });
+            }
+          }
+
+          await _notifications.zonedSchedule(
+            azanId,
+            'حان وقت أذان $prayerLabel',
+            '${azanAudio.title} · ${azanAudio.region}',
+            tz.TZDateTime.from(prayerTime, tz.local),
+            NotificationDetails(
+              android: AndroidNotificationDetails(
+                channelId,
+                'جدولة الأذان والإقامة',
+                channelDescription: 'جدولة الأذان والإقامة التلقائية',
+                importance: Importance.max,
+                priority: Priority.max,
+                category: AndroidNotificationCategory.alarm,
+                fullScreenIntent: true,
+                playSound: nativeAudioPath == null,
+              ),
+              iOS: const DarwinNotificationDetails(
+                presentAlert: true,
+                presentSound: true,
+              ),
+            ),
+            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+            payload: '$prayerKey|${RecitationKind.azan.name}',
+          );
+        }
+
+        // جدولة الإقامة
+        if (cfg.autoIqamahEnabled &&
+            rule.iqamahEnabled &&
+            iqamahTime.isAfter(now)) {
           final iqamahAudio = resolveAudioFor(
             prayerKey,
             RecitationKind.iqamah,
@@ -1392,13 +1429,13 @@ class AzanService {
                 'timestamp': iqamahTime.millisecondsSinceEpoch,
                 'audioPath': nativeAudioPath,
                 'volume': cfg.volume,
-                'id': '${prayerKey}_iqamah'.hashCode & 0x7fffffff,
+                'id': iqamahId,
               });
             }
           }
 
           await _notifications.zonedSchedule(
-            '${prayerKey}_iqamah'.hashCode & 0x7fffffff,
+            iqamahId,
             'حان وقت إقامة $prayerLabel',
             '${iqamahAudio.title} · ${iqamahAudio.region}',
             tz.TZDateTime.from(iqamahTime, tz.local),
@@ -1447,5 +1484,4 @@ class AzanService {
   }
 }
 
-    
   
