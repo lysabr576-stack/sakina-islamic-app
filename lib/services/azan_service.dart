@@ -764,7 +764,7 @@ class AzanService {
     }
   }
 
-  Future<void> requestPermissionsIfNeeded({
+    Future<void> requestPermissionsIfNeeded({
     bool openExactAlarmSettingsIfDenied = false,
   }) async {
     if (Platform.isAndroid) {
@@ -772,16 +772,13 @@ class AzanService {
           .resolvePlatformSpecificImplementation<
               AndroidFlutterLocalNotificationsPlugin>();
       await androidPlugin?.requestNotificationsPermission();
+      await androidPlugin?.requestExactAlarmsPermission();
 
-      final canExact = await canScheduleExactAlarms();
-      if (!canExact) {
-        await androidPlugin?.requestExactAlarmsPermission();
-        if (openExactAlarmSettingsIfDenied && !await canScheduleExactAlarms()) {
-          try {
-            await _nativeAdhanChannel
-                .invokeMethod<void>('openExactAlarmSettings');
-          } catch (_) {}
-        }
+      if (openExactAlarmSettingsIfDenied) {
+        try {
+          await _nativeAdhanChannel
+              .invokeMethod<void>('openExactAlarmSettings');
+        } catch (_) {}
       }
     } else if (Platform.isIOS) {
       final iosPlugin = _notifications
@@ -794,6 +791,7 @@ class AzanService {
       );
     }
   }
+
 
   Future<void> onAppResumed() async {
     if (!_initialized) return;
