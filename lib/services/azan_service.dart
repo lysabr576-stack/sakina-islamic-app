@@ -98,6 +98,7 @@ class PrayerCustomRule {
 class AzanGlobalConfig {
   final bool autoAzanEnabled;
   final bool autoIqamahEnabled;
+  final bool showCountdownTimer;
   final String defaultAzanId;
   final String defaultIqamahId;
   final String fajrAzanId;
@@ -109,6 +110,7 @@ class AzanGlobalConfig {
   const AzanGlobalConfig({
     required this.autoAzanEnabled,
     required this.autoIqamahEnabled,
+    required this.showCountdownTimer,
     required this.defaultAzanId,
     required this.defaultIqamahId,
     required this.fajrAzanId,
@@ -150,6 +152,7 @@ class AzanGlobalConfig {
   factory AzanGlobalConfig.initial() => AzanGlobalConfig(
         autoAzanEnabled: true,
         autoIqamahEnabled: true,
+        showCountdownTimer: true,
         defaultAzanId: 'azan_01_makkah',
         defaultIqamahId: 'iqamah_01_makkah',
         fajrAzanId: 'azan_04_fajr_madinah',
@@ -166,6 +169,7 @@ class AzanGlobalConfig {
   AzanGlobalConfig copyWith({
     bool? autoAzanEnabled,
     bool? autoIqamahEnabled,
+    bool? showCountdownTimer,
     String? defaultAzanId,
     String? defaultIqamahId,
     String? fajrAzanId,
@@ -177,6 +181,7 @@ class AzanGlobalConfig {
     return AzanGlobalConfig(
       autoAzanEnabled: autoAzanEnabled ?? this.autoAzanEnabled,
       autoIqamahEnabled: autoIqamahEnabled ?? this.autoIqamahEnabled,
+      showCountdownTimer: showCountdownTimer ?? this.showCountdownTimer,
       defaultAzanId: defaultAzanId ?? this.defaultAzanId,
       defaultIqamahId: defaultIqamahId ?? this.defaultIqamahId,
       fajrAzanId: fajrAzanId ?? this.fajrAzanId,
@@ -191,6 +196,7 @@ class AzanGlobalConfig {
   Map<String, dynamic> toJson() => {
         'autoAzanEnabled': autoAzanEnabled,
         'autoIqamahEnabled': autoIqamahEnabled,
+        'showCountdownTimer': showCountdownTimer,
         'defaultAzanId': defaultAzanId,
         'defaultIqamahId': defaultIqamahId,
         'fajrAzanId': fajrAzanId,
@@ -219,6 +225,7 @@ class AzanGlobalConfig {
     return AzanGlobalConfig(
       autoAzanEnabled: (json['autoAzanEnabled'] as bool?) ?? true,
       autoIqamahEnabled: (json['autoIqamahEnabled'] as bool?) ?? true,
+      showCountdownTimer: (json['showCountdownTimer'] as bool?) ?? true,
       defaultAzanId: (json['defaultAzanId'] as String?) ?? 'azan_01_makkah',
       defaultIqamahId:
           (json['defaultIqamahId'] as String?) ?? 'iqamah_01_makkah',
@@ -241,6 +248,8 @@ class AzanService {
   static const String _configKey = 'sakina_azan_global_config_v3';
   static const String _playedDayKey = 'sakina_azan_played_day_v3';
   static const String _playedEventsKey = 'sakina_azan_played_events_v3';
+  static const int _countdownNotificationId = 900101;
+  static const String _countdownChannelId = 'sakina_prayer_countdown_channel';
 
   static const Map<String, String> prayerArabicNames = {
     'fajr': 'الفجر',
@@ -252,7 +261,6 @@ class AzanService {
 
   static const List<GlobalAudioOption> globalAudios = [
     // 20 صوت أذان
-        // 20 صوت أذان
     GlobalAudioOption(
       id: 'azan_01_makkah',
       title: 'أذان المسجد الحرام — مكة',
@@ -670,8 +678,12 @@ class AzanService {
   );
 
   Timer? _tickTimer;
+  Timer? _countdownNotifTimer;
+  Map<String, DateTime> _latestPrayerTimes = const <String, DateTime>{};
   String? _lastTrackedDay;
   bool _initialized = false;
+
+  void Function(String prayerKey, RecitationKind kind)? onTriggerFullScreen;
 
   final ValueNotifier<AzanGlobalConfig> configNotifier =
       ValueNotifier<AzanGlobalConfig>(AzanGlobalConfig.initial());
@@ -684,6 +696,13 @@ class AzanService {
     if (_initialized) return;
 
     tz.initializeTimeZones();
+    final offset = DateTime.now().timeZoneOffset;
+    final matchingLocation = tz.timeZoneDatabase.locations.values.firstWhere(
+      (loc) => loc.currentTimeZone.offset == offset.inMilliseconds,
+      orElse: () => tz.UTC,
+    );
+    tz.setLocalLocation(matchingLocation);
+
     final config = await loadConfig();
     configNotifier.value = config;
     await _player.setVolume(config.volume);
@@ -708,11 +727,24 @@ class AzanService {
         android: androidSettings,
         iOS: darwinSettings,
       ),
+      onDidReceiveNotificationResponse: _handleNotificationResponse,
     );
 
     await requestPermissionsIfNeeded();
     await _ensureCurrentDayState();
     _initialized = true;
+  }
+
+  void _handleNotificationResponse(NotificationResponse response) {
+    final payload = response.payload;
+    if (payload == null || !payload.contains('|')) return;
+    final parts = payload.split('|');
+    if (parts.length != 2) return;
+    final prayerKey = parts[0];
+    final kind = parts[1] == RecitationKind.iqamah.name
+        ? RecitationKind.iqamah
+        : RecitationKind.azan;
+    onTriggerFullScreen?.call(prayerKey, kind);
   }
 
   Future<void> requestPermissionsIfNeeded() async {
@@ -756,6 +788,16 @@ class AzanService {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_configKey, jsonEncode(clamped.toJson()));
+  }
+
+  Future<void> setCountdownTimerVisible(bool visible) async {
+    final next = configNotifier.value.copyWith(showCountdownTimer: visible);
+    await saveConfig(next);
+    if (visible && _latestPrayerTimes.isNotEmpty) {
+      startPersistentCountdownNotification(_latestPrayerTimes);
+    } else {
+      await cancelCountdownNotification();
+    }
   }
 
   Future<void> toggleFavorite(String audioId) async {
@@ -824,7 +866,7 @@ class AzanService {
     );
   }
 
-  Future<List<String>> _getAvailableBundledAudioAssets() async {
+    Future<List<String>> _getAvailableBundledAudioAssets() async {
     try {
       final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);
       return manifest
@@ -911,13 +953,14 @@ class AzanService {
       return false;
     }
   }
-
   Future<void> syncWithExistingPrayerTimes(
     Map<String, DateTime> todayPrayerTimes,
   ) async {
     await init();
+    _latestPrayerTimes = Map<String, DateTime>.from(todayPrayerTimes);
     await _ensureCurrentDayState();
     await _scheduleBackgroundEvents(todayPrayerTimes);
+    startPersistentCountdownNotification(todayPrayerTimes);
 
     _tickTimer?.cancel();
     _tickTimer = Timer.periodic(const Duration(seconds: 20), (_) {
@@ -985,14 +1028,18 @@ class AzanService {
     final option = resolveAudioFor(prayerKey, kind);
     final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
     final kindLabel = kind == RecitationKind.azan ? 'أذان' : 'إقامة';
+    final payload = '$prayerKey|${kind.name}';
 
     if (fromBackground) {
       await _showNotification(
         idKey: '${prayerKey}_${kind.name}',
         title: 'حان الآن وقت $kindLabel $prayerLabel',
         body: '${option.title} · ${option.region}',
+        payload: payload,
       );
     }
+
+    onTriggerFullScreen?.call(prayerKey, kind);
 
     final played = await playAudioOption(option);
     if (!played) {
@@ -1000,6 +1047,7 @@ class AzanService {
         idKey: '${prayerKey}_${kind.name}_fallback',
         title: 'حان الآن وقت $kindLabel $prayerLabel',
         body: '${option.title} · ${option.region}',
+        payload: payload,
       );
     }
   }
@@ -1019,10 +1067,101 @@ class AzanService {
     } catch (_) {}
   }
 
+  MapEntry<String, DateTime>? _findNextPrayer(Map<String, DateTime> times) {
+    final now = DateTime.now();
+    MapEntry<String, DateTime>? upcoming;
+    for (final entry in times.entries) {
+      if (entry.value.isAfter(now)) {
+        if (upcoming == null || entry.value.isBefore(upcoming.value)) {
+          upcoming = entry;
+        }
+      }
+    }
+    return upcoming;
+  }
+
+  String _formatRemainingShort(Duration remaining) {
+    final totalMinutes = remaining.inMinutes.clamp(0, 99 * 60);
+    final hours = totalMinutes ~/ 60;
+    final minutes = totalMinutes % 60;
+    if (hours > 0) {
+      return '$hours س و $minutes د';
+    }
+    return '$minutes دقيقة';
+  }
+
+  Future<void> updateCountdownNotification(
+    Map<String, DateTime> prayerTimes,
+  ) async {
+    await init();
+    _latestPrayerTimes = Map<String, DateTime>.from(prayerTimes);
+
+    final cfg = configNotifier.value;
+    final nextPrayer = _findNextPrayer(_latestPrayerTimes);
+
+    if (!cfg.showCountdownTimer || nextPrayer == null) {
+      await cancelCountdownNotification();
+      return;
+    }
+
+    final remaining = nextPrayer.value.difference(DateTime.now());
+    final prayerLabel = prayerArabicNames[nextPrayer.key] ?? nextPrayer.key;
+    final timeText =
+        '${nextPrayer.value.hour.toString().padLeft(2, '0')}:${nextPrayer.value.minute.toString().padLeft(2, '0')}';
+
+    const androidDetails = AndroidNotificationDetails(
+      _countdownChannelId,
+      'العد التنازلي للصلاة',
+      channelDescription: 'إشعار دائم يوضح الوقت المتبقي على الصلاة القادمة',
+      importance: Importance.low,
+      priority: Priority.low,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+      showWhen: false,
+      playSound: false,
+      enableVibration: false,
+    );
+
+    await _notifications.show(
+      _countdownNotificationId,
+      'المتبقي على صلاة $prayerLabel: ${_formatRemainingShort(remaining)}',
+      'موعد الصلاة: $timeText',
+      const NotificationDetails(
+        android: androidDetails,
+        iOS: DarwinNotificationDetails(
+          presentAlert: true,
+          presentBadge: false,
+          presentSound: false,
+        ),
+      ),
+      payload: '${nextPrayer.key}|${RecitationKind.azan.name}',
+    );
+  }
+
+  void startPersistentCountdownNotification(
+    Map<String, DateTime> prayerTimes,
+  ) {
+    _latestPrayerTimes = Map<String, DateTime>.from(prayerTimes);
+    unawaited(updateCountdownNotification(_latestPrayerTimes));
+
+    _countdownNotifTimer?.cancel();
+    _countdownNotifTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      unawaited(updateCountdownNotification(_latestPrayerTimes));
+    });
+  }
+
+  Future<void> cancelCountdownNotification() async {
+    _countdownNotifTimer?.cancel();
+    _countdownNotifTimer = null;
+    await _notifications.cancel(_countdownNotificationId);
+  }
+
   Future<void> _showNotification({
     required String idKey,
     required String title,
     required String body,
+    String? payload,
   }) async {
     const channelId = 'sakina_global_azan_iqamah_channel';
     const androidDetails = AndroidNotificationDetails(
@@ -1030,7 +1169,9 @@ class AzanService {
       'الأذان والإقامة',
       channelDescription: 'تنبيهات الأذان والإقامة للصلوات الخمس',
       importance: Importance.max,
-      priority: Priority.high,
+      priority: Priority.max,
+      category: AndroidNotificationCategory.alarm,
+      fullScreenIntent: true,
       playSound: true,
     );
 
@@ -1046,16 +1187,27 @@ class AzanService {
           presentSound: true,
         ),
       ),
+      payload: payload,
     );
   }
 
   Future<void> _scheduleBackgroundEvents(
     Map<String, DateTime> todayPrayerTimes,
   ) async {
-    await _notifications.cancelAll();
     final cfg = configNotifier.value;
     final now = DateTime.now();
     const channelId = 'sakina_global_azan_iqamah_scheduled';
+
+    const scheduledAndroidDetails = AndroidNotificationDetails(
+      channelId,
+      'جدولة الأذان والإقامة',
+      channelDescription: 'جدولة الأذان والإقامة التلقائية',
+      importance: Importance.max,
+      priority: Priority.max,
+      category: AndroidNotificationCategory.alarm,
+      fullScreenIntent: true,
+      playSound: true,
+    );
 
     for (final entry in todayPrayerTimes.entries) {
       final prayerKey = entry.key;
@@ -1068,6 +1220,9 @@ class AzanService {
             iqamahDelayMinutes: 15,
           );
 
+      await _notifications.cancel('${prayerKey}_azan'.hashCode & 0x7fffffff);
+      await _notifications.cancel('${prayerKey}_iqamah'.hashCode & 0x7fffffff);
+
       if (cfg.autoAzanEnabled && rule.azanEnabled && prayerTime.isAfter(now)) {
         final azanAudio = resolveAudioFor(prayerKey, RecitationKind.azan);
         await _notifications.zonedSchedule(
@@ -1076,13 +1231,7 @@ class AzanService {
           '${azanAudio.title} · ${azanAudio.region}',
           tz.TZDateTime.from(prayerTime, tz.local),
           const NotificationDetails(
-            android: AndroidNotificationDetails(
-              channelId,
-              'جدولة الأذان والإقامة',
-              channelDescription: 'جدولة الأذان والإقامة التلقائية',
-              importance: Importance.max,
-              priority: Priority.high,
-            ),
+            android: scheduledAndroidDetails,
             iOS: DarwinNotificationDetails(
               presentAlert: true,
               presentSound: true,
@@ -1090,14 +1239,41 @@ class AzanService {
           ),
           androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
           uiLocalNotificationDateInterpretation:
-                            UILocalNotificationDateInterpretation.absoluteTime,
+              UILocalNotificationDateInterpretation.absoluteTime,
+          payload: '$prayerKey|${RecitationKind.azan.name}',
         );
+      }
+
+      if (cfg.autoIqamahEnabled && rule.iqamahEnabled) {
+        final iqamahTime =
+            prayerTime.add(Duration(minutes: rule.iqamahDelayMinutes));
+        if (iqamahTime.isAfter(now)) {
+          final iqamahAudio = resolveAudioFor(prayerKey, RecitationKind.iqamah);
+          await _notifications.zonedSchedule(
+            '${prayerKey}_iqamah'.hashCode & 0x7fffffff,
+            'حان وقت إقامة $prayerLabel',
+            '${iqamahAudio.title} · ${iqamahAudio.region}',
+            tz.TZDateTime.from(iqamahTime, tz.local),
+            const NotificationDetails(
+              android: scheduledAndroidDetails,
+              iOS: DarwinNotificationDetails(
+                presentAlert: true,
+                presentSound: true,
+              ),
+            ),
+            androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+            uiLocalNotificationDateInterpretation:
+                UILocalNotificationDateInterpretation.absoluteTime,
+            payload: '$prayerKey|${RecitationKind.iqamah.name}',
+          );
+        }
       }
     }
   }
 
   void dispose() {
     _tickTimer?.cancel();
+    _countdownNotifTimer?.cancel();
     _player.dispose();
   }
 }
