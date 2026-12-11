@@ -46,9 +46,180 @@ jobs:
       - name: Create Android project
         run: flutter create --platforms=android --org com.sakina --project-name sakina .
 
+      
       - name: Create native Android adhan files
         run: |
           mkdir -p android/app/src/main/kotlin/com/sakina/sakina
+
+          cat > android/app/src/main/kotlin/com/sakina/sakina/AdhanPlaybackService.kt <<'KOTLIN'
+          package com.sakina.sakina
+
+          import android.app.Notification
+          import android.app.NotificationChannel
+          import android.app.NotificationManager
+          import android.app.Service
+          import android.content.Intent
+          import android.content.pm.ServiceInfo
+          import android.media.AudioAttributes
+          import android.media.MediaPlayer
+          import android.os.Build
+          import android.os.IBinder
+
+          class AdhanPlaybackService : Service() {
+
+              private var player: MediaPlayer? = null
+
+              companion object {
+                  const val ACTION_PLAY = "com.sakina.sakina.PLAY_ADHAN"
+                  const val ACTION_STOP = "com.sakina.sakina.STOP_ADHAN"
+                  const val EXTRA_AUDIO_PATH = "audio_path"
+                  const val EXTRA_VOLUME = "volume"
+                  private const val CHANNEL_ID = "sakina_adhan_playback"
+                  private const val NOTIFICATION_ID = 7301
+              }
+
+              override fun onCreate() {
+                  super.onCreate()
+                  createNotificationChannel()
+              }
+
+              override fun onStartCommand(
+                  intent: Intent?,
+                  flags: Int,
+                  startId: Int
+              ): Int {
+                  when (intent?.action) {
+                      ACTION_STOP -> {
+                          stopPlayback()
+                          stopForeground(STOP_FOREGROUND_REMOVE)
+                          stopSelf()
+                          return START_NOT_STICKY
+                      }
+
+                      ACTION_PLAY -> {
+                          val path = intent.getStringExtra(EXTRA_AUDIO_PATH)
+                          val volume = intent.getFloatExtra(EXTRA_VOLUME, 1.0f)
+
+                          if (path.isNullOrBlank()) {
+                              stopSelf()
+                              return START_NOT_STICKY
+                          }
+
+                          startPlaybackNotification()
+                          playFile(path, volume)
+                      }
+                  }
+
+                  return START_NOT_STICKY
+              }
+
+              private fun startPlaybackNotification() {
+                  val notification = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      Notification.Builder(this, CHANNEL_ID)
+                  } else {
+                      @Suppress("DEPRECATION")
+                      Notification.Builder(this)
+                  }
+                      .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
+                      .setContentTitle("سكينة - الأذان")
+                      .setContentText("جاري تشغيل الأذان")
+                      .setOngoing(true)
+                      .build()
+
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                      startForeground(
+                          NOTIFICATION_ID,
+                          notification,
+                          ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                      )
+                  } else {
+                      startForeground(NOTIFICATION_ID, notification)
+                  }
+              }
+
+              private fun createNotificationChannel() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      val channel = NotificationChannel(
+                          CHANNEL_ID,
+                          "تشغيل الأذان",
+                          NotificationManager.IMPORTANCE_LOW
+                      )
+                      channel.description = "إشعار أثناء تشغيل الأذان"
+                      val manager = getSystemService(NotificationManager::class.java)
+                      manager.createNotificationChannel(channel)
+                  }
+              }
+
+              private fun playFile(path: String, volume: Float) {
+                  stopPlayback()
+
+                  try {
+                      val audioPlayer = MediaPlayer()
+                      player = audioPlayer
+
+                      audioPlayer.setAudioAttributes(
+                          AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_ALARM)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                              .build()
+                      )
+
+                      audioPlayer.setWakeMode(
+                          applicationContext,
+                          android.os.PowerManager.PARTIAL_WAKE_LOCK
+                      )
+
+                      audioPlayer.setDataSource(path)
+
+                      val safeVolume = volume.coerceIn(0.0f, 1.0f)
+
+                      audioPlayer.setOnPreparedListener {
+                          it.setVolume(safeVolume, safeVolume)
+                          it.start()
+                      }
+
+                      audioPlayer.setOnCompletionListener {
+                          stopPlayback()
+                          stopForeground(STOP_FOREGROUND_REMOVE)
+                          stopSelf()
+                      }
+
+                      audioPlayer.setOnErrorListener { _, _, _ ->
+                          stopPlayback()
+                          stopForeground(STOP_FOREGROUND_REMOVE)
+                          stopSelf()
+                          true
+                      }
+
+                      audioPlayer.prepareAsync()
+                  } catch (_: Exception) {
+                      stopPlayback()
+                      stopForeground(STOP_FOREGROUND_REMOVE)
+                      stopSelf()
+                  }
+              }
+
+              private fun stopPlayback() {
+                  try {
+                      player?.let {
+                          if (it.isPlaying) it.stop()
+                          it.reset()
+                          it.release()
+                      }
+                  } catch (_: Exception) {
+                  }
+                  player = null
+              }
+
+              override fun onDestroy() {
+                  stopPlayback()
+                  super.onDestroy()
+              }
+
+              override fun onBind(intent: Intent?): IBinder? = null
+          }
+          KOTLIN
+
 
       - name: Configure Android permissions
         run: |
