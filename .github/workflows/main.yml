@@ -46,6 +46,10 @@ jobs:
       - name: Create Android project
         run: flutter create --platforms=android --org com.sakina --project-name sakina .
 
+      - name: Create native Android adhan files
+        run: |
+          mkdir -p android/app/src/main/kotlin/com/sakina/sakina
+
       - name: Configure Android permissions
         run: |
           python3 - <<'PY'
@@ -91,6 +95,7 @@ jobs:
           tgt_line = "targetCompatibility = JavaVersion.VERSION_17" if is_kts else "targetCompatibility JavaVersion.VERSION_17"
           desugar_line = "isCoreLibraryDesugaringEnabled = true" if is_kts else "coreLibraryDesugaringEnabled true"
           desugar_dep = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")' if is_kts else "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
+
           def get_block(src, name):
               m = re.search(r'(?m)^[ \t]*' + re.escape(name) + r'[ \t]*\{', src)
               if not m:
@@ -105,7 +110,11 @@ jobs:
                       if depth == 0:
                           return start, i
               raise RuntimeError(f"Unclosed block: {name}")
-          a_start, a_end = get_block(text, "android")
+
+          a_block = get_block(text, "android")
+          if not a_block:
+              raise RuntimeError("Could not find android block in Gradle file")
+          a_start, a_end = a_block
           a_body = text[a_start + 1:a_end]
           a_body = re.sub(r'(?m)^[ \t]*compileSdk(?:\s*=|\s+).*?(?:\r?\n)?', '', a_body)
           a_body = f"\n    {sdk_line}\n" + a_body.lstrip("\r\n")
@@ -120,6 +129,7 @@ jobs:
           c_body = c_body.rstrip() + f"\n        {src_line}\n        {tgt_line}\n        {desugar_line}\n    "
           a_body = a_body[:c_start + 1] + c_body + a_body[c_end:]
           text = text[:a_start + 1] + a_body + text[a_end:]
+
           d_block = get_block(text, "dependencies")
           if not d_block:
               text = text.rstrip() + f"\n\ndependencies {{\n    {desugar_dep}\n}}\n"
@@ -129,8 +139,10 @@ jobs:
               d_body = re.sub(r'(?m)^[ \t]*coreLibraryDesugaring\b.*(?:\r?\n)?', '', d_body)
               d_body = d_body.rstrip() + f"\n    {desugar_dep}\n"
               text = text[:d_start + 1] + d_body + text[d_end:]
+
           with open(gradle_path, "w", encoding="utf-8") as f:
               f.write(text)
+
           root_kts = "android/build.gradle.kts"
           root_groovy = "android/build.gradle"
           if os.path.exists(root_kts):
@@ -188,4 +200,3 @@ jobs:
         with:
           name: Sakina-APK
           path: build/app/outputs/flutter-apk/app-release.apk
-          
