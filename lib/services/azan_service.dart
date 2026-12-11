@@ -1261,7 +1261,7 @@ class AzanService {
     final now = DateTime.now();
     const channelId = 'sakina_global_azan_iqamah_scheduled';
 
-    final List> nativeEvents = [];
+    final List<Map<String, dynamic>> nativeEvents = [];
 
     for (final entry in todayPrayerTimes.entries) {
       final prayerKey = entry.key;
