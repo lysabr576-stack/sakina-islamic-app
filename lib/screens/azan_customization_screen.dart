@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:sakina/screens/azan_permissions_sheet.dart';
 import 'package:sakina/services/azan_service.dart';
 
 class AzanCustomizationScreen extends StatefulWidget {
@@ -454,6 +455,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 14, 14, 28),
       children: [
+        AzanPermissionsBanner(enabled: _config.autoAzanEnabled),
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: _cardDecoration(),
@@ -471,8 +473,11 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                onChanged: (v) =>
-                    _updateConfig(_config.copyWith(autoAzanEnabled: v)),
+                onChanged: (v) async {
+                  if (v && !await ensureAzanPermissions(context)) return;
+                  if (!mounted) return;
+                  await _updateConfig(_config.copyWith(autoAzanEnabled: v));
+                },
               ),
               SwitchListTile(
                 value: _config.autoIqamahEnabled,
@@ -548,6 +553,23 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                       icon: const Icon(Icons.fact_check_rounded, size: 18),
                       label: Text(
                         'تشخيص الأذان',
+                        style: GoogleFonts.cairo(fontSize: 12),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: goldBright,
+                        side: BorderSide(
+                          color: goldBright.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      onPressed: AzanService.instance.openAutoStartSettings,
+                      icon: const Icon(
+                        Icons.power_settings_new_rounded,
+                        size: 18,
+                      ),
+                      label: Text(
+                        'السماح بالتشغيل التلقائي',
                         style: GoogleFonts.cairo(fontSize: 12),
                       ),
                     ),
