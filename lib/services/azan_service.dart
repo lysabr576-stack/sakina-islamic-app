@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
@@ -1683,6 +1684,10 @@ class AzanService {
       ongoing: true,
       autoCancel: false,
       onlyAlertOnce: true,
+      category: AndroidNotificationCategory.status,
+      visibility: NotificationVisibility.public,
+      // FLAG_ONGOING_EVENT | FLAG_NO_CLEAR: لا يُحذف بالسحب ولا بزر "مسح الكل".
+      additionalFlags: Int32List.fromList(<int>[2, 32]),
       playSound: false,
       enableVibration: false,
       showWhen: true,
