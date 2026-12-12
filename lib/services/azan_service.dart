@@ -1362,7 +1362,7 @@ class AzanService {
     return playAudioOption(option);
   }
 
-  String _audioSourceLabel(GlobalAudioOption o, Set<String> assets) {
+  String _audioSourceLabel(GlobalAudioOption o, Iterable<String> assets) {
     if (assets.contains(o.assetPath)) return 'ملف';
     if (o.audioUrl != null && o.audioUrl!.trim().isNotEmpty) return 'رابط';
     return '✗ بلا مصدر صوت';
