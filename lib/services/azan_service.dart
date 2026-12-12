@@ -958,6 +958,7 @@ class AzanService {
     await saveConfig(next);
     if (visible && _latestPrayerTimes.isNotEmpty) {
       startPersistentCountdownNotification(_latestPrayerTimes);
+      await _scheduleBackgroundEvents(_latestPrayerTimes);
     } else {
       await cancelCountdownNotification();
     }
@@ -1307,6 +1308,17 @@ class AzanService {
     return playAudioOption(option);
   }
 
+  /// هل خدمة أندرويد تشغّل الأذان فعلاً الآن؟
+  Future<bool> isNativeAdhanPlaying() async {
+    if (!Platform.isAndroid) return false;
+    try {
+      return await _nativeAdhanChannel.invokeMethod<bool>('isAdhanPlaying') ??
+          false;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> stopAudio() async {
     try {
       await _player.stop();
@@ -1342,6 +1354,46 @@ class AzanService {
     return '$minutes دقيقة';
   }
 
+  static const String _countdownPayload = 'countdown';
+
+  int _countdownIdFor(String prayerKey, DateTime target) =>
+      (_buildScheduleId(prayerKey, RecitationKind.azan, target) ^ 0x2f6b9d1) &
+      0x7fffffff;
+
+  /// عدّاد تنازلي يرسمه النظام نفسه (Chronometer)، فيتحرك كل ثانية
+  /// حتى لو كان التطبيق مغلقاً. ويزول تلقائياً عند موعد الصلاة (timeoutAfter).
+  AndroidNotificationDetails _countdownAndroidDetails(
+    DateTime target,
+    Duration visibleFor,
+  ) {
+    return AndroidNotificationDetails(
+      _countdownChannelId,
+      'العد التنازلي للصلاة',
+      channelDescription: 'إشعار دائم يوضح الوقت المتبقي على الصلاة القادمة',
+      importance: Importance.low,
+      priority: Priority.low,
+      ongoing: true,
+      autoCancel: false,
+      onlyAlertOnce: true,
+      playSound: false,
+      enableVibration: false,
+      showWhen: true,
+      when: target.millisecondsSinceEpoch,
+      usesChronometer: true,
+      chronometerCountDown: true,
+      timeoutAfter: visibleFor.inMilliseconds > 0
+          ? visibleFor.inMilliseconds
+          : null,
+    );
+  }
+
+  String _countdownTitle(String prayerKey) =>
+      'المتبقي على صلاة ${prayerArabicNames[prayerKey] ?? prayerKey}';
+
+  String _countdownBody(DateTime target) =>
+      'موعد الصلاة: ${target.hour.toString().padLeft(2, '0')}:'
+      '${target.minute.toString().padLeft(2, '0')}';
+
   Future<void> updateCountdownNotification(
     Map<String, DateTime> prayerTimes,
   ) async {
@@ -1357,38 +1409,76 @@ class AzanService {
     }
 
     final remaining = nextPrayer.value.difference(DateTime.now());
-    final prayerLabel = prayerArabicNames[nextPrayer.key] ?? nextPrayer.key;
-    final timeText =
-        '${nextPrayer.value.hour.toString().padLeft(2, '0')}:${nextPrayer.value.minute.toString().padLeft(2, '0')}';
-
-    const androidDetails = AndroidNotificationDetails(
-      _countdownChannelId,
-      'العد التنازلي للصلاة',
-      channelDescription: 'إشعار دائم يوضح الوقت المتبقي على الصلاة القادمة',
-      importance: Importance.low,
-      priority: Priority.low,
-      ongoing: true,
-      autoCancel: false,
-      onlyAlertOnce: true,
-      showWhen: false,
-      playSound: false,
-      enableVibration: false,
-    );
 
     await _notifications.show(
-      _countdownNotificationId,
-      'المتبقي على صلاة $prayerLabel: ${_formatRemainingShort(remaining)}',
-      'موعد الصلاة: $timeText',
-      const NotificationDetails(
-        android: androidDetails,
-        iOS: DarwinNotificationDetails(
+      _countdownIdFor(nextPrayer.key, nextPrayer.value),
+      _countdownTitle(nextPrayer.key),
+      _countdownBody(nextPrayer.value),
+      NotificationDetails(
+        android: _countdownAndroidDetails(nextPrayer.value, remaining),
+        iOS: const DarwinNotificationDetails(
           presentAlert: true,
           presentBadge: false,
           presentSound: false,
         ),
       ),
-      payload: '${nextPrayer.key}|${RecitationKind.azan.name}',
+      payload: _countdownPayload,
     );
+  }
+
+  /// يجدول إشعارات العدّاد للفترات القادمة (من كل صلاة إلى التي تليها)
+  /// حتى يستمر العدّاد بعد كل صلاة دون فتح التطبيق. أندرويد فقط.
+  Future<void> _scheduleCountdownSlots(
+    List<Map<String, DateTime>> batches,
+  ) async {
+    if (!Platform.isAndroid) return;
+    await _cancelPendingCountdowns();
+    if (!configNotifier.value.showCountdownTimer) return;
+
+    final now = DateTime.now();
+    final upcoming = <MapEntry<String, DateTime>>[
+      for (final batch in batches)
+        for (final e in batch.entries)
+          if (e.value.isAfter(now)) e,
+    ]..sort((a, b) => a.value.compareTo(b.value));
+
+    for (var i = 1; i < upcoming.length; i++) {
+      final start = upcoming[i - 1].value;
+      final next = upcoming[i];
+      try {
+        await _notifications.zonedSchedule(
+          _countdownIdFor(next.key, next.value),
+          _countdownTitle(next.key),
+          _countdownBody(next.value),
+          tz.TZDateTime.from(start, tz.local),
+          NotificationDetails(
+            android: _countdownAndroidDetails(
+              next.value,
+              next.value.difference(start),
+            ),
+          ),
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          payload: _countdownPayload,
+        );
+      } catch (e) {
+        debugPrint('Countdown slot scheduling failed: $e');
+      }
+    }
+  }
+
+  Future<void> _cancelPendingCountdowns() async {
+    try {
+      final pending = await _notifications.pendingNotificationRequests();
+      for (final request in pending) {
+        if (request.payload == _countdownPayload) {
+          await _notifications.cancel(request.id);
+        }
+      }
+    } catch (e) {
+      debugPrint('Cancel pending countdowns failed: $e');
+    }
   }
 
   void startPersistentCountdownNotification(
@@ -1397,6 +1487,7 @@ class AzanService {
     _latestPrayerTimes = Map<String, DateTime>.from(prayerTimes);
     unawaited(updateCountdownNotification(_latestPrayerTimes));
 
+    // الإشعار يتحرك بنفسه؛ هذا المؤقت فقط ينتقل للصلاة التالية والتطبيق مفتوح.
     _countdownNotifTimer?.cancel();
     _countdownNotifTimer = Timer.periodic(const Duration(minutes: 1), (_) {
       unawaited(updateCountdownNotification(_latestPrayerTimes));
@@ -1406,6 +1497,15 @@ class AzanService {
   Future<void> cancelCountdownNotification() async {
     _countdownNotifTimer?.cancel();
     _countdownNotifTimer = null;
+    await _cancelPendingCountdowns();
+    try {
+      final active = await _notifications.getActiveNotifications();
+      for (final n in active) {
+        if (n.channelId == _countdownChannelId && n.id != null) {
+          await _notifications.cancel(n.id!);
+        }
+      }
+    } catch (_) {}
     await _notifications.cancel(_countdownNotificationId);
   }
 
@@ -1615,6 +1715,9 @@ class AzanService {
         }
       }
     }
+
+    // عدّاد الإشعار الدائم للفترات القادمة (يعمل والتطبيق مغلق)
+    await _scheduleCountdownSlots(dayBatches);
 
     // إرسال مواعيد الأذان والإقامة إلى Android
     if (Platform.isAndroid) {

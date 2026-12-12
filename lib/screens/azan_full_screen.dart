@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -39,7 +40,27 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
         !AzanService.instance
             .nativeAudioHandles(widget.prayerKey, widget.kind)) {
       _startPlaybackIfNeeded();
+    } else {
+      // الصوت يفترض أن يشغّله النظام. إن لم يبدأ خلال ثوانٍ (فشلت الخدمة
+      // الأصلية لأي سبب) نشغّله من هنا حتى لا يمر الأذان بصمت.
+      _fallbackTimer = Timer(const Duration(seconds: 4), () async {
+        if (!mounted || _stopped) return;
+        final nativePlaying =
+            await AzanService.instance.isNativeAdhanPlaying();
+        if (!nativePlaying && !_stopped && mounted) {
+          await _startPlaybackIfNeeded();
+        }
+      });
     }
+  }
+
+  Timer? _fallbackTimer;
+  bool _stopped = false;
+
+  @override
+  void dispose() {
+    _fallbackTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _startPlaybackIfNeeded() async {
@@ -50,6 +71,8 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
   }
 
   Future<void> _stopAndClose() async {
+    _stopped = true;
+    _fallbackTimer?.cancel();
     await AzanService.instance.stopAudio();
     if (!mounted) return;
     Navigator.of(context).pop();
