@@ -1284,6 +1284,7 @@ class AzanService {
     String prayerKey,
     RecitationKind kind, {
     bool fromBackground = false,
+    bool forceDart = false,
   }) async {
     await init();
     final option = resolveAudioFor(prayerKey, kind);
@@ -1300,7 +1301,7 @@ class AzanService {
       );
     }
 
-    final nativeHandles = nativeAudioHandles(prayerKey, kind);
+    final nativeHandles = !forceDart && nativeAudioHandles(prayerKey, kind);
     final triggeredAt = DateTime.now();
     unawaited(_log(
       'play_event',
@@ -1359,6 +1360,36 @@ class AzanService {
       orElse: () => globalAudios.first,
     );
     return playAudioOption(option);
+  }
+
+  String _audioSourceLabel(GlobalAudioOption o, Set<String> assets) {
+    if (assets.contains(o.assetPath)) return 'ملف';
+    if (o.audioUrl != null && o.audioUrl!.trim().isNotEmpty) return 'رابط';
+    return '✗ بلا مصدر صوت';
+  }
+
+  /// يصف المؤذن الذي سيُستعمل فعلاً لكل صلاة ومصدر صوته، أي ما يقرؤه الأذان
+  /// الحقيقي وقت الصلاة (وقد يختلف عما تعاينه).
+  Future<List<String>> describeResolvedAudios() async {
+    final assets = await _getAvailableBundledAudioAssets();
+    return [
+      for (final key in prayerArabicNames.keys)
+        '${prayerArabicNames[key]}: أذان «'
+            '${resolveAudioFor(key, RecitationKind.azan).title}» '
+            '[${_audioSourceLabel(resolveAudioFor(key, RecitationKind.azan), assets)}]'
+            ' | إقامة «${resolveAudioFor(key, RecitationKind.iqamah).title}» '
+            '[${_audioSourceLabel(resolveAudioFor(key, RecitationKind.iqamah), assets)}]',
+    ];
+  }
+
+  /// يحاكي دخول وقت الصلاة الآن عبر مسار الأذان الحقيقي (اختيار المؤذن حسب
+  /// إعدادات الصلاة ثم الشاشة والصوت من Dart)، لعزل أي خلل في التوقيت.
+  Future<String> simulatePrayerNow() async {
+    await init();
+    final next = _findNextPrayer(_latestPrayerTimes)?.key ?? 'fajr';
+    final option = resolveAudioFor(next, RecitationKind.azan);
+    await playEvent(next, RecitationKind.azan, forceDart: true);
+    return 'محاكاة أذان ${prayerArabicNames[next]} بصوت «${option.title}»';
   }
 
   /// يجدول أذاناً حقيقياً بعد [seconds] ثانية عبر نفس مسار المنبه الأصلي
@@ -1528,6 +1559,9 @@ class AzanService {
         'مؤقت التحقق يعمل: ${(_tickTimer?.isActive ?? false) ? 'نعم' : 'لا'}',
         'مواقيت اليوم لدى الخدمة: ${_latestPrayerTimes.isEmpty ? 'لا شيء' : _latestPrayerTimes.entries.map((e) => '${e.key} ${e.value.hour.toString().padLeft(2, '0')}:${e.value.minute.toString().padLeft(2, '0')}').join('، ')}',
         'الأذان التلقائي: ${configNotifier.value.autoAzanEnabled ? 'مفعّل' : 'مغلق'}',
+        '',
+        'المؤذن المستعمل لكل صلاة:',
+        ...await describeResolvedAudios(),
         '',
         'سجل آخر حدث:',
       ];

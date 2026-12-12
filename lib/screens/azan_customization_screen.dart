@@ -78,6 +78,14 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     );
   }
 
+  Future<void> _simulatePrayerNow() async {
+    final text = await AzanService.instance.simulatePrayerNow();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text, style: GoogleFonts.cairo())),
+    );
+  }
+
   Future<void> _showDiagnostics() async {
     final report = await AzanService.instance.diagnosticsReport();
     if (!mounted) return;
@@ -539,6 +547,20 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                       icon: const Icon(Icons.alarm_on_rounded, size: 18),
                       label: Text(
                         'اختبار الأذان بعد 15 ثانية',
+                        style: GoogleFonts.cairo(fontSize: 12),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: goldBright,
+                        side: BorderSide(
+                          color: goldBright.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      onPressed: _simulatePrayerNow,
+                      icon: const Icon(Icons.play_circle_rounded, size: 18),
+                      label: Text(
+                        'محاكاة وقت الأذان الآن',
                         style: GoogleFonts.cairo(fontSize: 12),
                       ),
                     ),
