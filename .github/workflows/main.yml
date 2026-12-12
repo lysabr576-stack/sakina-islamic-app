@@ -722,10 +722,24 @@ jobs:
                                               .isIgnoringBatteryOptimizations(packageName)
                                   out["sdk"] = Build.VERSION.SDK_INT
                                   out["device"] = "${Build.MANUFACTURER} ${Build.MODEL}"
+                                  out["manufacturer"] = Build.MANUFACTURER.lowercase()
                                   out["log"] = AdhanDiag.all(applicationContext)
                                   result.success(out)
                               } catch (e: Exception) {
                                   result.error("DIAG_ERROR", e.message, null)
+                              }
+                          }
+
+                          "openAppNotificationSettings" -> {
+                              try {
+                                  startActivity(
+                                      Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                                          putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+                                      }
+                                  )
+                                  result.success(true)
+                              } catch (e: Exception) {
+                                  result.error("NOTIF_SETTINGS", e.message, null)
                               }
                           }
 

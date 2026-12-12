@@ -243,6 +243,32 @@ class AzanGlobalConfig {
   }
 }
 
+/// حالة أذونات الأذان على الجهاز.
+class AzanPermissionStatus {
+  final bool notifications;
+  final bool battery;
+  final bool fullScreen;
+  final bool exactAlarms;
+  final bool needsAutostart;
+  final bool autostartConfirmed;
+
+  const AzanPermissionStatus({
+    required this.notifications,
+    required this.battery,
+    required this.fullScreen,
+    required this.exactAlarms,
+    required this.needsAutostart,
+    required this.autostartConfirmed,
+  });
+
+  /// الأذونات التي لا يعمل الأذان بموثوقية بدونها.
+  bool get allRequiredGranted =>
+      notifications &&
+      battery &&
+      fullScreen &&
+      (!needsAutostart || autostartConfirmed);
+}
+
 class AzanService {
   static const MethodChannel _nativeAdhanChannel =
       MethodChannel('com.sakina.adhan/scheduler');
@@ -689,7 +715,23 @@ class AzanService {
   double? _latitude;
   double? _longitude;
 
-  static const String _permissionStageKey = 'sakina_permission_stage_v1';
+  static const String _autostartConfirmedKey =
+      'sakina_autostart_confirmed_v1';
+  static const List<String> _autostartBrands = [
+    'xiaomi',
+    'redmi',
+    'poco',
+    'huawei',
+    'honor',
+    'oppo',
+    'realme',
+    'oneplus',
+    'vivo',
+    'iqoo',
+    'tecno',
+    'infinix',
+    'itel',
+  ];
 
   /// عدد الأيام المجدولة مسبقاً. iOS يسمح بـ 64 إشعاراً معلقاً فقط
   /// (5 أيام × 10 أحداث = 50)، وأندرويد لا يحدّ بذلك.
@@ -736,28 +778,6 @@ class AzanService {
       days.add(computed);
     }
     return days;
-  }
-
-  /// يطلب أذونات أندرويد الإضافية على مراحل (واحد في كل تشغيل) حتى لا
-  /// تتراكم شاشات النظام فوق بعضها:
-  /// 1) استثناء البطارية، 2) إذن الشاشة الكاملة (أندرويد 14+).
-  Future<void> _requestOptionalPermissionsStepwise() async {
-    if (!Platform.isAndroid) return;
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final stage = prefs.getInt(_permissionStageKey) ?? 0;
-      if (stage == 0) {
-        await prefs.setInt(_permissionStageKey, 1);
-        await _nativeAdhanChannel
-            .invokeMethod<bool>('requestIgnoreBatteryOptimizations');
-      } else if (stage == 1) {
-        await prefs.setInt(_permissionStageKey, 2);
-        await _nativeAdhanChannel
-            .invokeMethod<bool>('requestFullScreenIntentPermission');
-      }
-    } catch (e) {
-      debugPrint('Optional permission request failed: $e');
-    }
   }
 
   String? _lastTrackedDay;
@@ -859,7 +879,6 @@ class AzanService {
     );
 
     await requestPermissionsIfNeeded(openExactAlarmSettingsIfDenied: false);
-    await _requestOptionalPermissionsStepwise();
     await _ensureCurrentDayState();
     _initialized = true;
   }
@@ -1336,6 +1355,78 @@ class AzanService {
       return null;
     } catch (e) {
       return 'فشلت جدولة الاختبار: $e';
+    }
+  }
+
+  Future<AzanPermissionStatus> azanPermissionStatus() async {
+    const permissive = AzanPermissionStatus(
+      notifications: true,
+      battery: true,
+      fullScreen: true,
+      exactAlarms: true,
+      needsAutostart: false,
+      autostartConfirmed: true,
+    );
+    if (!Platform.isAndroid) return permissive;
+    try {
+      final d = await _nativeAdhanChannel
+          .invokeMapMethod<String, dynamic>('getAdhanDiagnostics');
+      if (d == null) return permissive;
+      final prefs = await SharedPreferences.getInstance();
+      final maker = ((d['manufacturer'] as String?) ?? '').toLowerCase();
+      return AzanPermissionStatus(
+        notifications: d['notificationsEnabled'] == true,
+        battery: d['batteryUnrestricted'] == true,
+        fullScreen: d['fullScreenAllowed'] == true,
+        exactAlarms: d['canExactAlarms'] == true,
+        needsAutostart: _autostartBrands.any(maker.contains),
+        autostartConfirmed: prefs.getBool(_autostartConfirmedKey) ?? false,
+      );
+    } catch (e) {
+      debugPrint('azanPermissionStatus failed: $e');
+      return permissive;
+    }
+  }
+
+  Future<void> setAutostartConfirmed(bool value) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_autostartConfirmedKey, value);
+  }
+
+  Future<void> requestNotificationPermission() async {
+    if (!Platform.isAndroid) return;
+    await init();
+    try {
+      final android = _notifications
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      final granted = await android?.requestNotificationsPermission();
+      if (granted != true) {
+        await _nativeAdhanChannel
+            .invokeMethod<bool>('openAppNotificationSettings');
+      }
+    } catch (e) {
+      debugPrint('requestNotificationPermission failed: $e');
+    }
+  }
+
+  Future<void> requestBatteryExemption() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _nativeAdhanChannel
+          .invokeMethod<bool>('requestIgnoreBatteryOptimizations');
+    } catch (e) {
+      debugPrint('requestBatteryExemption failed: $e');
+    }
+  }
+
+  Future<void> requestFullScreenPermission() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _nativeAdhanChannel
+          .invokeMethod<bool>('requestFullScreenIntentPermission');
+    } catch (e) {
+      debugPrint('requestFullScreenPermission failed: $e');
     }
   }
 

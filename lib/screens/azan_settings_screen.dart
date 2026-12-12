@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:sakina/screens/azan_permissions_sheet.dart';
 import 'package:sakina/services/azan_service.dart';
 
 class AzanSettingsScreen extends StatefulWidget {
@@ -99,6 +100,7 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
             : ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
+                  AzanPermissionsBanner(enabled: _config.autoAzanEnabled),
                   Container(
                     padding:
                         const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
@@ -123,8 +125,13 @@ class _AzanSettingsScreenState extends State<AzanSettingsScreen> {
                               fontSize: 12,
                             ),
                           ),
-                          onChanged: (v) =>
-                              _update(_config.copyWith(autoAzanEnabled: v)),
+                          onChanged: (v) async {
+                            if (v && !await ensureAzanPermissions(context)) {
+                              return;
+                            }
+                            if (!mounted) return;
+                            await _update(_config.copyWith(autoAzanEnabled: v));
+                          },
                         ),
                         const Divider(color: Colors.white12),
                         SwitchListTile(
