@@ -551,6 +551,23 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                         style: GoogleFonts.cairo(fontSize: 12),
                       ),
                     ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: goldBright,
+                        side: BorderSide(
+                          color: goldBright.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      onPressed: AzanService.instance.openAutoStartSettings,
+                      icon: const Icon(
+                        Icons.power_settings_new_rounded,
+                        size: 18,
+                      ),
+                      label: Text(
+                        'السماح بالتشغيل التلقائي',
+                        style: GoogleFonts.cairo(fontSize: 12),
+                      ),
+                    ),
                   ],
                 ),
               ),

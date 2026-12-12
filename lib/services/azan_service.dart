@@ -1339,6 +1339,17 @@ class AzanService {
     }
   }
 
+  /// يفتح إعدادات "التشغيل التلقائي" الخاصة بالشركة (Xiaomi وHuawei وOppo
+  /// وغيرها) أو إعدادات التطبيق العامة إن لم تتوفر.
+  Future<void> openAutoStartSettings() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _nativeAdhanChannel.invokeMethod<bool>('openAutoStartSettings');
+    } catch (e) {
+      debugPrint('openAutoStartSettings failed: $e');
+    }
+  }
+
   /// تقرير نصي بحالة الأذان على الجهاز (للتشخيص).
   Future<String> diagnosticsReport() async {
     if (!Platform.isAndroid) return 'التشخيص متاح على أندرويد فقط';
