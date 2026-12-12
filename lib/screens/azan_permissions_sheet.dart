@@ -232,6 +232,18 @@ class _AzanPermissionsSheetState extends State<_AzanPermissionsSheet>
                           _refresh();
                         },
                       ),
+                      _PermissionRow(
+                        icon: Icons.layers_rounded,
+                        title: 'الظهور فوق التطبيقات الأخرى (موصى به)',
+                        subtitle:
+                            'يفتح شاشة الأذان تلقائياً حتى لو كنت داخل تطبيق '
+                            'آخر. ليس شرطاً لتفعيل الأذان.',
+                        granted: status.overlay,
+                        onAction: () async {
+                          await service.requestOverlayPermission();
+                          _refresh();
+                        },
+                      ),
                       if (status.needsAutostart)
                         _PermissionRow(
                           icon: Icons.power_settings_new_rounded,
