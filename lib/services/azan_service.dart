@@ -1301,6 +1301,12 @@ class AzanService {
     }
 
     final nativeHandles = nativeAudioHandles(prayerKey, kind);
+    final triggeredAt = DateTime.now();
+    unawaited(_log(
+      'play_event',
+      '$prayerKey ${kind.name} | الصوت الأصلي=${nativeHandles ? 'نعم' : 'لا'}'
+          ' | ${option.id}',
+    ));
     onTriggerFullScreen?.call(
       prayerKey,
       kind,
@@ -1308,9 +1314,35 @@ class AzanService {
     );
 
     // الصوت يشغّله النظام عبر خدمة أندرويد: لا نشغّله هنا لتفادي الصدى.
-    if (nativeHandles) return;
+    // لكن إن لم يبدأ خلال 3 ثوانٍ (لأي سبب) نشغّله من Dart حتى لا يمر بصمت،
+    // وهذا لا يعتمد على ظهور الشاشة.
+    if (nativeHandles) {
+      unawaited(Future<void>.delayed(const Duration(seconds: 3), () async {
+        final stoppedByUser = _lastStopAt != null &&
+            _lastStopAt!.isAfter(triggeredAt);
+        if (stoppedByUser || isPlayingNotifier.value) return;
+        final nativePlaying = await isNativeAdhanPlaying();
+        if (nativePlaying) {
+          unawaited(_log('fallback', 'الخدمة الأصلية تشغّل الصوت'));
+          return;
+        }
+        final ok = await playAudioOption(option);
+        unawaited(_log(
+          'fallback',
+          'الخدمة الأصلية لم تبدأ؛ تشغيل Dart = ${ok ? 'نجح' : 'فشل'}'
+              '${lastErrorNotifier.value == null ? '' : ' (${lastErrorNotifier.value})'}',
+        ));
+      }));
+      return;
+    }
 
     final played = await playAudioOption(option);
+    unawaited(_log(
+      'play_result',
+      played
+          ? 'نجح التشغيل من Dart'
+          : 'فشل: ${lastErrorNotifier.value ?? 'لا يوجد ملف أو رابط صوت'}',
+    ));
     if (!played) {
       await _showNotification(
         idKey: '${prayerKey}_${kind.name}_fallback',
@@ -1454,6 +1486,18 @@ class AzanService {
     }
   }
 
+  Future<Map<String, String>> _readDartLog() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_dartLogKey);
+      if (raw == null) return {};
+      return (jsonDecode(raw) as Map)
+          .map((k, v) => MapEntry(k.toString(), v.toString()));
+    } catch (_) {
+      return {};
+    }
+  }
+
   /// تقرير نصي بحالة الأذان على الجهاز (للتشخيص).
   Future<String> diagnosticsReport() async {
     if (!Platform.isAndroid) return 'التشخيص متاح على أندرويد فقط';
@@ -1481,6 +1525,9 @@ class AzanService {
         'منبهات الأذان المجدولة: ${d['scheduledCount']}',
         'أقرب منبه: $nextText',
         'ملفات الصوت الجاهزة: ${_nativeAudioKeys.length} حدث',
+        'مؤقت التحقق يعمل: ${(_tickTimer?.isActive ?? false) ? 'نعم' : 'لا'}',
+        'مواقيت اليوم لدى الخدمة: ${_latestPrayerTimes.isEmpty ? 'لا شيء' : _latestPrayerTimes.entries.map((e) => '${e.key} ${e.value.hour.toString().padLeft(2, '0')}:${e.value.minute.toString().padLeft(2, '0')}').join('، ')}',
+        'الأذان التلقائي: ${configNotifier.value.autoAzanEnabled ? 'مفعّل' : 'مغلق'}',
         '',
         'سجل آخر حدث:',
       ];
@@ -1494,6 +1541,12 @@ class AzanService {
         'exact_alarm': 'تنبيه المنبهات',
       };
       final log = (d['log'] as Map?)?.cast<Object?, Object?>() ?? const {};
+      final dartLog = await _readDartLog();
+      if (dartLog.isNotEmpty) {
+        lines.add('— من التطبيق —');
+        dartLog.forEach((k, v) => lines.add('$k: $v'));
+        lines.add('— من النظام —');
+      }
       if (log.isEmpty) {
         lines.add('لا شيء بعد. جرّب زر اختبار الأذان.');
       } else {
@@ -1508,6 +1561,23 @@ class AzanService {
     }
   }
 
+  static const String _dartLogKey = 'sakina_azan_dart_log_v1';
+  DateTime? _lastStopAt;
+
+  /// سجل مختصر لما يفعله Dart وقت الأذان، يظهر في شاشة التشخيص.
+  Future<void> _log(String key, String value) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_dartLogKey);
+      final map = raw == null
+          ? <String, dynamic>{}
+          : Map<String, dynamic>.from(jsonDecode(raw) as Map);
+      final now = DateTime.now().toString().split('.').first;
+      map[key] = '$now  $value';
+      await prefs.setString(_dartLogKey, jsonEncode(map));
+    } catch (_) {}
+  }
+
   /// هل خدمة أندرويد تشغّل الأذان فعلاً الآن؟
   Future<bool> isNativeAdhanPlaying() async {
     if (!Platform.isAndroid) return false;
@@ -1520,6 +1590,7 @@ class AzanService {
   }
 
   Future<void> stopAudio() async {
+    _lastStopAt = DateTime.now();
     try {
       await _player.stop();
       activeAudioIdNotifier.value = null;
@@ -1751,6 +1822,7 @@ class AzanService {
     const channelId = 'sakina_global_azan_iqamah_scheduled';
 
     final List<Map<String, dynamic>> nativeEvents = [];
+    final List<String> noNativeAudio = [];
     _nativeAudioKeys.clear();
 
     final dayBatches = <Map<String, DateTime>>[
@@ -1810,6 +1882,9 @@ class AzanService {
 
           if (Platform.isAndroid) {
             nativeAudioPath = await nativePathFor(azanAudio);
+            if (nativeAudioPath == null) {
+              noNativeAudio.add('${prayerKey}_azan(${azanAudio.id})');
+            }
 
             if (nativeAudioPath != null) {
               nativeEvents.add({
@@ -1869,6 +1944,9 @@ class AzanService {
 
           if (Platform.isAndroid) {
             nativeAudioPath = await nativePathFor(iqamahAudio);
+            if (nativeAudioPath == null) {
+              noNativeAudio.add('${prayerKey}_iqamah(${iqamahAudio.id})');
+            }
 
             if (nativeAudioPath != null) {
               nativeEvents.add({
@@ -1926,7 +2004,13 @@ class AzanService {
           'scheduleAlarms',
           nativeEvents,
         );
+        unawaited(_log(
+          'schedule',
+          'أحداث أصلية: ${nativeEvents.length}'
+              '${noNativeAudio.isEmpty ? '' : ' | بلا ملف صوت: ${noNativeAudio.take(6).join(', ')}'}',
+        ));
       } catch (e) {
+        unawaited(_log('schedule', 'فشل الجدولة الأصلية: $e'));
         debugPrint('Native alarm scheduling failed: $e');
         // فشلت الجدولة الأصلية: يعود Dart لتشغيل الصوت بنفسه.
         _nativeAudioKeys.clear();
