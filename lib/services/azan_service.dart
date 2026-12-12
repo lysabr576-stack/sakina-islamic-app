@@ -1220,14 +1220,17 @@ class AzanService {
     }
 
     await _ensureCurrentDayState();
-    await _scheduleBackgroundEvents(todayPrayerTimes);
-    startPersistentCountdownNotification(todayPrayerTimes);
 
+    // المؤقت أولاً: يضمن أذان التطبيق المفتوح حتى لو تعثّرت الجدولة بعده.
     _tickTimer?.cancel();
     _tickTimer = Timer.periodic(const Duration(seconds: 20), (_) {
       _checkAndTriggerDueEvents(todayPrayerTimes);
     });
 
+    startPersistentCountdownNotification(todayPrayerTimes);
+    unawaited(_log('sync', 'بدأت المزامنة: ${todayPrayerTimes.length} مواقيت'));
+
+    await _scheduleBackgroundEvents(todayPrayerTimes);
     await _checkAndTriggerDueEvents(todayPrayerTimes);
   }
 
@@ -1848,16 +1851,39 @@ class AzanService {
     );
   }
 
+  /// جدولة الأذان على مرحلتين حتى لا يعطّل أي تعثّر في الإشعارات المنبهات
+  /// الأصلية: (1) المنبهات الأصلية أولاً، (2) الإشعارات الاحتياطية والعدّاد.
   Future<void> _scheduleBackgroundEvents(
     Map<String, DateTime> todayPrayerTimes,
   ) async {
+    try {
+      await _scheduleBackgroundEventsPhase(todayPrayerTimes, nativePhase: true)
+          .timeout(const Duration(seconds: 75));
+    } catch (e) {
+      unawaited(_log('schedule', 'تعثّرت الجدولة الأصلية: $e'));
+      debugPrint('Native phase failed: $e');
+    }
+    try {
+      await _scheduleBackgroundEventsPhase(todayPrayerTimes, nativePhase: false)
+          .timeout(const Duration(seconds: 90));
+      unawaited(_log('schedule_notifs', 'اكتملت إشعارات الجدولة والعدّاد'));
+    } catch (e) {
+      unawaited(_log('schedule_notifs', 'تعثّرت الإشعارات: $e'));
+      debugPrint('Notification phase failed: $e');
+    }
+  }
+
+  Future<void> _scheduleBackgroundEventsPhase(
+    Map<String, DateTime> todayPrayerTimes, {
+    required bool nativePhase,
+  }) async {
     final cfg = configNotifier.value;
     final now = DateTime.now();
     const channelId = 'sakina_global_azan_iqamah_scheduled';
 
     final List<Map<String, dynamic>> nativeEvents = [];
     final List<String> noNativeAudio = [];
-    _nativeAudioKeys.clear();
+    if (nativePhase) _nativeAudioKeys.clear();
 
     final dayBatches = <Map<String, DateTime>>[
       todayPrayerTimes,
@@ -1868,7 +1894,8 @@ class AzanService {
     final audioPathCache = <String, String?>{};
     Future<String?> nativePathFor(GlobalAudioOption option) async {
       if (!audioPathCache.containsKey(option.id)) {
-        audioPathCache[option.id] = await _prepareNativeAudioFile(option);
+        audioPathCache[option.id] = await _prepareNativeAudioFile(option)
+            .timeout(const Duration(seconds: 25), onTimeout: () => null);
       }
       return audioPathCache[option.id];
     }
@@ -1900,8 +1927,10 @@ class AzanService {
           iqamahTime,
         );
 
-        await _notifications.cancel(azanId);
-        await _notifications.cancel(iqamahId);
+        if (!nativePhase) {
+          await _notifications.cancel(azanId);
+          await _notifications.cancel(iqamahId);
+        }
 
         // جدولة الأذان
         if (cfg.autoAzanEnabled &&
@@ -1937,7 +1966,7 @@ class AzanService {
           }
 
           // عند وجود صوت أصلي يتكفل به إشعار الخدمة، فلا إشعار مكرر.
-          if (nativeAudioPath == null) await _notifications.zonedSchedule(
+          if (!nativePhase && nativeAudioPath == null) await _notifications.zonedSchedule(
             azanId,
             'حان وقت أذان $prayerLabel',
             '${azanAudio.title} · ${azanAudio.region}',
@@ -1998,7 +2027,7 @@ class AzanService {
             }
           }
 
-          if (nativeAudioPath == null) await _notifications.zonedSchedule(
+          if (!nativePhase && nativeAudioPath == null) await _notifications.zonedSchedule(
             iqamahId,
             'حان وقت إقامة $prayerLabel',
             '${iqamahAudio.title} · ${iqamahAudio.region}',
@@ -2029,10 +2058,10 @@ class AzanService {
     }
 
     // عدّاد الإشعار الدائم للفترات القادمة (يعمل والتطبيق مغلق)
-    await _scheduleCountdownSlots(dayBatches);
+    if (!nativePhase) await _scheduleCountdownSlots(dayBatches);
 
-    // إرسال مواعيد الأذان والإقامة إلى Android
-    if (Platform.isAndroid) {
+    // إرسال مواعيد الأذان والإقامة إلى Android (المرحلة الأولى فقط)
+    if (nativePhase && Platform.isAndroid) {
       try {
         await _nativeAdhanChannel.invokeMethod<bool>(
           'scheduleAlarms',
