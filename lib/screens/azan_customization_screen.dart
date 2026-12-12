@@ -63,6 +63,46 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     await _updateConfig(_config.copyWith(prayerRules: nextRules));
   }
 
+  Future<void> _runAzanTest() async {
+    final error = await AzanService.instance.scheduleTestAzan(seconds: 15);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          error ??
+              'سيُؤذَّن بعد 15 ثانية. أغلق الشاشة أو اخرج من التطبيق الآن لتجرب.',
+          style: GoogleFonts.cairo(),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showDiagnostics() async {
+    final report = await AzanService.instance.diagnosticsReport();
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: ui.TextDirection.rtl,
+        child: AlertDialog(
+          title: Text('تشخيص الأذان', style: GoogleFonts.cairo()),
+          content: SingleChildScrollView(
+            child: SelectableText(
+              report,
+              style: GoogleFonts.cairo(fontSize: 12.5, height: 1.6),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text('إغلاق', style: GoogleFonts.cairo()),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   void _showAudioError(BuildContext ctx, String? fallbackMsg) {
     final msg = AzanService.instance.lastErrorNotifier.value ??
         fallbackMsg ??
@@ -476,6 +516,43 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                   });
                   widget.onConfigChanged?.call();
                 },
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 12, 10),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: goldBright,
+                        side: BorderSide(
+                          color: goldBright.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      onPressed: _runAzanTest,
+                      icon: const Icon(Icons.alarm_on_rounded, size: 18),
+                      label: Text(
+                        'اختبار الأذان بعد 15 ثانية',
+                        style: GoogleFonts.cairo(fontSize: 12),
+                      ),
+                    ),
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: goldBright,
+                        side: BorderSide(
+                          color: goldBright.withValues(alpha: 0.6),
+                        ),
+                      ),
+                      onPressed: _showDiagnostics,
+                      icon: const Icon(Icons.fact_check_rounded, size: 18),
+                      label: Text(
+                        'تشخيص الأذان',
+                        style: GoogleFonts.cairo(fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
