@@ -113,6 +113,7 @@ jobs:
                           val prayer = intent.getStringExtra(EXTRA_PRAYER) ?: ""
                           val kind = intent.getStringExtra(EXTRA_KIND) ?: "azan"
                           val title = intent.getStringExtra(EXTRA_TITLE) ?: "حان وقت الأذان"
+                          AdhanDiag.put(this, "service_started", "prayer=$prayer kind=$kind")
 
                           // يجب استدعاء startForeground فوراً بعد startForegroundService.
                           startPlaybackNotification(prayer, kind, title)
@@ -219,6 +220,10 @@ jobs:
               private fun playFile(path: String, volume: Float) {
                   stopPlayback()
 
+                  if (!java.io.File(path).exists()) {
+                      AdhanDiag.put(this, "play_error", "ملف الصوت غير موجود: $path")
+                  }
+
                   try {
                       val audioPlayer = MediaPlayer()
                       player = audioPlayer
@@ -243,6 +248,7 @@ jobs:
                           it.setVolume(safeVolume, safeVolume)
                           it.start()
                           isPlaying = true
+                          AdhanDiag.put(this@AdhanPlaybackService, "play_started", "بدأ تشغيل الصوت")
                       }
 
                       audioPlayer.setOnCompletionListener {
@@ -251,7 +257,8 @@ jobs:
                           stopSelf()
                       }
 
-                      audioPlayer.setOnErrorListener { _, _, _ ->
+                      audioPlayer.setOnErrorListener { _, what, extra ->
+                          AdhanDiag.put(this, "play_error", "MediaPlayer what=$what extra=$extra")
                           stopPlayback()
                           stopForeground(STOP_FOREGROUND_REMOVE)
                           stopSelf()
@@ -259,7 +266,8 @@ jobs:
                       }
 
                       audioPlayer.prepareAsync()
-                  } catch (_: Exception) {
+                  } catch (e: Exception) {
+                      AdhanDiag.put(this, "play_error", "${e.javaClass.simpleName}: ${e.message}")
                       stopPlayback()
                       stopForeground(STOP_FOREGROUND_REMOVE)
                       stopSelf()
@@ -317,6 +325,28 @@ jobs:
                       .apply()
 
                   scheduleAll(context)
+              }
+
+              fun scheduleSingle(context: Context, event: JSONObject) {
+                  scheduleOne(context, event)
+              }
+
+              /** (عدد المنبهات القادمة، وقت أقربها بالميلي ثانية أو 0) */
+              fun pendingSummary(context: Context): Pair<Int, Long> {
+                  val raw = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      .getString(KEY_EVENTS, "[]") ?: "[]"
+                  val events = try { JSONArray(raw) } catch (_: Exception) { JSONArray() }
+                  val now = System.currentTimeMillis()
+                  var count = 0
+                  var next = 0L
+                  for (i in 0 until events.length()) {
+                      val ts = events.optJSONObject(i)?.optLong("timestamp", 0L) ?: 0L
+                      if (ts > now) {
+                          count++
+                          if (next == 0L || ts < next) next = ts
+                      }
+                  }
+                  return Pair(count, next)
               }
 
               fun scheduleAll(context: Context) {
@@ -390,6 +420,9 @@ jobs:
 
                   val canExact = Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
                       manager.canScheduleExactAlarms()
+                  if (!canExact) {
+                      AdhanDiag.put(context, "exact_alarm", "غير مسموح: المنبه تقريبي وقد يتأخر")
+                  }
 
                   try {
                       if (canExact) {
@@ -417,6 +450,36 @@ jobs:
                   }
               }
           }
+
+          object AdhanDiag {
+              private const val PREFS = "sakina_adhan_diag"
+
+              fun put(context: Context, key: String, value: String) {
+                  try {
+                      val now = java.text.SimpleDateFormat(
+                          "yyyy-MM-dd HH:mm:ss",
+                          java.util.Locale.US
+                      ).format(java.util.Date())
+                      context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                          .edit()
+                          .putString(key, "$now  $value")
+                          .apply()
+                  } catch (_: Exception) {
+                  }
+              }
+
+              fun all(context: Context): Map<String, String> {
+                  val out = HashMap<String, String>()
+                  try {
+                      val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                      for ((k, v) in prefs.all) {
+                          if (v is String) out[k] = v
+                      }
+                  } catch (_: Exception) {
+                  }
+                  return out
+              }
+          }
           KOTLIN
 
           cat > android/app/src/main/kotlin/com/sakina/sakina/AlarmReceiver.kt <<'KOTLIN'
@@ -429,7 +492,15 @@ jobs:
 
           class AlarmReceiver : BroadcastReceiver() {
               override fun onReceive(context: Context, intent: Intent) {
-                  val path = intent.getStringExtra(AlarmScheduler.EXTRA_PATH) ?: return
+                  AdhanDiag.put(
+                      context,
+                      "alarm_received",
+                      "id=${intent.getIntExtra(AlarmScheduler.EXTRA_ID, -1)}"
+                  )
+                  val path = intent.getStringExtra(AlarmScheduler.EXTRA_PATH) ?: run {
+                      AdhanDiag.put(context, "play_error", "المنبه وصل بلا مسار صوت")
+                      return
+                  }
                   val volume = intent.getFloatExtra(AlarmScheduler.EXTRA_VOLUME, 1.0f)
 
                   val serviceIntent = Intent(context, AdhanPlaybackService::class.java).apply {
@@ -456,7 +527,8 @@ jobs:
                       } else {
                           context.startService(serviceIntent)
                       }
-                  } catch (_: Exception) {
+                  } catch (e: Exception) {
+                      AdhanDiag.put(context, "play_error", "تعذر تشغيل الخدمة: ${e.javaClass.simpleName} ${e.message}")
                   }
               }
           }
@@ -599,6 +671,45 @@ jobs:
                               val launch = pendingAzan
                               pendingAzan = null
                               result.success(launch)
+                          }
+
+                          "scheduleTestAlarm" -> {
+                              try {
+                                  val map = call.arguments as? Map<*, *>
+                                  val json = JSONObject()
+                                  map?.forEach { (k, v) -> if (k is String) json.put(k, v) }
+                                  AdhanDiag.put(applicationContext, "test_scheduled", "بعد ثوانٍ")
+                                  AlarmScheduler.scheduleSingle(applicationContext, json)
+                                  result.success(true)
+                              } catch (e: Exception) {
+                                  result.error("TEST_ERROR", e.message, null)
+                              }
+                          }
+
+                          "getAdhanDiagnostics" -> {
+                              try {
+                                  val out = HashMap<String, Any?>()
+                                  val am = getSystemService(Context.ALARM_SERVICE) as android.app.AlarmManager
+                                  out["canExactAlarms"] =
+                                      Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()
+                                  val summary = AlarmScheduler.pendingSummary(applicationContext)
+                                  out["scheduledCount"] = summary.first
+                                  out["nextAlarmMs"] = summary.second
+                                  val nm = getSystemService(NotificationManager::class.java)
+                                  out["notificationsEnabled"] = nm.areNotificationsEnabled()
+                                  out["fullScreenAllowed"] =
+                                      Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent()
+                                  out["batteryUnrestricted"] =
+                                      Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                                          (getSystemService(Context.POWER_SERVICE) as PowerManager)
+                                              .isIgnoringBatteryOptimizations(packageName)
+                                  out["sdk"] = Build.VERSION.SDK_INT
+                                  out["device"] = "${Build.MANUFACTURER} ${Build.MODEL}"
+                                  out["log"] = AdhanDiag.all(applicationContext)
+                                  result.success(out)
+                              } catch (e: Exception) {
+                                  result.error("DIAG_ERROR", e.message, null)
+                              }
                           }
 
                           "isAdhanPlaying" -> {

@@ -1308,6 +1308,90 @@ class AzanService {
     return playAudioOption(option);
   }
 
+  /// يجدول أذاناً حقيقياً بعد [seconds] ثانية عبر نفس مسار المنبه الأصلي
+  /// (AlarmManager ثم الخدمة ثم الشاشة)، لاختبار الميزة دون انتظار الصلاة.
+  /// يعيد null عند النجاح أو رسالة الخطأ.
+  Future<String?> scheduleTestAzan({int seconds = 15}) async {
+    if (!Platform.isAndroid) return 'الاختبار متاح على أندرويد فقط';
+    await init();
+    final option = resolveAudioFor('dhuhr', RecitationKind.azan);
+    final path = await _prepareNativeAudioFile(option);
+    if (path == null) {
+      return 'تعذّر تجهيز ملف الصوت (${option.title}). '
+          'تأكد من الاتصال بالإنترنت ثم أعد المحاولة.';
+    }
+    final volume = configNotifier.value.volume;
+    try {
+      await _nativeAdhanChannel.invokeMethod<bool>('scheduleTestAlarm', {
+        'timestamp': DateTime.now()
+            .add(Duration(seconds: seconds))
+            .millisecondsSinceEpoch,
+        'audioPath': path,
+        'volume': volume > 0 ? volume : 0.85,
+        'id': 777001,
+        'prayer': 'dhuhr',
+        'kind': RecitationKind.azan.name,
+        'title': 'اختبار الأذان',
+      });
+      return null;
+    } catch (e) {
+      return 'فشلت جدولة الاختبار: $e';
+    }
+  }
+
+  /// تقرير نصي بحالة الأذان على الجهاز (للتشخيص).
+  Future<String> diagnosticsReport() async {
+    if (!Platform.isAndroid) return 'التشخيص متاح على أندرويد فقط';
+    try {
+      final d = await _nativeAdhanChannel
+          .invokeMapMethod<String, dynamic>('getAdhanDiagnostics');
+      if (d == null) return 'لا توجد بيانات';
+
+      String ok(Object? v) => v == true ? '✓ مسموح' : '✗ غير مسموح';
+      final next = (d['nextAlarmMs'] as num?)?.toInt() ?? 0;
+      final nextText = next == 0
+          ? 'لا يوجد'
+          : DateTime.fromMillisecondsSinceEpoch(next)
+              .toString()
+              .split('.')
+              .first;
+
+      final lines = <String>[
+        'الجهاز: ${d['device']} (أندرويد ${d['sdk']})',
+        'المنبهات الدقيقة: ${ok(d['canExactAlarms'])}',
+        'الإشعارات: ${ok(d['notificationsEnabled'])}',
+        'الشاشة الكاملة فوق القفل: ${ok(d['fullScreenAllowed'])}',
+        'استثناء البطارية: ${ok(d['batteryUnrestricted'])}',
+        'منبهات الأذان المجدولة: ${d['scheduledCount']}',
+        'أقرب منبه: $nextText',
+        'ملفات الصوت الجاهزة: ${_nativeAudioKeys.length} حدث',
+        '',
+        'سجل آخر حدث:',
+      ];
+
+      const labels = {
+        'test_scheduled': 'جدولة الاختبار',
+        'alarm_received': 'وصول المنبه',
+        'service_started': 'بدء الخدمة',
+        'play_started': 'بدء الصوت',
+        'play_error': 'آخر خطأ',
+        'exact_alarm': 'تنبيه المنبهات',
+      };
+      final log = (d['log'] as Map?)?.cast<Object?, Object?>() ?? const {};
+      if (log.isEmpty) {
+        lines.add('لا شيء بعد. جرّب زر اختبار الأذان.');
+      } else {
+        labels.forEach((key, label) {
+          final v = log[key];
+          if (v != null) lines.add('$label: $v');
+        });
+      }
+      return lines.join('\n');
+    } catch (e) {
+      return 'تعذّر قراءة التشخيص: $e';
+    }
+  }
+
   /// هل خدمة أندرويد تشغّل الأذان فعلاً الآن؟
   Future<bool> isNativeAdhanPlaying() async {
     if (!Platform.isAndroid) return false;
