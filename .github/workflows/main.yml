@@ -83,6 +83,10 @@ jobs:
                   private const val NOTIFICATION_ID = 7301
                   private const val PI_FLAGS =
                       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+
+                  // يقرؤها Dart (isAdhanPlaying) ليتأكد أن الصوت يعمل فعلاً.
+                  @Volatile
+                  var isPlaying: Boolean = false
               }
 
               override fun onCreate() {
@@ -238,6 +242,7 @@ jobs:
                       audioPlayer.setOnPreparedListener {
                           it.setVolume(safeVolume, safeVolume)
                           it.start()
+                          isPlaying = true
                       }
 
                       audioPlayer.setOnCompletionListener {
@@ -262,6 +267,7 @@ jobs:
               }
 
               private fun stopPlayback() {
+                  isPlaying = false
                   try {
                       player?.let {
                           if (it.isPlaying) it.stop()
@@ -593,6 +599,10 @@ jobs:
                               val launch = pendingAzan
                               pendingAzan = null
                               result.success(launch)
+                          }
+
+                          "isAdhanPlaying" -> {
+                              result.success(AdhanPlaybackService.isPlaying)
                           }
 
                           "stopAdhan" -> {
