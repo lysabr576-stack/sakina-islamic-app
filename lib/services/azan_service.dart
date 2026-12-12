@@ -249,6 +249,7 @@ class AzanPermissionStatus {
   final bool battery;
   final bool fullScreen;
   final bool exactAlarms;
+  final bool overlay;
   final bool needsAutostart;
   final bool autostartConfirmed;
 
@@ -257,6 +258,7 @@ class AzanPermissionStatus {
     required this.battery,
     required this.fullScreen,
     required this.exactAlarms,
+    required this.overlay,
     required this.needsAutostart,
     required this.autostartConfirmed,
   });
@@ -1364,6 +1366,7 @@ class AzanService {
       battery: true,
       fullScreen: true,
       exactAlarms: true,
+      overlay: true,
       needsAutostart: false,
       autostartConfirmed: true,
     );
@@ -1379,6 +1382,7 @@ class AzanService {
         battery: d['batteryUnrestricted'] == true,
         fullScreen: d['fullScreenAllowed'] == true,
         exactAlarms: d['canExactAlarms'] == true,
+        overlay: d['overlayAllowed'] == true,
         needsAutostart: _autostartBrands.any(maker.contains),
         autostartConfirmed: prefs.getBool(_autostartConfirmedKey) ?? false,
       );
@@ -1407,6 +1411,15 @@ class AzanService {
       }
     } catch (e) {
       debugPrint('requestNotificationPermission failed: $e');
+    }
+  }
+
+  Future<void> requestOverlayPermission() async {
+    if (!Platform.isAndroid) return;
+    try {
+      await _nativeAdhanChannel.invokeMethod<bool>('requestOverlayPermission');
+    } catch (e) {
+      debugPrint('requestOverlayPermission failed: $e');
     }
   }
 
@@ -1463,6 +1476,7 @@ class AzanService {
         'المنبهات الدقيقة: ${ok(d['canExactAlarms'])}',
         'الإشعارات: ${ok(d['notificationsEnabled'])}',
         'الشاشة الكاملة فوق القفل: ${ok(d['fullScreenAllowed'])}',
+        'الظهور فوق التطبيقات الأخرى: ${ok(d['overlayAllowed'])}',
         'استثناء البطارية: ${ok(d['batteryUnrestricted'])}',
         'منبهات الأذان المجدولة: ${d['scheduledCount']}',
         'أقرب منبه: $nextText',
