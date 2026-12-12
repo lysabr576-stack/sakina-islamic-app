@@ -198,6 +198,18 @@ jobs:
                   } else {
                       startForeground(NOTIFICATION_ID, notification)
                   }
+
+                  // مع إذن "الظهور فوق التطبيقات الأخرى" يسمح النظام بفتح الشاشة مباشرة
+                  // من الخلفية، حتى لو كان الهاتف مفتوحاً وفي تطبيق آخر.
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                      android.provider.Settings.canDrawOverlays(this)
+                  ) {
+                      try {
+                          startActivity(launchIntent)
+                      } catch (e: Exception) {
+                          AdhanDiag.put(this, "play_error", "تعذر فتح الشاشة: ${e.message}")
+                      }
+                  }
               }
 
               private fun createNotificationChannel() {
@@ -723,10 +735,30 @@ jobs:
                                   out["sdk"] = Build.VERSION.SDK_INT
                                   out["device"] = "${Build.MANUFACTURER} ${Build.MODEL}"
                                   out["manufacturer"] = Build.MANUFACTURER.lowercase()
+                                  out["overlayAllowed"] =
+                                      Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+                                          Settings.canDrawOverlays(this)
                                   out["log"] = AdhanDiag.all(applicationContext)
                                   result.success(out)
                               } catch (e: Exception) {
                                   result.error("DIAG_ERROR", e.message, null)
+                              }
+                          }
+
+                          "requestOverlayPermission" -> {
+                              try {
+                                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M &&
+                                      !Settings.canDrawOverlays(this)
+                                  ) {
+                                      startActivity(
+                                          Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION).apply {
+                                              data = Uri.parse("package:$packageName")
+                                          }
+                                      )
+                                  }
+                                  result.success(true)
+                              } catch (e: Exception) {
+                                  result.error("OVERLAY_ERROR", e.message, null)
                               }
                           }
 
@@ -929,6 +961,7 @@ jobs:
               "android.permission.FOREGROUND_SERVICE",
               "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
               "android.permission.USE_FULL_SCREEN_INTENT",
+              "android.permission.SYSTEM_ALERT_WINDOW",
               "android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS",
           ]
           app_idx = next((i for i, c in enumerate(root) if c.tag == "application"), len(root))
