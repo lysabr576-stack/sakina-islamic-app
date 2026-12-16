@@ -541,8 +541,13 @@ class _DialPainter extends CustomPainter {
     }
 
     // الجهات الأربع
-    const labels = {0.0: 'شمال', 90.0: 'شرق', 180.0: 'جنوب', 270.0: 'غرب'};
-    labels.forEach((deg, text) {
+    const labels = <(double, String)>[
+      (0.0, 'شمال'),
+      (90.0, 'شرق'),
+      (180.0, 'جنوب'),
+      (270.0, 'غرب'),
+    ];
+    for (final (deg, text) in labels) {
       canvas.save();
       canvas.translate(center.dx, center.dy);
       canvas.rotate(deg * math.pi / 180);
@@ -560,7 +565,7 @@ class _DialPainter extends CustomPainter {
       )..layout();
       tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
       canvas.restore();
-    });
+    }
 
     // خط القبلة + مثلث على الحافة + الكعبة
     canvas.save();
