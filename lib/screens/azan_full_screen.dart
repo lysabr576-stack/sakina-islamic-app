@@ -91,9 +91,9 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
           builder: (context, c) {
             final w = c.maxWidth;
             final h = c.maxHeight;
-            final photoH = w * 425 / 841;
-            final cardTop = h * 0.36;
-            final cardH = h * 0.50;
+            final photoH = w * 425 / 841 * 1.45;
+            final cardTop = h * 0.34;
+            final cardH = h * 0.47;
             return Stack(
               fit: StackFit.expand,
               children: [
@@ -109,7 +109,7 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
                   ),
                 ),
                 Positioned(
-                  top: cardTop - photoH + 40,
+                  top: cardTop - photoH + 70,
                   left: 0,
                   right: 0,
                   height: photoH,
@@ -117,13 +117,19 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
                     shaderCallback: (r) => const LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [Colors.transparent, Colors.black, Colors.black],
-                      stops: [0.0, 0.25, 1.0],
+                      colors: [
+                        Colors.transparent,
+                        Colors.black,
+                        Colors.black,
+                        Colors.transparent,
+                      ],
+                      stops: [0.0, 0.22, 0.68, 1.0],
                     ).createShader(r),
                     blendMode: BlendMode.dstIn,
                     child: Image.asset(
                       'assets/images/azan_bg.jpg',
                       fit: BoxFit.cover,
+                      alignment: Alignment.centerRight,
                       errorBuilder: (_, __, ___) => const SizedBox.shrink(),
                     ),
                   ),
@@ -133,7 +139,7 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
                   left: 0,
                   right: 0,
                   bottom: 0,
-                  height: h - (cardTop + cardH * 0.80),
+                  height: h - (cardTop + cardH * 0.86),
                   child: CustomPaint(painter: _WavePainter()),
                 ),
                 // البطاقة المقوّسة
@@ -145,12 +151,12 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
                   child: CustomPaint(
                     painter: _ArchCardPainter(),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 70, 20, 16),
+                      padding: const EdgeInsets.fromLTRB(20, 58, 20, 12),
                       child: Column(
                         children: [
                           const Icon(Icons.mosque_rounded,
-                              color: darkGreen, size: 78),
-                          const SizedBox(height: 18),
+                              color: darkGreen, size: 64),
+                          const SizedBox(height: 12),
                           Text(
                             'حان الآن وقت $kindLabel',
                             style: GoogleFonts.cairo(
