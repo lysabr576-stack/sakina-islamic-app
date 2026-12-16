@@ -1703,18 +1703,24 @@ class _InteractiveDailyVerseCardState
                                 width: 1.0,
                               ),
                             ),
-                            child: Center(
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: Text(
-                                  '﴿$_verseText﴾',
-                                  maxLines: 2,
-                                  textAlign: TextAlign.center,
-                                  style: GoogleFonts.amiri(
-                                    fontSize: 18.5,
-                                    height: 1.55,
-                                    fontWeight: FontWeight.w700,
-                                    color: goldBright,
+                            child: LayoutBuilder(
+                              builder: (context, box) => Center(
+                                // عرض ثابت ليلتفّ النص على عدة أسطر، ثم يصغّر
+                                // فقط عند الحاجة ليتسع في الارتفاع المتاح.
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: SizedBox(
+                                    width: box.maxWidth,
+                                    child: Text(
+                                      '﴿$_verseText﴾',
+                                      textAlign: TextAlign.center,
+                                      style: GoogleFonts.amiri(
+                                        fontSize: 18.5,
+                                        height: 1.55,
+                                        fontWeight: FontWeight.w700,
+                                        color: goldBright,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ),
