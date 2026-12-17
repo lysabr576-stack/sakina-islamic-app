@@ -1,0 +1,17 @@
+name: Crawl azan catalog
+
+on:
+  workflow_dispatch:
+
+jobs:
+  crawl:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Crawl islamweb adhan pages
+        run: python3 tools/crawl_islamweb_adhan.py
+      - name: Save catalog
+        uses: actions/upload-artifact@v4
+        with:
+          name: azan-catalog
+          path: tools/azan_catalog.json
