@@ -61,15 +61,28 @@ def crawl(lang):
 
 
 def main():
-    ar = crawl("ar")
-    en = crawl("en")
-    ids = sorted(set(ar) | set(en))
-    rows = [{"id": i, "ar": ar.get(i, ""), "en": en.get(i, "")} for i in ids]
-    with open("tools/azan_catalog.json", "w", encoding="utf-8") as f:
-        json.dump(rows, f, ensure_ascii=False, indent=1)
-    print(f"TOTAL UNIQUE: {len(rows)}")
-    for r in rows:
-        print(f"{r['id']}\t{r['ar']}\t{r['en']}")
+    """يطبع بنية عناصر القائمة كاملة لمعرفة الرابط الحقيقي لملف الصوت."""
+    page = fetch(BASES["en"].format(1))
+    items = page.split("</li>")
+    shown = 0
+    for chunk in items:
+        if "audioid=" not in chunk:
+            continue
+        flat = re.sub(r"\s+", " ", chunk)
+        print("=== LI CHUNK ===")
+        print(flat[-3500:])
+        shown += 1
+        if shown >= 2:
+            break
+    print("=== ALL media-like URLs on page 1 ===")
+    for m in sorted(set(re.findall(r"https?://[^\s\"'<>]+", page))):
+        if re.search(r"\.(mp3|m4a|ogg|aac|wav)|audio|download|stream", m, re.I):
+            print(m)
+    print("=== inline scripts mentioning audio ===")
+    for sc in re.findall(r"<script[^>]*>(.*?)</script>", page, flags=re.S):
+        if re.search(r"btplay|audioid|\.mp3|jplayer|audio", sc, re.I):
+            print(re.sub(r"\s+", " ", sc)[:1500])
+            print("---")
 
 
 if __name__ == "__main__":
