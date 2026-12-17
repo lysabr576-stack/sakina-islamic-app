@@ -33,11 +33,17 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
   void initState() {
     super.initState();
     _tabController = TabController(length: 3, vsync: this);
+    AzanService.libraryVersion.addListener(_onLibraryChanged);
     _load();
+  }
+
+  void _onLibraryChanged() {
+    if (mounted) setState(() {});
   }
 
   @override
   void dispose() {
+    AzanService.libraryVersion.removeListener(_onLibraryChanged);
     _tabController.dispose();
     AzanService.instance.stopAudio();
     super.dispose();
