@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:sakina/services/azan_library.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -294,7 +295,7 @@ class AzanService {
     'isha': 'العشاء',
   };
 
-  static const List<GlobalAudioOption> globalAudios = [
+  static const List<GlobalAudioOption> _builtInAudios = [
     // 20 صوت أذان
     GlobalAudioOption(
       id: 'azan_01_makkah',
@@ -702,6 +703,77 @@ class AzanService {
     ),
   ];
 
+  // ───────────── مكتبة الأذان العالمية (تُقرأ من islamweb) ─────────────
+  static List<GlobalAudioOption> _libraryAudios = const [];
+  static final ValueNotifier<int> libraryVersion = ValueNotifier<int>(0);
+  static bool _libraryLoading = false;
+  static const String _libraryCacheKey = 'sakina_azan_library_v1';
+  static const String _libraryTimeKey = 'sakina_azan_library_time_v1';
+
+  /// كل الخيارات: الأذانات المجرّبة + المكتبة + الإقامة.
+  /// خيارات الأذان القديمة بلا مصدر صوت تُخفى حتى لا يختار المستخدم صامتاً.
+  static List<GlobalAudioOption> get globalAudios => [
+        ..._builtInAudios
+            .where((a) => !(a.supportsAzan && a.audioUrl == null)),
+        ..._libraryAudios,
+      ];
+
+  static void _applyLibrary(List<dynamic> items) {
+    _libraryAudios = [
+      for (final raw in items)
+        if (raw is Map && raw['id'] != null && raw['url'] != null)
+          GlobalAudioOption(
+            id: 'azan_w_${raw['id']}',
+            title: '${raw['title']}',
+            region: 'مكتبة الأذان العالمية',
+            styleTag: 'أذان · islamweb',
+            assetPath: 'assets/audio/azan_w_${raw['id']}.mp3',
+            audioUrl: '${raw['url']}',
+            supportsAzan: true,
+            supportsIqamah: false,
+          ),
+    ];
+    libraryVersion.value++;
+  }
+
+  /// يقرأ النسخة المحفوظة فقط (سريع) — يُستدعى قبل الجدولة.
+  static Future<void> _loadLibraryCache() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final cached = prefs.getString(_libraryCacheKey);
+      if (cached != null && _libraryAudios.isEmpty) {
+        _applyLibrary(jsonDecode(cached) as List<dynamic>);
+      }
+    } catch (e) {
+      debugPrint('Azan library cache failed: $e');
+    }
+  }
+
+  /// يحدّث المكتبة من الموقع (مرة كل أسبوع، أو عند forceRefresh).
+  static Future<void> loadAzanLibrary({bool forceRefresh = false}) async {
+    if (_libraryLoading) return;
+    _libraryLoading = true;
+    try {
+      await _loadLibraryCache();
+      final prefs = await SharedPreferences.getInstance();
+      final last = prefs.getInt(_libraryTimeKey) ?? 0;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final stale = now - last > 7 * 24 * 3600 * 1000;
+      if (!forceRefresh && !stale && _libraryAudios.isNotEmpty) return;
+
+      final fetched = await fetchIslamwebAdhans();
+      if (fetched.isNotEmpty) {
+        await prefs.setString(_libraryCacheKey, jsonEncode(fetched));
+        await prefs.setInt(_libraryTimeKey, now);
+        _applyLibrary(fetched);
+      }
+    } catch (e) {
+      debugPrint('Azan library refresh failed: $e');
+    } finally {
+      _libraryLoading = false;
+    }
+  }
+
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
   final AudioPlayer _player = AudioPlayer();
@@ -853,6 +925,9 @@ class AzanService {
       orElse: () => tz.UTC,
     );
     tz.setLocalLocation(matchingLocation);
+
+    await _loadLibraryCache();
+    unawaited(loadAzanLibrary());
 
     final config = await loadConfig();
     configNotifier.value = config;
@@ -1897,12 +1972,28 @@ class AzanService {
 
     // نسخ ملف الصوت مرة واحدة لكل خيار بدل نسخه لكل حدث.
     final audioPathCache = <String, String?>{};
-    Future<String?> nativePathFor(GlobalAudioOption option) async {
+    Future<String?> nativePathFor(
+      GlobalAudioOption option, {
+      bool azanFallback = false,
+    }) async {
       if (!audioPathCache.containsKey(option.id)) {
         audioPathCache[option.id] = await _prepareNativeAudioFile(option)
             .timeout(const Duration(seconds: 25), onTimeout: () => null);
       }
-      return audioPathCache[option.id];
+      final own = audioPathCache[option.id];
+      if (own != null || !azanFallback) return own;
+
+      // فشل تحميل المؤذن المختار: لا نترك الأذان صامتاً، نستعمل الأذان الافتراضي.
+      final fb = _builtInAudios.first;
+      if (fb.id == option.id) return null;
+      if (!audioPathCache.containsKey(fb.id)) {
+        audioPathCache[fb.id] = await _prepareNativeAudioFile(fb)
+            .timeout(const Duration(seconds: 25), onTimeout: () => null);
+      }
+      if (audioPathCache[fb.id] != null) {
+        unawaited(_log('fallback_audio', '${option.id} → ${fb.id}'));
+      }
+      return audioPathCache[fb.id];
     }
 
     for (final batch in dayBatches) {
@@ -1949,7 +2040,8 @@ class AzanService {
           String? nativeAudioPath;
 
           if (Platform.isAndroid) {
-            nativeAudioPath = await nativePathFor(azanAudio);
+            nativeAudioPath =
+                await nativePathFor(azanAudio, azanFallback: true);
             if (nativeAudioPath == null) {
               noNativeAudio.add('${prayerKey}_azan(${azanAudio.id})');
             }
