@@ -3,15 +3,28 @@ name: Crawl azan catalog
 on:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   crawl:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
-      - name: Crawl islamweb adhan pages
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Crawl Islamweb adhan pages and inspect media
         run: python3 tools/crawl_islamweb_adhan.py
-      - name: Save catalog
+      - name: Save catalog and diagnostics
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: azan-catalog
-          path: tools/azan_catalog.json
+          path: |
+            tools/azan_catalog.json
+            tools/azan_debug.txt
+          if-no-files-found: warn
+          retention-days: 14
