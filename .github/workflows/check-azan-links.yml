@@ -1,0 +1,14 @@
+name: Check azan links
+on:
+  pull_request:
+    paths:
+      - 'lib/services/azan_service.dart'
+      - 'tools/check_azan_links.py'
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/check_azan_links.py

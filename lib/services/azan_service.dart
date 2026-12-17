@@ -702,6 +702,119 @@ class AzanService {
     ),
   ];
 
+/// مكتبة 90 أذان من أرشيف archive.org (روابط مباشرة).
+  static const String _archive90Base =
+      'https://archive.org/download/90---azan---90---azan--many----sound----mp3---alazan/';
+  static const List<String> _archive90Files = [
+    '001-.mp3',
+    '002--.mp3',
+    '003--.mp3',
+    '004----1.mp3',
+    '005----2.mp3',
+    '006--.mp3',
+    '007--.mp3',
+    '008--.mp3',
+    '009--.mp3',
+    '010--.mp3',
+    '011---1.mp3',
+    '012---2.mp3',
+    '013--.mp3',
+    '014-.mp3',
+    '015---.mp3',
+    '016---2.mp3',
+    '017-_-.mp3',
+    '018-.mp3',
+    '019--1.mp3',
+    '020--2.mp3',
+    '021--.mp3',
+    '022-4.mp3',
+    '023-5.mp3',
+    '024-6.mp3',
+    '025-1.mp3',
+    '026-2.mp3',
+    '027-_-.mp3',
+    '028---1.mp3',
+    '029---2.mp3',
+    '030---.mp3',
+    '031--.mp3',
+    '032--.mp3',
+    '033--.mp3',
+    '034--.mp3',
+    '035-.mp3',
+    '036--.mp3',
+    '037-.mp3',
+    '038-1.mp3',
+    '039-2.mp3',
+    '040--.mp3',
+    '041--.mp3',
+    '042--.mp3',
+    '043--.mp3',
+    '044--.mp3',
+    '045--.mp3',
+    '046--.mp3',
+    '047--.mp3',
+    '048-.mp3',
+    '049-.mp3',
+    '050-.mp3',
+    '051--.mp3',
+    '052-.mp3',
+    '053-.mp3',
+    '054--.mp3',
+    '055-.mp3',
+    '056--3.mp3',
+    '057--.mp3',
+    '058---.mp3',
+    '059--.mp3',
+    '060--.mp3',
+    '061---.mp3',
+    '062--.mp3',
+    '063--.mp3',
+    '064--.mp3',
+    '065--.mp3',
+    '066---.mp3',
+    '067--.mp3',
+    '068-.mp3',
+    '069--.mp3',
+    '070--.mp3',
+    '071--.mp3',
+    '072-.mp3',
+    '073-.mp3',
+    '074-1_-.mp3',
+    '075-1.mp3',
+    '076-2_-.mp3',
+    '077-2.mp3',
+    '078-3.mp3',
+    '079-4.mp3',
+    '080-5.mp3',
+    '081-6.mp3',
+    '082-7.mp3',
+    '083-8.mp3',
+    '084-9.mp3',
+    '085-10.mp3',
+    '086-11.mp3',
+    '087--2.mp3',
+    '088-.mp3',
+    '089-1.mp3',
+    '090-2.mp3',
+  ];
+
+  static final List<GlobalAudioOption> _archive90Audios = List.generate(
+    _archive90Files.length,
+    (i) {
+      final n = (i + 1).toString().padLeft(2, '0');
+      return GlobalAudioOption(
+        id: 'azan_lib_$n',
+        title: 'أذان رقم $n',
+        region: 'مكتبة الأذان · من حول العالم',
+        styleTag: 'أذان · $n من 90',
+        assetPath: '',
+        audioUrl: '$_archive90Base${_archive90Files[i]}',
+        supportsAzan: true,
+        supportsIqamah: false,
+      );
+    },
+  );
+
   // خيارات الصوت المتاحة بروابط مباشرة فقط.
   // لا يتم جلب أي مكتبة خارجية أو الاتصال بموقع Islamweb.
   static final ValueNotifier<int> libraryVersion = ValueNotifier<int>(0);
@@ -710,9 +823,10 @@ class AzanService {
   static Future<void> loadAzanLibrary({bool forceRefresh = false}) async {}
 
   /// الأذانات التي لها روابط مباشرة فقط، مع خيارات الإقامة.
-  static List<GlobalAudioOption> get globalAudios => _builtInAudios
-      .where((a) => a.audioUrl != null && a.audioUrl!.trim().isNotEmpty)
-      .toList();
+  static List<GlobalAudioOption> get globalAudios =>
+      [..._builtInAudios, ..._archive90Audios]
+          .where((a) => a.audioUrl != null && a.audioUrl!.trim().isNotEmpty)
+          .toList();
 
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
