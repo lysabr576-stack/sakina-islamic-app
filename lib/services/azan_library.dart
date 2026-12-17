@@ -19,11 +19,11 @@ String _decode(String s) => s
 List<Map<String, dynamic>> parseIslamwebAdhanPage(String html) {
   final out = <Map<String, dynamic>>[];
   final urlRe = RegExp(
-    r'''https?://[^\s'"<>]+?\.(?:mp3|m4a|ogg|aac)''',
+    r'''https?://[^\s'\"<>]+?\.(?:mp3|m4a|ogg|aac)''',
     caseSensitive: false,
   );
   final idRe = RegExp(r'audioid=(\d+)');
-  final labelRe = RegExp(r'''event_label['"]?\s*:\s*['"]\d+:([^'"]*)['"]''');
+  final labelRe = RegExp(r'''event_label['\"]?\s*:\s*['\"]\d+:([^'\"]*)['\"]''');
   final titleDataRe = RegExp(r'''title_data=["']([^"']*)["']''');
 
   for (final chunk in html.split('</li>')) {
