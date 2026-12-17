@@ -295,7 +295,7 @@ class AzanService {
   };
 
   static const List<GlobalAudioOption> globalAudios = [
-    // 20 صوت أذان
+    // أذانات (المصدر: islamweb.net) — الثلاثة الأولى مجرَّبة
     GlobalAudioOption(
       id: 'azan_01_makkah',
       title: 'أذان المسجد الحرام — مكة',
@@ -319,16 +319,6 @@ class AzanService {
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_03_egypt_cairo',
-      title: 'الأذان المصري الأصيل',
-      region: 'مصر · القاهرة',
-      styleTag: 'أذان · مقامات مصرية',
-      assetPath: 'assets/audio/03_azan_egypt_cairo.mp3',
-      audioUrl: null,
-      supportsAzan: true,
-      supportsIqamah: false,
-    ),
-    GlobalAudioOption(
       id: 'azan_04_fajr_madinah',
       title: 'أذان الفجر — الصلاة خير من النوم',
       region: 'السعودية · المدينة المنورة',
@@ -340,166 +330,435 @@ class AzanService {
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_05_fajr_egypt',
-      title: 'أذان الفجر — المدرسة المصرية',
-      region: 'مصر · الإسكندرية',
-      styleTag: 'أذان · فجر شجي',
-      assetPath: 'assets/audio/05_azan_fajr_egypt.mp3',
-      audioUrl: null,
+      id: 'azan_w_253116',
+      title: 'أذان محمد الدمرداش — مسجد الملك فهد',
+      region: 'السعودية · حائل',
+      styleTag: 'أذان · مؤثر',
+      assetPath: 'assets/audio/azan_w_253116.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=253116',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_06_al_aqsa',
-      title: 'أذان المسجد الأقصى المبارك',
-      region: 'فلسطين · القدس',
-      styleTag: 'أذان · شامي مقدسي',
-      assetPath: 'assets/audio/06_azan_al_aqsa.mp3',
-      audioUrl: null,
+      id: 'azan_w_253572',
+      title: 'أذان محمد أبو المكارم',
+      region: 'أذان من القلب',
+      styleTag: 'أذان · خاشع',
+      assetPath: 'assets/audio/azan_w_253572.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=253572',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_07_damascus',
-      title: 'أذان الجامع الأموي',
-      region: 'سوريا · دمشق',
-      styleTag: 'أذان · شامي عريق',
-      assetPath: 'assets/audio/07_azan_damascus.mp3',
-      audioUrl: null,
+      id: 'azan_w_254618',
+      title: 'أذان الشيخ الدوكالي محمد العالم',
+      region: 'ليبيا',
+      styleTag: 'أذان · ليبي',
+      assetPath: 'assets/audio/azan_w_254618.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=254618',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_08_istanbul',
-      title: 'أذان جامع السلطان أحمد',
-      region: 'تركيا · إسطنبول',
-      styleTag: 'أذان · عثماني رصين',
-      assetPath: 'assets/audio/08_azan_istanbul.mp3',
-      audioUrl: null,
+      id: 'azan_w_317546',
+      title: 'أذان الشيخ أحمد البطل',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_317546.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=317546',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_09_morocco',
-      title: 'أذان جامع الكتبية',
-      region: 'المغرب · مراكش',
-      styleTag: 'أذان · مغربي أندلسي',
-      assetPath: 'assets/audio/09_azan_morocco.mp3',
-      audioUrl: null,
+      id: 'azan_w_317698',
+      title: 'أذان الشيخ رياض الجزائري',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_317698.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=317698',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_10_tunisia',
-      title: 'أذان جامع الزيتونة',
-      region: 'تونس · تونس العاصمة',
-      styleTag: 'أذان · مغاربي متزن',
-      assetPath: 'assets/audio/10_azan_tunisia.mp3',
-      audioUrl: null,
+      id: 'azan_w_317776',
+      title: 'أذان الفجر — ياسين العساف',
+      region: 'العراق',
+      styleTag: 'أذان · فجر',
+      assetPath: 'assets/audio/azan_w_317776.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=317776',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_11_kuwait',
-      title: 'أذان المسجد الكبير',
-      region: 'الكويت · مدينة الكويت',
-      styleTag: 'أذان · خليجي واضح',
-      assetPath: 'assets/audio/11_azan_kuwait.mp3',
-      audioUrl: null,
+      id: 'azan_w_283864',
+      title: 'أذان عمر القزابري',
+      region: 'المغرب',
+      styleTag: 'أذان · مغربي',
+      assetPath: 'assets/audio/azan_w_283864.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=283864',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_12_uae',
-      title: 'أذان جامع الشيخ زايد',
-      region: 'الإمارات · أبوظبي',
-      styleTag: 'أذان · خليجي هادئ',
-      assetPath: 'assets/audio/12_azan_uae.mp3',
-      audioUrl: null,
+      id: 'azan_w_283980',
+      title: 'أذان الشيخ محمد السعيد ماهر',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_283980.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=283980',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_13_qatar',
-      title: 'أذان جامع الإمام محمد بن عبدالوهاب',
-      region: 'قطر · الدوحة',
-      styleTag: 'أذان · خليجي تقليدي',
-      assetPath: 'assets/audio/13_azan_qatar.mp3',
-      audioUrl: null,
+      id: 'azan_w_284019',
+      title: 'أذان إبراهيم جبر (1)',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_284019.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=284019',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_14_indonesia',
-      title: 'أذان مسجد الاستقلال',
-      region: 'إندونيسيا · جاكرتا',
-      styleTag: 'أذان · آسيوي ناعم',
-      assetPath: 'assets/audio/14_azan_indonesia.mp3',
-      audioUrl: null,
+      id: 'azan_w_318148',
+      title: 'أذان إبراهيم جبر (2)',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_318148.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=318148',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_15_malaysia',
-      title: 'أذان المسجد الوطني',
-      region: 'ماليزيا · كوالالمبور',
-      styleTag: 'أذان · ماليزي جهوري',
-      assetPath: 'assets/audio/15_azan_malaysia.mp3',
-      audioUrl: null,
+      id: 'azan_w_284811',
+      title: 'أذان مصطفى وليد',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_284811.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=284811',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_16_bosnia',
-      title: 'أذان مسجد الغازي خسرو بك',
-      region: 'البوسنة · سراييفو',
-      styleTag: 'أذان · بلقاني أصيل',
-      assetPath: 'assets/audio/16_azan_bosnia.mp3',
-      audioUrl: null,
+      id: 'azan_w_253765',
+      title: 'أذان محمود التوخي',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_253765.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=253765',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_17_oman',
-      title: 'أذان جامع السلطان قابوس الأكبر',
-      region: 'عُمان · مسقط',
-      styleTag: 'أذان · عُماني وقور',
-      assetPath: 'assets/audio/17_azan_oman.mp3',
-      audioUrl: null,
+      id: 'azan_w_285101',
+      title: 'أذان الشيخ كمال محمد المروش',
+      region: 'المغرب',
+      styleTag: 'أذان · مغربي',
+      assetPath: 'assets/audio/azan_w_285101.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=285101',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_18_jordan',
-      title: 'أذان مسجد الملك عبدالله الأول',
-      region: 'الأردن · عمّان',
-      styleTag: 'أذان · شامي هادئ',
-      assetPath: 'assets/audio/18_azan_jordan.mp3',
-      audioUrl: null,
+      id: 'azan_w_308318',
+      title: 'أذان آدم بوسخرة',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_308318.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=308318',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_19_algeria',
-      title: 'أذان الجامع الأعظم',
-      region: 'الجزائر · الجزائر العاصمة',
-      styleTag: 'أذان · مغاربي رصين',
-      assetPath: 'assets/audio/19_azan_algeria.mp3',
-      audioUrl: null,
+      id: 'azan_w_308426',
+      title: 'أذان أحمد علي',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_308426.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=308426',
       supportsAzan: true,
       supportsIqamah: false,
     ),
     GlobalAudioOption(
-      id: 'azan_20_india_delhi',
-      title: 'أذان المسجد الجامع',
-      region: 'الهند · دلهي',
-      styleTag: 'أذان · شبه قارة أصيل',
-      assetPath: 'assets/audio/20_azan_india_delhi.mp3',
-      audioUrl: null,
+      id: 'azan_w_308427',
+      title: 'أذان الفجر — الحاج ربيع عبد الرحيم عيسى',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · فجر',
+      assetPath: 'assets/audio/azan_w_308427.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=308427',
       supportsAzan: true,
       supportsIqamah: false,
     ),
-    // 20 صوت إقامة
+    GlobalAudioOption(
+      id: 'azan_w_308842',
+      title: 'أذان أحمد علي مرتضى',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_308842.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=308842',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_317311',
+      title: 'أذان الشيخ ناصر القطامي',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_317311.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=317311',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_453573',
+      title: 'أذان ياسر عبد الله الحوري',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_453573.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=453573',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_321782',
+      title: 'أذان المدني',
+      region: 'مجموعة الأذان العالمية',
+      styleTag: 'أذان · مرتل',
+      assetPath: 'assets/audio/azan_w_321782.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=321782',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_1',
+      title: 'أذان الحرم المكي (1) — علي أحمد ملا',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حجازي',
+      assetPath: 'assets/audio/azan_w_1.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=1',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_2',
+      title: 'أذان الحرم المكي (2) — علي أحمد ملا',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حجازي',
+      assetPath: 'assets/audio/azan_w_2.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=2',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_3',
+      title: 'أذان الحرم المكي (3) — علي أحمد ملا',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حجازي',
+      assetPath: 'assets/audio/azan_w_3.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_122647',
+      title: 'أذان مكة المكرمة',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حجازي',
+      assetPath: 'assets/audio/azan_w_122647.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=122647',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_122648',
+      title: 'أذان علي ملا — مكة المكرمة',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حجازي',
+      assetPath: 'assets/audio/azan_w_122648.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=122648',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_85149',
+      title: 'أذان الحرم المكي (4)',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حجازي',
+      assetPath: 'assets/audio/azan_w_85149.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=85149',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_85158',
+      title: 'أذان الحرم المكي (5)',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حجازي',
+      assetPath: 'assets/audio/azan_w_85158.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=85158',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_85173',
+      title: 'أذان الحرم المكي (6)',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حجازي',
+      assetPath: 'assets/audio/azan_w_85173.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=85173',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_4',
+      title: 'أذان الحرم المكي (7)',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حجازي',
+      assetPath: 'assets/audio/azan_w_4.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=4',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_5',
+      title: 'أذان الحرم المدني (1)',
+      region: 'السعودية · المدينة المنورة',
+      styleTag: 'أذان · مدني',
+      assetPath: 'assets/audio/azan_w_5.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=5',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_88633',
+      title: 'أذان عبد الباسط عبد الصمد (1)',
+      region: 'مصر · القاهرة',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: 'assets/audio/azan_w_88633.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=88633',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_88634',
+      title: 'أذان عبد الباسط عبد الصمد (2)',
+      region: 'مصر · القاهرة',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: 'assets/audio/azan_w_88634.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=88634',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_122664',
+      title: 'أذان عبد الباسط عبد الصمد — القاهرة',
+      region: 'مصر · القاهرة',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: 'assets/audio/azan_w_122664.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=122664',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_176760',
+      title: 'أذان مصطفى إسماعيل',
+      region: 'مصر · القاهرة',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: 'assets/audio/azan_w_176760.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=176760',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_122667',
+      title: 'أذان محمود خليل الحصري — القاهرة',
+      region: 'مصر · القاهرة',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: 'assets/audio/azan_w_122667.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=122667',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_88639',
+      title: 'أذان محمد صديق المنشاوي',
+      region: 'مصر · القاهرة',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: 'assets/audio/azan_w_88639.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=88639',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_122662',
+      title: 'أذان أبو العينين شعيشع — القاهرة',
+      region: 'مصر · القاهرة',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: 'assets/audio/azan_w_122662.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=122662',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_88640',
+      title: 'أذان أحمد النعينع',
+      region: 'مصر · القاهرة',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: 'assets/audio/azan_w_88640.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=88640',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_w_122663',
+      title: 'أذان أحمد النعينع — القاهرة',
+      region: 'مصر · القاهرة',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: 'assets/audio/azan_w_122663.mp3',
+      audioUrl:
+          'https://audio.islamweb.net/audio/downloadmp3.php?audioid=122663',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    // الإقامة: بلا مصادر صوت حالياً
     GlobalAudioOption(
       id: 'iqamah_01_makkah',
       title: 'إقامة الصلاة — المسجد الحرام',
@@ -660,7 +919,7 @@ class AzanService {
       supportsAzan: false,
       supportsIqamah: true,
     ),
-        GlobalAudioOption(
+    GlobalAudioOption(
       id: 'iqamah_17_oman',
       title: 'إقامة الصلاة — مسقط',
       region: 'عُمان · مسقط',
@@ -1082,16 +1341,49 @@ class AzanService {
 
     final file = File('${cacheDir.path}/${option.id}.mp3');
     if (await file.exists() && await file.length() > 1024) {
-      return file;
+      if (await _looksLikeAudio(file)) return file;
+      await file.delete(); // ملف تالف (مثل صفحة خطأ) — أعد التحميل
     }
 
     final tempFile = File('${file.path}.tmp');
-    await _dio.download(url, tempFile.path);
-    if (await tempFile.exists() && await tempFile.length() > 1024) {
+    await _dio.download(
+      url,
+      tempFile.path,
+      options: Options(
+        followRedirects: true,
+        headers: const {'User-Agent': 'Mozilla/5.0 (Android) Sakina'},
+      ),
+    );
+    if (await tempFile.exists() &&
+        await tempFile.length() > 1024 &&
+        await _looksLikeAudio(tempFile)) {
       if (await file.exists()) await file.delete();
       return tempFile.rename(file.path);
     }
+    if (await tempFile.exists()) await tempFile.delete();
     return null;
+  }
+
+  /// يتأكد أن الملف صوت فعلاً (MP3/OGG/WAV/MP4) وليس صفحة HTML أو خطأ.
+  Future<bool> _looksLikeAudio(File f) async {
+    try {
+      final raf = await f.open();
+      final head = await raf.read(12);
+      await raf.close();
+      if (head.length < 4) return false;
+      final isId3 = head[0] == 0x49 && head[1] == 0x44 && head[2] == 0x33;
+      final isMpegFrame = head[0] == 0xFF && (head[1] & 0xE0) == 0xE0;
+      final isOgg = head[0] == 0x4F && head[1] == 0x67 && head[2] == 0x67;
+      final isRiff = head[0] == 0x52 && head[1] == 0x49 && head[2] == 0x46;
+      final isMp4 = head.length >= 8 &&
+          head[4] == 0x66 &&
+          head[5] == 0x74 &&
+          head[6] == 0x79 &&
+          head[7] == 0x70;
+      return isId3 || isMpegFrame || isOgg || isRiff || isMp4;
+    } catch (_) {
+      return false;
+    }
   }
 
   Future<String?> _prepareNativeAudioFile(
