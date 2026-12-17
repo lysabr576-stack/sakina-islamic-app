@@ -1086,7 +1086,16 @@ jobs:
           PY
 
       - name: Build APK
-        run: flutter build apk --release --no-shrink
+        run: |
+          # أحيانًا يرفض Maven/Google التحميل مؤقتًا من سيرفرات GitHub؛ نعيد المحاولة.
+          for i in 1 2 3 4; do
+            if flutter build apk --release --no-shrink; then
+              exit 0
+            fi
+            echo "Build attempt $i failed; retrying in $((i * 30))s"
+            sleep $((i * 30))
+          done
+          exit 1
 
       - name: Save APK
         uses: actions/upload-artifact@v4
