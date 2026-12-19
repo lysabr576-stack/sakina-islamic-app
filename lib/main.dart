@@ -48,7 +48,7 @@ class SakinaAppState extends State<SakinaApp> {
       debugShowCheckedModeBanner: false,
       title: 'سكينة',
       locale: const Locale('ar'),
-      themeMode: isDark ? ThemeMode.dark : ThemeMode.light,
+      themeMode: ThemeMode.dark,
       theme: ThemeData(
         useMaterial3: true,
         fontFamily: 'Cairo',
