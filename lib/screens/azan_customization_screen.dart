@@ -531,7 +531,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     return result;
   }
 
-  Future<void> _addCustomFromDevice() async {
+  Future<void> _addCustomFromDevice({bool iqamah = false}) async {
     try {
       final res = await FilePicker.platform.pickFiles(type: FileType.audio);
       if (res == null || res.files.isEmpty) return;
@@ -547,19 +547,26 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
           await _promptCustomAzan(withUrl: false, initialTitle: base);
       if (input == null) return;
       final err = await AzanService.instance
-          .addCustomAzanFromFile(input.$1.isEmpty ? base : input.$1, path);
-      _toast(err ?? 'تمت إضافة الأذان. اختره من قائمة المؤذنين.');
+          .addCustomAzanFromFile(input.$1.isEmpty ? base : input.$1, path,
+              iqamah: iqamah);
+      _toast(err ??
+          (iqamah
+              ? 'تمت إضافة الإقامة. اختَرها من قائمة صوت الإقامة.'
+              : 'تمت إضافة الأذان. اختره من قائمة المؤذنين.'));
     } catch (e) {
       _toast('تعذّر فتح الملفات: $e');
     }
   }
 
-  Future<void> _addCustomFromUrl() async {
+  Future<void> _addCustomFromUrl({bool iqamah = false}) async {
     final input = await _promptCustomAzan(withUrl: true);
     if (input == null) return;
-    final err =
-        await AzanService.instance.addCustomAzanFromUrl(input.$1, input.$2);
-    _toast(err ?? 'تمت إضافة الأذان. اختره من قائمة المؤذنين.');
+    final err = await AzanService.instance
+        .addCustomAzanFromUrl(input.$1, input.$2, iqamah: iqamah);
+    _toast(err ??
+        (iqamah
+            ? 'تمت إضافة الإقامة. اختَرها من قائمة صوت الإقامة.'
+            : 'تمت إضافة الأذان. اختره من قائمة المؤذنين.'));
   }
 
   Widget _buildCustomAzanCard() {
@@ -571,7 +578,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Text(
-            'أذانك الخاص',
+            'أذانك وإقامتك الخاصة',
             style: GoogleFonts.cairo(
               color: goldBright,
               fontSize: 13.5,
@@ -580,7 +587,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
           ),
           const SizedBox(height: 4),
           Text(
-            'أضف أذاناً آخر من ملف في جهازك أو من رابط مباشر، ثم اختره مؤذناً.',
+            'أضف أذاناً أو إقامة (مثل إقامة كاملة بصوت الشيخ مشاري أو جملة «قد قامت الصلاة») من ملف في جهازك أو من رابط مباشر، ثم اخترها من القوائم.',
             style: GoogleFonts.cairo(color: Colors.white70, fontSize: 11.5),
           ),
           const SizedBox(height: 8),
@@ -593,18 +600,38 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                   foregroundColor: goldBright,
                   side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
                 ),
-                onPressed: _addCustomFromDevice,
+                onPressed: () => _addCustomFromDevice(),
                 icon: const Icon(Icons.folder_open_rounded, size: 18),
-                label: Text('من الجهاز', style: GoogleFonts.cairo(fontSize: 12)),
+                label: Text('أذان من الجهاز', style: GoogleFonts.cairo(fontSize: 12)),
               ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: goldBright,
                   side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
                 ),
-                onPressed: _addCustomFromUrl,
+                onPressed: () => _addCustomFromUrl(),
                 icon: const Icon(Icons.link_rounded, size: 18),
-                label: Text('من رابط', style: GoogleFonts.cairo(fontSize: 12)),
+                label: Text('أذان من رابط', style: GoogleFonts.cairo(fontSize: 12)),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: goldBright,
+                  side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
+                ),
+                onPressed: () => _addCustomFromDevice(iqamah: true),
+                icon: const Icon(Icons.mic_rounded, size: 18),
+                label: Text('إقامة من الجهاز',
+                    style: GoogleFonts.cairo(fontSize: 12)),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: goldBright,
+                  side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
+                ),
+                onPressed: () => _addCustomFromUrl(iqamah: true),
+                icon: const Icon(Icons.add_link_rounded, size: 18),
+                label: Text('إقامة من رابط',
+                    style: GoogleFonts.cairo(fontSize: 12)),
               ),
             ],
           ),
@@ -851,7 +878,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
               ),
               const SizedBox(height: 14),
               Text(
-                'الإقامة: تُنطق جملة «قد قامت الصلاة، قد قامت الصلاة»',
+                'صوت الإقامة (الافتراضي: جملة «قد قامت الصلاة» منطوقة)',
                 style: GoogleFonts.cairo(
                   color: goldBright,
                   fontSize: 13.5,
