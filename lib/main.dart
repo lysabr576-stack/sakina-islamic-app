@@ -6,12 +6,16 @@ import 'screens/app_shell.dart';
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
-  runApp(SakinaApp(isDark: prefs.getBool('dark_mode') ?? true));
+  runApp(SakinaApp(
+    isDark: prefs.getBool('dark_mode') ?? true,
+    fontScale: prefs.getDouble('font_scale') ?? 1.0,
+  ));
 }
 
 class SakinaApp extends StatefulWidget {
-  const SakinaApp({super.key, required this.isDark});
+  const SakinaApp({super.key, required this.isDark, this.fontScale = 1.0});
   final bool isDark;
+  final double fontScale;
 
   static SakinaAppState of(BuildContext context) =>
       context.findAncestorStateOfType<SakinaAppState>()!;
@@ -22,11 +26,20 @@ class SakinaApp extends StatefulWidget {
 
 class SakinaAppState extends State<SakinaApp> {
   late bool isDark = widget.isDark;
+  late double fontScale = widget.fontScale;
 
-  Future<void> toggleTheme() async {
-    setState(() => isDark = !isDark);
+  Future<void> toggleTheme() => setDark(!isDark);
+
+  Future<void> setDark(bool value) async {
+    setState(() => isDark = value);
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('dark_mode', isDark);
+  }
+
+  Future<void> setFontScale(double value) async {
+    setState(() => fontScale = value);
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setDouble('font_scale', value);
   }
 
   @override
@@ -92,9 +105,14 @@ class SakinaAppState extends State<SakinaApp> {
       ),
       builder: (context, child) {
         final safeChild = child ?? const SizedBox.shrink();
-        return Directionality(
-          textDirection: TextDirection.rtl,
-          child: safeChild,
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(fontScale),
+          ),
+          child: Directionality(
+            textDirection: TextDirection.rtl,
+            child: safeChild,
+          ),
         );
       },
       home: const AppShell(),
