@@ -521,6 +521,16 @@ class AzanService {
       supportsAzan: false,
       supportsIqamah: true,
     ),
+    GlobalAudioOption(
+      id: 'iqamah_qad_qamat',
+      title: 'قد قامت الصلاة، قد قامت الصلاة (جملة مسجّلة)',
+      region: 'جملة قصيرة',
+      styleTag: 'إقامة · جملة',
+      assetPath: 'assets/audio/iqamah_qad_qamat.mp3',
+      audioUrl: null,
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
     // الإقامة: جملة منطوقة (لا ملفات صوت)
     GlobalAudioOption(
       id: 'iqamah_phrase',
@@ -672,6 +682,7 @@ class AzanService {
           .where((a) =>
               a.id == iqamahPhraseId ||
               a.id == iqamahMisharyId ||
+              a.id == 'iqamah_qad_qamat' ||
               a.id == 'iqamah_mishary_phrase' ||
               (a.audioUrl != null && a.audioUrl!.trim().isNotEmpty))
           .toList();
