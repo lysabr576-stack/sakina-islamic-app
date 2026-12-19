@@ -67,14 +67,30 @@ class _SakinaScreenShell extends StatelessWidget {
   final Widget child;
   final Widget? trailing;
 
+  /// عند true تُعرض المحتويات فقط (بدون شاشة وعنوان) داخل شاشة أخرى.
+  final bool embedded;
+
   const _SakinaScreenShell({
     required this.title,
     required this.child,
     this.trailing,
+    this.embedded = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (embedded) {
+      return Directionality(
+        textDirection: ui.TextDirection.rtl,
+        child: Column(
+          children: [
+            if (trailing != null)
+              Align(alignment: AlignmentDirectional.centerEnd, child: trailing),
+            Expanded(child: child),
+          ],
+        ),
+      );
+    }
     return Directionality(
       textDirection: ui.TextDirection.rtl,
       child: Scaffold(
@@ -431,11 +447,13 @@ class _PrayerTrackerScreenState extends State<PrayerTrackerScreen> {
 class FastingTrackerScreen extends StatefulWidget {
   final TimeOfDay imsakTime;
   final TimeOfDay iftarTime;
+  final bool embedded;
 
   const FastingTrackerScreen({
     super.key,
     this.imsakTime = const TimeOfDay(hour: 5, minute: 8),
     this.iftarTime = const TimeOfDay(hour: 16, minute: 56),
+    this.embedded = false,
   });
 
   @override
@@ -546,6 +564,7 @@ class _FastingTrackerScreenState extends State<FastingTrackerScreen> {
 
     return _SakinaScreenShell(
       title: 'متابع الصيام',
+      embedded: widget.embedded,
       child: _loading
           ? const Center(
               child: CircularProgressIndicator(
@@ -2197,7 +2216,8 @@ class _CalendarOccasion {
 }
 
 class IslamicCalendarScreen extends StatefulWidget {
-  const IslamicCalendarScreen({super.key});
+  final bool embedded;
+  const IslamicCalendarScreen({super.key, this.embedded = false});
 
   @override
   State<IslamicCalendarScreen> createState() => _IslamicCalendarScreenState();
@@ -2450,6 +2470,7 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
 
     return _SakinaScreenShell(
       title: 'التقويم',
+      embedded: widget.embedded,
       trailing: TextButton(
         onPressed: _jumpToday,
         style: TextButton.styleFrom(
@@ -2778,6 +2799,100 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
                     ),
                   ),
                 ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+
+/// الصيام والتقويم في شاشة واحدة بتبويبين.
+class FastingCalendarScreen extends StatefulWidget {
+  final TimeOfDay imsakTime;
+  final TimeOfDay iftarTime;
+
+  const FastingCalendarScreen({
+    super.key,
+    this.imsakTime = const TimeOfDay(hour: 5, minute: 8),
+    this.iftarTime = const TimeOfDay(hour: 16, minute: 56),
+  });
+
+  @override
+  State<FastingCalendarScreen> createState() => _FastingCalendarScreenState();
+}
+
+class _FastingCalendarScreenState extends State<FastingCalendarScreen> {
+  int _tab = 0;
+
+  Widget _tabButton(int index, String label, IconData icon) {
+    final selected = _tab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _tab = index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            color: selected
+                ? _ServicePalette.gold.withValues(alpha: 0.28)
+                : _ServicePalette.tileDark.withValues(alpha: 0.9),
+            border: Border.all(
+              color: selected
+                  ? _ServicePalette.goldBright
+                  : _ServicePalette.goldMuted.withValues(alpha: 0.45),
+              width: selected ? 1.4 : 1.0,
+            ),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 19, color: _ServicePalette.goldBright),
+              const SizedBox(width: 6),
+              Text(
+                label,
+                style: TextStyle(
+                  color: selected ? _ServicePalette.goldBright : Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _SakinaScreenShell(
+      title: 'الصيام والتقويم',
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Row(
+              children: [
+                _tabButton(0, 'الصيام', Icons.nights_stay_rounded),
+                const SizedBox(width: 10),
+                _tabButton(1, 'التقويم', Icons.calendar_month_rounded),
+              ],
+            ),
+          ),
+          Expanded(
+            child: IndexedStack(
+              index: _tab,
+              children: [
+                FastingTrackerScreen(
+                  embedded: true,
+                  imsakTime: widget.imsakTime,
+                  iftarTime: widget.iftarTime,
+                ),
+                const IslamicCalendarScreen(embedded: true),
               ],
             ),
           ),

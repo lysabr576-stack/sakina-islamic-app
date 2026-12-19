@@ -8,6 +8,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -156,14 +157,14 @@ class AzanGlobalConfig {
         autoIqamahEnabled: true,
         showCountdownTimer: true,
         defaultAzanId: 'azan_01_makkah',
-        defaultIqamahId: 'iqamah_01_makkah',
+        defaultIqamahId: 'iqamah_phrase',
         fajrAzanId: 'azan_04_fajr_madinah',
         useSeparateFajrAzan: true,
         volume: 0.85,
         favoriteIds: const [
           'azan_01_makkah',
           'azan_02_madinah',
-          'iqamah_01_makkah',
+          'iqamah_phrase',
         ],
         prayerRules: defaultRules(),
       );
@@ -230,7 +231,7 @@ class AzanGlobalConfig {
       showCountdownTimer: (json['showCountdownTimer'] as bool?) ?? true,
       defaultAzanId: (json['defaultAzanId'] as String?) ?? 'azan_01_makkah',
       defaultIqamahId:
-          (json['defaultIqamahId'] as String?) ?? 'iqamah_01_makkah',
+          (json['defaultIqamahId'] as String?) ?? 'iqamah_phrase',
       fajrAzanId:
           (json['fajrAzanId'] as String?) ?? 'azan_04_fajr_madinah',
       useSeparateFajrAzan: (json['useSeparateFajrAzan'] as bool?) ?? true,
@@ -499,203 +500,13 @@ class AzanService {
       supportsAzan: true,
       supportsIqamah: false,
     ),
-    // 20 صوت إقامة
+    // الإقامة: جملة منطوقة (لا ملفات صوت)
     GlobalAudioOption(
-      id: 'iqamah_01_makkah',
-      title: 'إقامة الصلاة — المسجد الحرام',
-      region: 'السعودية · مكة المكرمة',
-      styleTag: 'إقامة · حجازية واضحة',
-      assetPath: 'assets/audio/21_iqamah_makkah.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_02_madinah',
-      title: 'إقامة الصلاة — المسجد النبوي',
-      region: 'السعودية · المدينة المنورة',
-      styleTag: 'إقامة · مدنية خاشعة',
-      assetPath: 'assets/audio/22_iqamah_madinah.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_03_egypt_cairo',
-      title: 'إقامة الصلاة — المقام المصري',
-      region: 'مصر · القاهرة',
-      styleTag: 'إقامة · مصرية',
-      assetPath: 'assets/audio/23_iqamah_egypt_cairo.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_04_egypt_azhar',
-      title: 'إقامة الصلاة — الجامع الأزهر',
-      region: 'مصر · القاهرة',
-      styleTag: 'إقامة · أزهرية متزنة',
-      assetPath: 'assets/audio/24_iqamah_egypt_azhar.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_05_al_aqsa',
-      title: 'إقامة الصلاة — المسجد الأقصى',
-      region: 'فلسطين · القدس',
-      styleTag: 'إقامة · مقدسية',
-      assetPath: 'assets/audio/25_iqamah_al_aqsa.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_06_damascus',
-      title: 'إقامة الصلاة — الجامع الأموي',
-      region: 'سوريا · دمشق',
-      styleTag: 'إقامة · شامية',
-      assetPath: 'assets/audio/26_iqamah_damascus.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_07_levant',
-      title: 'إقامة الصلاة — المقام الشامي',
-      region: 'بلاد الشام · دمشق والقدس',
-      styleTag: 'إقامة · شامية واضحة',
-      assetPath: 'assets/audio/27_iqamah_levant.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_08_istanbul',
-      title: 'إقامة الصلاة — جامع السلطان أحمد',
-      region: 'تركيا · إسطنبول',
-      styleTag: 'إقامة · عثمانية',
-      assetPath: 'assets/audio/28_iqamah_istanbul.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_09_morocco',
-      title: 'إقامة الصلاة — جامع الكتبية',
-      region: 'المغرب · مراكش',
-      styleTag: 'إقامة · مغربية',
-      assetPath: 'assets/audio/29_iqamah_morocco.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_10_tunisia',
-      title: 'إقامة الصلاة — جامع الزيتونة',
-      region: 'تونس · تونس العاصمة',
-      styleTag: 'إقامة · تونسية',
-      assetPath: 'assets/audio/30_iqamah_tunisia.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_11_kuwait',
-      title: 'إقامة الصلاة — المسجد الكبير',
-      region: 'الكويت · مدينة الكويت',
-      styleTag: 'إقامة · خليجية',
-      assetPath: 'assets/audio/31_iqamah_kuwait.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_12_uae',
-      title: 'إقامة الصلاة — جامع الشيخ زايد',
-      region: 'الإمارات · أبوظبي',
-      styleTag: 'إقامة · إماراتية',
-      assetPath: 'assets/audio/32_iqamah_uae.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_13_qatar',
-      title: 'إقامة الصلاة — الدوحة',
-      region: 'قطر · الدوحة',
-      styleTag: 'إقامة · قطرية',
-      assetPath: 'assets/audio/33_iqamah_qatar.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_14_indonesia',
-      title: 'إقامة الصلاة — مسجد الاستقلال',
-      region: 'إندونيسيا · جاكرتا',
-      styleTag: 'إقامة · إندونيسية',
-      assetPath: 'assets/audio/34_iqamah_indonesia.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_15_malaysia',
-      title: 'إقامة الصلاة — المسجد الوطني',
-      region: 'ماليزيا · كوالالمبور',
-      styleTag: 'إقامة · ماليزية',
-      assetPath: 'assets/audio/35_iqamah_malaysia.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_16_bosnia',
-      title: 'إقامة الصلاة — سراييفو',
-      region: 'البوسنة · سراييفو',
-      styleTag: 'إقامة · بلقانية',
-      assetPath: 'assets/audio/36_iqamah_bosnia.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-        GlobalAudioOption(
-      id: 'iqamah_17_oman',
-      title: 'إقامة الصلاة — مسقط',
-      region: 'عُمان · مسقط',
-      styleTag: 'إقامة · عُمانية',
-      assetPath: 'assets/audio/37_iqamah_oman.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_18_jordan',
-      title: 'إقامة الصلاة — عمّان',
-      region: 'الأردن · عمّان',
-      styleTag: 'إقامة · أردنية',
-      assetPath: 'assets/audio/38_iqamah_jordan.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_19_algeria',
-      title: 'إقامة الصلاة — الجزائر',
-      region: 'الجزائر · الجزائر العاصمة',
-      styleTag: 'إقامة · جزائرية',
-      assetPath: 'assets/audio/39_iqamah_algeria.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_20_fast_clear',
-      title: 'إقامة الصلاة — إقامة سريعة واضحة',
-      region: 'عام · ترتيل سريع',
-      styleTag: 'إقامة · سريعة ومباشرة',
-      assetPath: 'assets/audio/40_iqamah_fast_clear.mp3',
+      id: 'iqamah_phrase',
+      title: 'قد قامت الصلاة، قد قامت الصلاة',
+      region: 'جملة منطوقة',
+      styleTag: 'إقامة · نطق صوتي',
+      assetPath: '',
       audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
@@ -822,15 +633,185 @@ class AzanService {
   /// يحافظ على توافق الشاشات القديمة؛ لا توجد مكتبة تُحدّث من الإنترنت.
   static Future<void> loadAzanLibrary({bool forceRefresh = false}) async {}
 
-  /// الأذانات التي لها روابط مباشرة فقط، مع خيارات الإقامة.
+  static const String iqamahPhraseId = 'iqamah_phrase';
+  static const String iqamahPhrase = 'قد قامت الصلاة، قد قامت الصلاة';
+  static const String _customAzansKey = 'sakina_custom_azans_v1';
+
+  /// أذانات أضافها المستخدم (من رابط أو من ملف في جهازه).
+  static List<GlobalAudioOption> _customAudios = <GlobalAudioOption>[];
+  static bool _customLoaded = false;
+
+  static bool _isCustom(GlobalAudioOption a) => a.id.startsWith('azan_custom_');
+
+  /// الأذانات التي لها روابط مباشرة، وجملة الإقامة، وما أضافه المستخدم.
   static List<GlobalAudioOption> get globalAudios =>
-      [..._builtInAudios, ..._archive90Audios]
-          .where((a) => a.audioUrl != null && a.audioUrl!.trim().isNotEmpty)
+      [..._builtInAudios, ..._archive90Audios, ..._customAudios]
+          .where((a) =>
+              a.id == iqamahPhraseId ||
+              (a.audioUrl != null && a.audioUrl!.trim().isNotEmpty))
           .toList();
+
+  static List<GlobalAudioOption> get customAudios =>
+      List<GlobalAudioOption>.unmodifiable(_customAudios);
+
+  Future<void> loadCustomAudios() async {
+    if (_customLoaded) return;
+    _customLoaded = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final raw = prefs.getString(_customAzansKey);
+      if (raw == null || raw.isEmpty) return;
+      final list = (jsonDecode(raw) as List)
+          .whereType<Map>()
+          .map((m) => m.cast<String, dynamic>())
+          .toList();
+      _customAudios = [
+        for (final m in list)
+          if ((m['id'] as String?) != null && (m['url'] as String?) != null)
+            GlobalAudioOption(
+              id: m['id'] as String,
+              title: (m['title'] as String?) ?? 'أذان مخصص',
+              region: 'أذان أضفته أنت',
+              styleTag: 'أذان · مخصص',
+              assetPath: '',
+              audioUrl: m['url'] as String,
+              supportsAzan: true,
+              supportsIqamah: false,
+            ),
+      ];
+    } catch (e) {
+      debugPrint('loadCustomAudios failed: $e');
+    }
+  }
+
+  Future<void> _saveCustomAudios() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _customAzansKey,
+      jsonEncode([
+        for (final a in _customAudios)
+          {'id': a.id, 'title': a.title, 'url': a.audioUrl},
+      ]),
+    );
+    libraryVersion.value++;
+  }
+
+  /// يضيف أذاناً برابط مباشر. يعيد null عند النجاح أو رسالة الخطأ.
+  Future<String?> addCustomAzanFromUrl(String title, String url) async {
+    await loadCustomAudios();
+    final clean = url.trim();
+    final uri = Uri.tryParse(clean);
+    if (uri == null ||
+        !(uri.scheme == 'http' || uri.scheme == 'https') ||
+        uri.host.isEmpty) {
+      return 'الرابط غير صالح (يجب أن يبدأ بـ http أو https).';
+    }
+    final name = title.trim().isEmpty ? 'أذان مخصص' : title.trim();
+    _customAudios = [
+      ..._customAudios,
+      GlobalAudioOption(
+        id: 'azan_custom_${DateTime.now().millisecondsSinceEpoch}',
+        title: name,
+        region: 'أذان أضفته أنت',
+        styleTag: 'أذان · مخصص',
+        assetPath: '',
+        audioUrl: clean,
+        supportsAzan: true,
+        supportsIqamah: false,
+      ),
+    ];
+    await _saveCustomAudios();
+    return null;
+  }
+
+  /// ينسخ ملفاً صوتياً اختاره المستخدم إلى مجلد التطبيق ويضيفه أذاناً.
+  Future<String?> addCustomAzanFromFile(String title, String sourcePath) async {
+    await loadCustomAudios();
+    try {
+      final src = File(sourcePath);
+      if (!await src.exists() || await src.length() < 1024) {
+        return 'الملف غير موجود أو صغير جداً.';
+      }
+      final dir = await getApplicationDocumentsDirectory();
+      final folder = Directory('${dir.path}/sakina_custom_azan');
+      if (!await folder.exists()) await folder.create(recursive: true);
+      final id = 'azan_custom_${DateTime.now().millisecondsSinceEpoch}';
+      final dot = sourcePath.lastIndexOf('.');
+      final ext = (dot > sourcePath.lastIndexOf('/') && dot >= 0)
+          ? sourcePath.substring(dot).toLowerCase()
+          : '.mp3';
+      final dest = File('${folder.path}/$id${ext.length <= 5 ? ext : '.mp3'}');
+      await src.copy(dest.path);
+      final name = title.trim().isEmpty ? 'أذان مخصص' : title.trim();
+      _customAudios = [
+        ..._customAudios,
+        GlobalAudioOption(
+          id: id,
+          title: name,
+          region: 'ملف من جهازك',
+          styleTag: 'أذان · مخصص',
+          assetPath: '',
+          audioUrl: 'file://${dest.path}',
+          supportsAzan: true,
+          supportsIqamah: false,
+        ),
+      ];
+      await _saveCustomAudios();
+      return null;
+    } catch (e) {
+      return 'تعذّر إضافة الملف: $e';
+    }
+  }
+
+  Future<void> removeCustomAzan(String id) async {
+    await loadCustomAudios();
+    final target = _customAudios.where((a) => a.id == id).toList();
+    if (target.isEmpty) return;
+    _customAudios = _customAudios.where((a) => a.id != id).toList();
+    final url = target.first.audioUrl ?? '';
+    if (url.startsWith('file://')) {
+      try {
+        final f = File(url.substring(7));
+        if (await f.exists()) await f.delete();
+      } catch (_) {}
+    }
+    // لا يبقى أي إعداد يشير إلى أذان محذوف.
+    await saveConfig(_sanitizeConfig(configNotifier.value));
+    await _saveCustomAudios();
+  }
+
+  /// يعيد أي معرّف صوت غير موجود (قديم أو محذوف) إلى القيمة الافتراضية.
+  static AzanGlobalConfig _sanitizeConfig(AzanGlobalConfig cfg) {
+    final ids = globalAudios.map((a) => a.id).toSet();
+    final azanIds = globalAudios
+        .where((a) => a.supportsAzan)
+        .map((a) => a.id)
+        .toSet();
+    String azan(String id, String fallback) =>
+        azanIds.contains(id) ? id : fallback;
+    final defAzan = azan(cfg.defaultAzanId, _builtInAudios.first.id);
+    final rules = <String, PrayerCustomRule>{};
+    cfg.prayerRules.forEach((k, r) {
+      rules[k] = r.copyWith(
+        clearAzanAudio: r.azanAudioId != null && !azanIds.contains(r.azanAudioId),
+        clearIqamahAudio:
+            r.iqamahAudioId != null && r.iqamahAudioId != iqamahPhraseId,
+      );
+    });
+    return cfg.copyWith(
+      defaultAzanId: defAzan,
+      fajrAzanId: azan(cfg.fajrAzanId, defAzan),
+      defaultIqamahId: iqamahPhraseId,
+      favoriteIds: cfg.favoriteIds.where(ids.contains).toList(),
+      prayerRules: rules,
+    );
+  }
 
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
   final AudioPlayer _player = AudioPlayer();
+  final FlutterTts _tts = FlutterTts();
+  bool _ttsReady = false;
   final Dio _dio = Dio(
     BaseOptions(
       connectTimeout: const Duration(seconds: 15),
@@ -1079,15 +1060,16 @@ class AzanService {
   }
 
   Future<AzanGlobalConfig> loadConfig() async {
+    await loadCustomAudios();
     final prefs = await SharedPreferences.getInstance();
     final raw = prefs.getString(_configKey);
     if (raw == null || raw.isEmpty) {
       return AzanGlobalConfig.initial();
     }
     try {
-      return AzanGlobalConfig.fromJson(
+      return _sanitizeConfig(AzanGlobalConfig.fromJson(
         jsonDecode(raw) as Map<String, dynamic>,
-      );
+      ));
     } catch (_) {
       return AzanGlobalConfig.initial();
     }
@@ -1201,6 +1183,13 @@ class AzanService {
     final url = option.audioUrl?.trim();
     if (url == null || url.isEmpty) return null;
 
+    // ملف أضافه المستخدم من جهازه: لا تحميل.
+    if (url.startsWith('file://')) {
+      final local = File(url.substring(7));
+      if (await local.exists() && await local.length() > 1024) return local;
+      return null;
+    }
+
     final dir = await getApplicationDocumentsDirectory();
     final cacheDir = Directory('${dir.path}/sakina_audio_cache');
     if (!await cacheDir.exists()) {
@@ -1280,6 +1269,43 @@ class AzanService {
     }
   }
 
+  /// الإقامة جملة منطوقة: «قد قامت الصلاة، قد قامت الصلاة».
+  Future<bool> _speakIqamah(double volume) async {
+    try {
+      if (!_ttsReady) {
+        _ttsReady = true;
+        _tts.setCompletionHandler(() {
+          isPlayingNotifier.value = false;
+          activeAudioIdNotifier.value = null;
+        });
+        _tts.setCancelHandler(() {
+          isPlayingNotifier.value = false;
+          activeAudioIdNotifier.value = null;
+        });
+        _tts.setErrorHandler((_) {
+          isPlayingNotifier.value = false;
+          activeAudioIdNotifier.value = null;
+        });
+      }
+      await _tts.setLanguage('ar');
+      await _tts.setVolume(volume);
+      await _tts.setSpeechRate(0.4);
+      isPlayingNotifier.value = true;
+      final r = await _tts.speak(iqamahPhrase);
+      if (r == 1) return true;
+      isPlayingNotifier.value = false;
+      activeAudioIdNotifier.value = null;
+      lastErrorNotifier.value =
+          'تعذّر نطق الإقامة؛ تأكد من تثبيت محرك نطق عربي في الجهاز.';
+      return false;
+    } catch (e) {
+      isPlayingNotifier.value = false;
+      activeAudioIdNotifier.value = null;
+      lastErrorNotifier.value = 'تعذّر نطق الإقامة: $e';
+      return false;
+    }
+  }
+
   Future<bool> playAudioOption(GlobalAudioOption option) async {
     await init();
     lastErrorNotifier.value = null;
@@ -1289,6 +1315,9 @@ class AzanService {
     try {
       activeAudioIdNotifier.value = option.id;
       await _player.stop();
+      if (option.id == iqamahPhraseId) {
+        return await _speakIqamah(targetVolume);
+      }
       await _player.setVolume(targetVolume);
 
       final availableAssets = await _getAvailableBundledAudioAssets();
@@ -1422,12 +1451,18 @@ class AzanService {
     final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
     final kindLabel = kind == RecitationKind.azan ? 'أذان' : 'إقامة';
     final payload = '$prayerKey|${kind.name}';
+    final notifTitle = kind == RecitationKind.iqamah
+        ? iqamahPhrase
+        : 'حان الآن وقت $kindLabel $prayerLabel';
+    final notifBody = kind == RecitationKind.iqamah
+        ? 'إقامة صلاة $prayerLabel'
+        : '${option.title} · ${option.region}';
 
     if (fromBackground) {
       await _showNotification(
         idKey: '${prayerKey}_${kind.name}',
-        title: 'حان الآن وقت $kindLabel $prayerLabel',
-        body: '${option.title} · ${option.region}',
+        title: notifTitle,
+        body: notifBody,
         payload: payload,
       );
     }
@@ -1478,8 +1513,8 @@ class AzanService {
     if (!played) {
       await _showNotification(
         idKey: '${prayerKey}_${kind.name}_fallback',
-        title: 'حان الآن وقت $kindLabel $prayerLabel',
-        body: '${option.title} · ${option.region}',
+        title: notifTitle,
+        body: notifBody,
         payload: payload,
       );
     }
@@ -1494,6 +1529,7 @@ class AzanService {
   }
 
   String _audioSourceLabel(GlobalAudioOption o, Iterable<String> assets) {
+    if (o.id == iqamahPhraseId) return 'نطق صوتي';
     if (assets.contains(o.assetPath)) return 'ملف';
     if (o.audioUrl != null && o.audioUrl!.trim().isNotEmpty) return 'رابط';
     return '✗ بلا مصدر صوت';
@@ -1759,6 +1795,9 @@ class AzanService {
     try {
       await _player.stop();
       activeAudioIdNotifier.value = null;
+    } catch (_) {}
+    try {
+      await _tts.stop();
     } catch (_) {}
     if (Platform.isAndroid) {
       try {
@@ -2178,8 +2217,8 @@ class AzanService {
 
           if (!nativePhase && nativeAudioPath == null) await _notifications.zonedSchedule(
             iqamahId,
-            'حان وقت إقامة $prayerLabel',
-            '${iqamahAudio.title} · ${iqamahAudio.region}',
+            iqamahPhrase,
+            'إقامة صلاة $prayerLabel',
             tz.TZDateTime.from(iqamahTime, tz.local),
             NotificationDetails(
               android: AndroidNotificationDetails(
