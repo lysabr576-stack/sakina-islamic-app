@@ -641,7 +641,8 @@ class AzanService {
   static List<GlobalAudioOption> _customAudios = <GlobalAudioOption>[];
   static bool _customLoaded = false;
 
-  static bool _isCustom(GlobalAudioOption a) => a.id.startsWith('azan_custom_');
+  static bool _isCustom(GlobalAudioOption a) =>
+      a.id.startsWith('azan_custom_') || a.id.startsWith('iqamah_custom_');
 
   /// الأذانات التي لها روابط مباشرة، وجملة الإقامة، وما أضافه المستخدم.
   static List<GlobalAudioOption> get globalAudios =>
@@ -670,13 +671,18 @@ class AzanService {
           if ((m['id'] as String?) != null && (m['url'] as String?) != null)
             GlobalAudioOption(
               id: m['id'] as String,
-              title: (m['title'] as String?) ?? 'أذان مخصص',
-              region: 'أذان أضفته أنت',
-              styleTag: 'أذان · مخصص',
+              title: (m['title'] as String?) ??
+                  ((m['id'] as String).startsWith('iqamah_') ? 'إقامة مخصصة' : 'أذان مخصص'),
+              region: (m['id'] as String).startsWith('iqamah_')
+                  ? 'إقامة أضفتها أنت'
+                  : 'أذان أضفته أنت',
+              styleTag: (m['id'] as String).startsWith('iqamah_')
+                  ? 'إقامة · مخصصة'
+                  : 'أذان · مخصص',
               assetPath: '',
               audioUrl: m['url'] as String,
-              supportsAzan: true,
-              supportsIqamah: false,
+              supportsAzan: !(m['id'] as String).startsWith('iqamah_'),
+              supportsIqamah: (m['id'] as String).startsWith('iqamah_'),
             ),
       ];
     } catch (e) {
@@ -697,7 +703,8 @@ class AzanService {
   }
 
   /// يضيف أذاناً برابط مباشر. يعيد null عند النجاح أو رسالة الخطأ.
-  Future<String?> addCustomAzanFromUrl(String title, String url) async {
+  Future<String?> addCustomAzanFromUrl(String title, String url,
+      {bool iqamah = false}) async {
     await loadCustomAudios();
     final clean = url.trim();
     final uri = Uri.tryParse(clean);
@@ -706,18 +713,20 @@ class AzanService {
         uri.host.isEmpty) {
       return 'الرابط غير صالح (يجب أن يبدأ بـ http أو https).';
     }
-    final name = title.trim().isEmpty ? 'أذان مخصص' : title.trim();
+    final name = title.trim().isEmpty
+        ? (iqamah ? 'إقامة مخصصة' : 'أذان مخصص')
+        : title.trim();
     _customAudios = [
       ..._customAudios,
       GlobalAudioOption(
-        id: 'azan_custom_${DateTime.now().millisecondsSinceEpoch}',
+        id: '${iqamah ? 'iqamah' : 'azan'}_custom_${DateTime.now().millisecondsSinceEpoch}',
         title: name,
-        region: 'أذان أضفته أنت',
-        styleTag: 'أذان · مخصص',
+        region: iqamah ? 'إقامة أضفتها أنت' : 'أذان أضفته أنت',
+        styleTag: iqamah ? 'إقامة · مخصصة' : 'أذان · مخصص',
         assetPath: '',
         audioUrl: clean,
-        supportsAzan: true,
-        supportsIqamah: false,
+        supportsAzan: !iqamah,
+        supportsIqamah: iqamah,
       ),
     ];
     await _saveCustomAudios();
@@ -725,7 +734,8 @@ class AzanService {
   }
 
   /// ينسخ ملفاً صوتياً اختاره المستخدم إلى مجلد التطبيق ويضيفه أذاناً.
-  Future<String?> addCustomAzanFromFile(String title, String sourcePath) async {
+  Future<String?> addCustomAzanFromFile(String title, String sourcePath,
+      {bool iqamah = false}) async {
     await loadCustomAudios();
     try {
       final src = File(sourcePath);
@@ -735,25 +745,28 @@ class AzanService {
       final dir = await getApplicationDocumentsDirectory();
       final folder = Directory('${dir.path}/sakina_custom_azan');
       if (!await folder.exists()) await folder.create(recursive: true);
-      final id = 'azan_custom_${DateTime.now().millisecondsSinceEpoch}';
+      final id =
+          '${iqamah ? 'iqamah' : 'azan'}_custom_${DateTime.now().millisecondsSinceEpoch}';
       final dot = sourcePath.lastIndexOf('.');
       final ext = (dot > sourcePath.lastIndexOf('/') && dot >= 0)
           ? sourcePath.substring(dot).toLowerCase()
           : '.mp3';
       final dest = File('${folder.path}/$id${ext.length <= 5 ? ext : '.mp3'}');
       await src.copy(dest.path);
-      final name = title.trim().isEmpty ? 'أذان مخصص' : title.trim();
+      final name = title.trim().isEmpty
+          ? (iqamah ? 'إقامة مخصصة' : 'أذان مخصص')
+          : title.trim();
       _customAudios = [
         ..._customAudios,
         GlobalAudioOption(
           id: id,
           title: name,
           region: 'ملف من جهازك',
-          styleTag: 'أذان · مخصص',
+          styleTag: iqamah ? 'إقامة · مخصصة' : 'أذان · مخصص',
           assetPath: '',
           audioUrl: 'file://${dest.path}',
-          supportsAzan: true,
-          supportsIqamah: false,
+          supportsAzan: !iqamah,
+          supportsIqamah: iqamah,
         ),
       ];
       await _saveCustomAudios();
@@ -787,6 +800,10 @@ class AzanService {
         .where((a) => a.supportsAzan)
         .map((a) => a.id)
         .toSet();
+    final iqamahIds = globalAudios
+        .where((a) => a.supportsIqamah)
+        .map((a) => a.id)
+        .toSet();
     String azan(String id, String fallback) =>
         azanIds.contains(id) ? id : fallback;
     final defAzan = azan(cfg.defaultAzanId, _builtInAudios.first.id);
@@ -795,13 +812,15 @@ class AzanService {
       rules[k] = r.copyWith(
         clearAzanAudio: r.azanAudioId != null && !azanIds.contains(r.azanAudioId),
         clearIqamahAudio:
-            r.iqamahAudioId != null && r.iqamahAudioId != iqamahPhraseId,
+            r.iqamahAudioId != null && !iqamahIds.contains(r.iqamahAudioId),
       );
     });
     return cfg.copyWith(
       defaultAzanId: defAzan,
       fajrAzanId: azan(cfg.fajrAzanId, defAzan),
-      defaultIqamahId: iqamahPhraseId,
+      defaultIqamahId: iqamahIds.contains(cfg.defaultIqamahId)
+          ? cfg.defaultIqamahId
+          : iqamahPhraseId,
       favoriteIds: cfg.favoriteIds.where(ids.contains).toList(),
       prayerRules: rules,
     );
