@@ -15,6 +15,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'reminder_service.dart';
+
 enum RecitationKind { azan, iqamah }
 
 class GlobalAudioOption {
@@ -1053,6 +1055,7 @@ class AzanService {
     if (payload == null || !payload.contains('|')) return;
     final parts = payload.split('|');
     if (parts.length != 2) return;
+    if (parts[0] == 'reminder' || parts[0] == 'adhkar') return;
     final prayerKey = parts[0];
     final kind = parts[1] == RecitationKind.iqamah.name
         ? RecitationKind.iqamah
@@ -2001,6 +2004,54 @@ class AzanService {
     }
   }
 
+  /// إشعارات متجددة: تذكير بعد كل صلاة + أذكار الصباح (تعمل والتطبيق مغلق).
+  Future<void> _scheduleReminders(List<Map<String, DateTime>> batches) async {
+    if (!Platform.isAndroid) return;
+    try {
+      final pending = await _notifications.pendingNotificationRequests();
+      for (final p in pending) {
+        final pl = p.payload ?? '';
+        if (pl.startsWith('reminder|') || pl.startsWith('adhkar|')) {
+          await _notifications.cancel(p.id);
+        }
+      }
+      final plans = await ReminderService.plan(batches, DateTime.now());
+      for (final r in plans) {
+        await _notifications.zonedSchedule(
+          r.id,
+          r.title,
+          r.body,
+          tz.TZDateTime.from(r.time, tz.local),
+          NotificationDetails(
+            android: AndroidNotificationDetails(
+              'sakina_reminders',
+              'تذكيرات وأذكار',
+              channelDescription: 'تذكير بعد الصلاة وأذكار الصباح',
+              importance: Importance.high,
+              priority: Priority.high,
+              styleInformation: BigTextStyleInformation(r.body),
+            ),
+          ),
+          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+          uiLocalNotificationDateInterpretation:
+              UILocalNotificationDateInterpretation.absoluteTime,
+          payload: r.payload,
+        );
+      }
+    } catch (e) {
+      debugPrint('reminders schedule failed: $e');
+    }
+  }
+
+  /// يعيد جدولة التذكيرات بعد تغيير الإعدادات.
+  Future<void> rescheduleReminders() async {
+    if (_latestPrayerTimes.isEmpty) return;
+    await _scheduleReminders([
+      _latestPrayerTimes,
+      ..._upcomingDaysPrayerTimes(_latestPrayerTimes),
+    ]);
+  }
+
   Future<void> _cancelPendingCountdowns() async {
     try {
       final pending = await _notifications.pendingNotificationRequests();
@@ -2301,6 +2352,7 @@ class AzanService {
 
     // عدّاد الإشعار الدائم للفترات القادمة (يعمل والتطبيق مغلق)
     if (!nativePhase) await _scheduleCountdownSlots(dayBatches);
+    if (!nativePhase) await _scheduleReminders(dayBatches);
 
     // إرسال مواعيد الأذان والإقامة إلى Android (المرحلة الأولى فقط)
     if (nativePhase && Platform.isAndroid) {

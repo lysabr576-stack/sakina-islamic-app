@@ -10,6 +10,7 @@ import 'package:sakina/screens/azan_settings_screen.dart';
 import 'package:sakina/screens/islamic_content_screens.dart';
 import 'package:sakina/services/azan_service.dart';
 import 'package:sakina/services/prayer_service.dart';
+import 'package:sakina/services/reminder_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 const String kAppVersion = '1.0.0';
@@ -26,6 +27,24 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  bool _remindPrayers = true;
+  bool _remindMorning = true;
+
+  @override
+  void initState() {
+    super.initState();
+    AzanService.instance.init();
+    () async {
+      final p = await ReminderService.prayersEnabled();
+      final m = await ReminderService.morningEnabled();
+      if (mounted) {
+        setState(() {
+          _remindPrayers = p;
+          _remindMorning = m;
+        });
+      }
+    }();
+  }
   static const Color bgDark = Color(0xFF0A1E15);
   static const Color cardTop = Color(0xFF1F4737);
   static const Color cardBottom = Color(0xFF122B20);
@@ -38,12 +57,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     ('كبير', 1.15),
     ('كبير جداً', 1.3),
   ];
-
-  @override
-  void initState() {
-    super.initState();
-    AzanService.instance.init();
-  }
 
   // ───────── تحديث إعدادات الأذان ─────────
 
@@ -218,7 +231,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: GoogleFonts.cairo(color: goldBright, fontSize: 17),
           ),
           content: Text(
-            'ستعود الإعدادات (المؤذن، الصوت، حجم الخط، المظهر…) إلى قيمها الأصلية. لن تُحذف أذكارك ولا سجل صلواتك.',
+            'ستعود الإعدادات (المؤذن، الصوت، حجم الخط…) إلى قيمها الأصلية. لن تُحذف أذكارك ولا سجل صلواتك.',
             style: GoogleFonts.cairo(color: Colors.white, height: 1.7),
           ),
           actions: [
@@ -315,25 +328,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           ),
                         ),
                         _Row(
-                          icon: Icons.nightlight_round,
-                          title: 'المظهر',
-                          subtitle: app.isDark ? 'الوضع الليلي' : 'الوضع الفاتح',
-                          onTap: () => _pickSheet<bool>(
-                            title: 'المظهر',
-                            current: app.isDark,
-                            options: const [
-                              ('الوضع الليلي', true, true),
-                              ('الوضع الفاتح', false, true),
-                            ],
-                            note:
-                                'الوضع الليلي هو التصميم الأساسي للتطبيق؛ الفاتح تجريبي وقد لا تتبعه بعض الشاشات.',
-                            onPick: (dark) async {
-                              await app.setDark(dark);
-                              if (mounted) setState(() {});
-                            },
-                          ),
-                        ),
-                        _Row(
                           icon: Icons.text_fields_rounded,
                           title: 'الخط وحجم النص',
                           subtitle: scaleName,
@@ -396,6 +390,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           value: cfg.autoAzanEnabled,
                           onChanged: (v) =>
                               _saveConfig(cfg.copyWith(autoAzanEnabled: v)),
+                        ),
+                        _SwitchRow(
+                          icon: Icons.favorite_outline_rounded,
+                          title: 'تذكير بعد كل صلاة بفضلها',
+                          value: _remindPrayers,
+                          onChanged: (v) async {
+                            setState(() => _remindPrayers = v);
+                            await ReminderService.setPrayersEnabled(v);
+                            await AzanService.instance.rescheduleReminders();
+                          },
+                        ),
+                        _SwitchRow(
+                          icon: Icons.wb_sunny_outlined,
+                          title: 'أذكار الصباح كل يوم',
+                          value: _remindMorning,
+                          onChanged: (v) async {
+                            setState(() => _remindMorning = v);
+                            await ReminderService.setMorningEnabled(v);
+                            await AzanService.instance.rescheduleReminders();
+                          },
                         ),
                       ]),
                       const _SectionTitle(
