@@ -1364,7 +1364,7 @@ class AzanService {
     await init();
     lastErrorNotifier.value = null;
     final cfg = configNotifier.value;
-    final targetVolume = cfg.volume > 0 ? cfg.volume : 0.85;
+    final targetVolume = cfg.volume;
 
     try {
       activeAudioIdNotifier.value = option.id;
@@ -1632,7 +1632,7 @@ class AzanService {
             .add(Duration(seconds: seconds))
             .millisecondsSinceEpoch,
         'audioPath': path,
-        'volume': volume > 0 ? volume : 0.85,
+        'volume': volume,
         'id': 777001,
         'prayer': 'dhuhr',
         'kind': RecitationKind.azan.name,
