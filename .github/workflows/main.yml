@@ -1072,7 +1072,10 @@ jobs:
           for root in roots:
               if not os.path.exists(root):
                   continue
-              for path in glob.glob(os.path.join(root, "**", "geocoding_android*", "**", "build.gradle*"), recursive=True):
+              paths = []
+              for pkg in ("geocoding_android*", "file_picker*", "flutter_tts*"):
+                  paths += glob.glob(os.path.join(root, "**", pkg, "**", "build.gradle*"), recursive=True)
+              for path in paths:
                   with open(path, encoding="utf-8") as f:
                       src = f.read()
                   new_src = re.sub(r'\bcompileSdk(?:Version)?\s*=?\s*\d+', 'compileSdk = 36', src)
