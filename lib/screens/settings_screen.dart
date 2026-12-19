@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/main.dart';
+import 'package:sakina/screens/ai_assistant_screen.dart';
 import 'package:sakina/screens/azan_customization_screen.dart';
 import 'package:sakina/screens/azan_settings_screen.dart';
 import 'package:sakina/screens/islamic_content_screens.dart';
@@ -436,6 +437,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           subtitle: 'تفسير مبسط للقرآن الكريم',
                           onTap: () => _push(const TafsirScreen()),
                         ),
+                        _Row(
+                          icon: Icons.auto_awesome_rounded,
+                          title: 'المساعد الديني',
+                          subtitle: 'اسأل واحصل على إجابة بالدليل',
+                          onTap: () => _push(const AiAssistantScreen()),
+                        ),
                       ]),
                       const _SectionTitle(
                         'الخصوصية والأمان',
@@ -453,7 +460,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           subtitle: 'معطّلة',
                           onTap: () => _showText(
                             'مشاركة البيانات',
-                            'مشاركة البيانات معطّلة دائماً: التطبيق لا يرسل أي بيانات عنك إلى أي جهة، ولا يستخدم إعلانات ولا أدوات تتبّع.',
+                            'مشاركة البيانات معطّلة دائماً: التطبيق لا يرسل أي بيانات عنك إلى أي جهة (عدا أسئلة المساعد الديني إن استعملته، وتذهب مباشرة إلى Anthropic)، ولا يستخدم إعلانات ولا أدوات تتبّع.',
                           ),
                         ),
                       ]),
@@ -541,6 +548,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
       '• لا حسابات ولا تسجيل دخول، ولا نجمع أي بيانات شخصية.\n'
       '• الموقع: يُستخدم على جهازك فقط لحساب مواقيت الصلاة واتجاه القبلة، ولا يُرسل إلى أي خادم تابع للتطبيق. قد يستعمل جهازك خدمة النظام لمعرفة اسم المدينة.\n'
       '• الإنترنت: يُستخدم فقط لتحميل المحتوى العام (الأحاديث والتفسير والسيرة ومكتبة الأذان) من مصادر مفتوحة، ويُحفظ على جهازك للقراءة لاحقاً بدون اتصال.\n'
+      '• المساعد الديني (اختياري): عند استخدامه تُرسل أسئلتك مباشرة من جهازك إلى Anthropic باستخدام مفتاح API الذي تضعه أنت، ويُحفظ المفتاح على جهازك فقط. لا يمر شيء عبر خادم تابع للتطبيق.\n'
       '• لا إعلانات ولا أدوات تحليل أو تتبّع.\n'
       '• إعداداتك وسجل صلواتك وأذكارك تبقى على جهازك، ويمكنك مسحها بإعادة ضبط الإعدادات أو بحذف التطبيق.\n'
       '• الأذونات (الإشعارات، المنبّهات الدقيقة، العرض فوق التطبيقات) تُطلب فقط ليعمل الأذان في وقته.';
