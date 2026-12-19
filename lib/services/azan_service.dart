@@ -157,7 +157,7 @@ class AzanGlobalConfig {
         autoIqamahEnabled: true,
         showCountdownTimer: true,
         defaultAzanId: 'azan_01_makkah',
-        defaultIqamahId: 'iqamah_phrase',
+        defaultIqamahId: 'iqamah_mishary',
         fajrAzanId: 'azan_04_fajr_madinah',
         useSeparateFajrAzan: true,
         volume: 0.85,
@@ -231,7 +231,7 @@ class AzanGlobalConfig {
       showCountdownTimer: (json['showCountdownTimer'] as bool?) ?? true,
       defaultAzanId: (json['defaultAzanId'] as String?) ?? 'azan_01_makkah',
       defaultIqamahId:
-          (json['defaultIqamahId'] as String?) ?? 'iqamah_phrase',
+          (json['defaultIqamahId'] as String?) ?? 'iqamah_mishary',
       fajrAzanId:
           (json['fajrAzanId'] as String?) ?? 'azan_04_fajr_madinah',
       useSeparateFajrAzan: (json['useSeparateFajrAzan'] as bool?) ?? true,
@@ -500,6 +500,17 @@ class AzanService {
       supportsAzan: true,
       supportsIqamah: false,
     ),
+    // الإقامة بصوت الشيخ مشاري راشد العفاسي (ملف مضمَّن في التطبيق)
+    GlobalAudioOption(
+      id: 'iqamah_mishary',
+      title: 'إقامة الصلاة — الشيخ مشاري راشد العفاسي',
+      region: 'الكويت · إقامة كاملة',
+      styleTag: 'إقامة · مشاري راشد',
+      assetPath: 'assets/audio/iqamah_mishary.mp3',
+      audioUrl: null,
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
     // الإقامة: جملة منطوقة (لا ملفات صوت)
     GlobalAudioOption(
       id: 'iqamah_phrase',
@@ -634,6 +645,7 @@ class AzanService {
   static Future<void> loadAzanLibrary({bool forceRefresh = false}) async {}
 
   static const String iqamahPhraseId = 'iqamah_phrase';
+  static const String iqamahMisharyId = 'iqamah_mishary';
   static const String iqamahPhrase = 'قد قامت الصلاة، قد قامت الصلاة';
   static const String _customAzansKey = 'sakina_custom_azans_v1';
 
@@ -649,6 +661,7 @@ class AzanService {
       [..._builtInAudios, ..._archive90Audios, ..._customAudios]
           .where((a) =>
               a.id == iqamahPhraseId ||
+              a.id == iqamahMisharyId ||
               (a.audioUrl != null && a.audioUrl!.trim().isNotEmpty))
           .toList();
 
@@ -820,7 +833,7 @@ class AzanService {
       fajrAzanId: azan(cfg.fajrAzanId, defAzan),
       defaultIqamahId: iqamahIds.contains(cfg.defaultIqamahId)
           ? cfg.defaultIqamahId
-          : iqamahPhraseId,
+          : iqamahMisharyId,
       favoriteIds: cfg.favoriteIds.where(ids.contains).toList(),
       prayerRules: rules,
     );
