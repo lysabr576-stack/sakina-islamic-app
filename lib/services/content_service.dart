@@ -483,7 +483,8 @@ class SeerahRepo {
 
   static SeerahArticle? _articleFrom(String raw) {
     final j = jsonDecode(raw);
-    final pages = (j is Map ? j['query']?['pages'] : null);
+    final query = j is Map ? j['query'] : null;
+    final pages = query is Map ? query['pages'] : null;
     if (pages is List && pages.isNotEmpty && pages.first is Map) {
       final p = pages.first as Map;
       final extract = (p['extract'] ?? '').toString().trim();
@@ -522,7 +523,8 @@ class SeerahRepo {
       // العنوان غير مطابق تماماً: نبحث عن أقرب مقال.
       final sr = await ContentNet.getFirst([_searchUrl(topic.query)]);
       final j = jsonDecode(sr);
-      final results = (j is Map ? j['query']?['search'] : null);
+      final query = j is Map ? j['query'] : null;
+      final results = query is Map ? query['search'] : null;
       if (results is List && results.isNotEmpty && results.first is Map) {
         final found = (results.first as Map)['title']?.toString();
         if (found != null && found.isNotEmpty) {
