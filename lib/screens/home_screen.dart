@@ -981,6 +981,63 @@ class _InteractivePrayerTimesCard extends StatefulWidget {
 class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard> {
   int? _selectedIndex;
 
+  // متعقب الصلوات مدمج هنا (نفس مفتاح الحفظ القديم حتى يبقى السجل).
+  static const List<String> _trackable = <String>[
+    'الفجر',
+    'الظهر',
+    'العصر',
+    'المغرب',
+    'العشاء',
+  ];
+  Set<String> _done = <String>{};
+  String _loadedTrackerKey = '';
+
+  String get _trackerKey {
+    final now = DateTime.now();
+    final y = now.year.toString().padLeft(4, '0');
+    final m = now.month.toString().padLeft(2, '0');
+    final d = now.day.toString().padLeft(2, '0');
+    return 'sakina_tracker_$y-$m-$d';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTracker();
+  }
+
+  Future<void> _loadTracker() async {
+    final key = _trackerKey;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final saved = prefs.getStringList(key) ?? const <String>[];
+      if (!mounted) return;
+      setState(() {
+        _loadedTrackerKey = key;
+        _done = {
+          for (final n in _trackable)
+            if (saved.contains('صلاة $n')) n,
+        };
+      });
+    } catch (_) {}
+  }
+
+  Future<void> _toggleDone(String name) async {
+    if (!_trackable.contains(name)) return;
+    if (_loadedTrackerKey != _trackerKey) await _loadTracker();
+    HapticFeedback.selectionClick();
+    final next = Set<String>.from(_done);
+    if (!next.add(name)) next.remove(name);
+    if (mounted) setState(() => _done = next);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(_trackerKey, [
+        for (final n in _trackable)
+          if (next.contains(n)) 'صلاة $n',
+      ]);
+    } catch (_) {}
+  }
+
   String _remainingTimeText(String prayerTime) {
     final parts = prayerTime.split(':');
     if (parts.length < 2) return '';
@@ -1016,6 +1073,9 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) {
+        return StatefulBuilder(builder: (ctx, setSheet) {
+        final canTrack = _trackable.contains(item.name);
+        final isDone = _done.contains(item.name);
         return Directionality(
           textDirection: ui.TextDirection.rtl,
           child: Padding(
@@ -1115,10 +1175,74 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                     ),
                   ),
                 ],
+                if (canTrack) ...[
+                  const SizedBox(height: 12),
+                  Material(
+                    color: isDone
+                        ? goldAccent.withValues(alpha: 0.22)
+                        : Colors.black.withValues(alpha: 0.26),
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () async {
+                        await _toggleDone(item.name);
+                        setSheet(() {});
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 11,
+                        ),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: goldAccent.withValues(
+                              alpha: isDone ? 0.9 : 0.4,
+                            ),
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(
+                              isDone
+                                  ? Icons.check_circle_rounded
+                                  : Icons.radio_button_unchecked_rounded,
+                              color: goldAccent,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              isDone
+                                  ? 'تم أداء الصلاة ✓ (اضغط للتراجع)'
+                                  : 'تم أداء الصلاة',
+                              style: GoogleFonts.cairo(
+                                color: goldAccent,
+                                fontSize: 14,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'أديت ${_done.length} من 5 صلوات اليوم',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.cairo(
+                      color: Colors.white.withValues(alpha: 0.78),
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
         );
+        });
       },
     ).whenComplete(() {
       if (mounted) {
@@ -1270,6 +1394,7 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                               return _InteractivePrayerTile(
                                 item: item,
                                 isSelected: isSelected,
+                                done: _done.contains(item.name),
                                 onTap: () =>
                                     _showPrayerDetails(context, item, index),
                               );
@@ -1349,11 +1474,13 @@ class _PrayerArchFramePainter extends CustomPainter {
 class _InteractivePrayerTile extends StatefulWidget {
   final _PrayerItem item;
   final bool isSelected;
+  final bool done;
   final VoidCallback onTap;
 
   const _InteractivePrayerTile({
     required this.item,
     required this.isSelected,
+    this.done = false,
     required this.onTap,
   });
 
@@ -1415,6 +1542,14 @@ class _InteractivePrayerTileState extends State<_InteractivePrayerTile> {
             ),
             child: Row(
               children: [
+                if (widget.done) ...[
+                  Icon(
+                    Icons.check_circle_rounded,
+                    size: 15,
+                    color: highlighted ? const Color(0xFF0E2118) : goldBright,
+                  ),
+                  const SizedBox(width: 4),
+                ],
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -1802,9 +1937,6 @@ void openSakinaService(
   Widget? targetScreen;
 
   switch (serviceTitle.trim()) {
-    case 'التقويم':
-      targetScreen = const IslamicCalendarScreen();
-      break;
     case 'الأدعية':
       targetScreen = const DuasScreen();
       break;
@@ -1814,11 +1946,8 @@ void openSakinaService(
     case 'الشهادة':
       targetScreen = const ShahadaScreen();
       break;
-    case 'المتعقب':
-      targetScreen = const PrayerTrackerScreen();
-      break;
-    case 'صيام':
-      targetScreen = FastingTrackerScreen(
+    case 'الصيام والتقويم':
+      targetScreen = FastingCalendarScreen(
         imsakTime: imsakTime ?? const TimeOfDay(hour: 5, minute: 8),
         iftarTime: iftarTime ?? const TimeOfDay(hour: 16, minute: 56),
       );
@@ -1851,12 +1980,10 @@ class _QuickServicesGrid extends StatelessWidget {
   });
 
   static const List<_ServiceEntry> _services = <_ServiceEntry>[
-    _ServiceEntry(icon: Icons.calendar_month_rounded, label: 'التقويم'),
     _ServiceEntry(icon: Icons.menu_book_rounded, label: 'الأدعية'),
     _ServiceEntry(icon: Icons.auto_awesome_rounded, label: 'أسماء الله الحسنى'),
     _ServiceEntry(icon: Icons.verified_user_outlined, label: 'الشهادة'),
-    _ServiceEntry(icon: Icons.checklist_rtl_rounded, label: 'المتعقب'),
-    _ServiceEntry(icon: Icons.nights_stay_rounded, label: 'صيام'),
+    _ServiceEntry(icon: Icons.nights_stay_rounded, label: 'الصيام والتقويم'),
   ];
 
   @override
@@ -1870,7 +1997,7 @@ class _QuickServicesGrid extends StatelessWidget {
           final rowHeight =
               ((constraints.maxHeight - rowGap) / 2.0).clamp(46.0, 96.0);
           final itemWidth =
-              ((constraints.maxWidth - colGap * 2) / 3.0).clamp(64.0, 150.0);
+              ((constraints.maxWidth - colGap) / 2.0).clamp(64.0, 190.0);
 
           return Column(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -1878,8 +2005,9 @@ class _QuickServicesGrid extends StatelessWidget {
               SizedBox(
                 height: rowHeight,
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    for (int i = 0; i < 3; i++) ...[
+                    for (int i = 0; i < 2; i++) ...[
                       if (i > 0) const SizedBox(width: colGap),
                       SizedBox(
                         width: itemWidth,
@@ -1901,9 +2029,10 @@ class _QuickServicesGrid extends StatelessWidget {
               SizedBox(
                 height: rowHeight,
                 child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    for (int i = 3; i < 6; i++) ...[
-                      if (i > 3) const SizedBox(width: colGap),
+                    for (int i = 2; i < _services.length; i++) ...[
+                      if (i > 2) const SizedBox(width: colGap),
                       SizedBox(
                         width: itemWidth,
                         child: _QuickServiceItem(

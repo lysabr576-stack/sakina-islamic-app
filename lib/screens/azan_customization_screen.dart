@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/screens/azan_permissions_sheet.dart';
@@ -460,6 +461,194 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     );
   }
 
+  void _toast(String msg) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(
+        content: Text(msg, textDirection: ui.TextDirection.rtl),
+        behavior: SnackBarBehavior.floating,
+      ));
+  }
+
+  /// نافذة إدخال اسم الأذان (والرابط عند الحاجة). تعيد (الاسم، الرابط).
+  Future<(String, String)?> _promptCustomAzan({
+    required bool withUrl,
+    String initialTitle = '',
+  }) async {
+    final titleCtrl = TextEditingController(text: initialTitle);
+    final urlCtrl = TextEditingController();
+    final result = await showDialog<(String, String)>(
+      context: context,
+      builder: (ctx) => Directionality(
+        textDirection: ui.TextDirection.rtl,
+        child: AlertDialog(
+          backgroundColor: cardBottom,
+          title: Text(
+            withUrl ? 'إضافة أذان من رابط' : 'اسم الأذان',
+            style: GoogleFonts.cairo(color: goldBright, fontSize: 16),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                style: GoogleFonts.cairo(color: Colors.white),
+                decoration: InputDecoration(
+                  labelText: 'اسم الأذان',
+                  labelStyle: GoogleFonts.cairo(color: Colors.white70),
+                ),
+              ),
+              if (withUrl)
+                TextField(
+                  controller: urlCtrl,
+                  keyboardType: TextInputType.url,
+                  textDirection: ui.TextDirection.ltr,
+                  style: GoogleFonts.cairo(color: Colors.white),
+                  decoration: InputDecoration(
+                    labelText: 'رابط الصوت المباشر (mp3)',
+                    labelStyle: GoogleFonts.cairo(color: Colors.white70),
+                  ),
+                ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: Text('إلغاء', style: GoogleFonts.cairo(color: Colors.white70)),
+            ),
+            TextButton(
+              onPressed: () => Navigator.of(ctx)
+                  .pop((titleCtrl.text.trim(), urlCtrl.text.trim())),
+              child: Text('إضافة', style: GoogleFonts.cairo(color: goldBright)),
+            ),
+          ],
+        ),
+      ),
+    );
+    titleCtrl.dispose();
+    urlCtrl.dispose();
+    return result;
+  }
+
+  Future<void> _addCustomFromDevice() async {
+    try {
+      final res = await FilePicker.platform.pickFiles(type: FileType.audio);
+      if (res == null || res.files.isEmpty) return;
+      final f = res.files.single;
+      final path = f.path;
+      if (path == null) {
+        _toast('تعذّر قراءة الملف المختار.');
+        return;
+      }
+      final dot = f.name.lastIndexOf('.');
+      final base = dot > 0 ? f.name.substring(0, dot) : f.name;
+      final input =
+          await _promptCustomAzan(withUrl: false, initialTitle: base);
+      if (input == null) return;
+      final err = await AzanService.instance
+          .addCustomAzanFromFile(input.$1.isEmpty ? base : input.$1, path);
+      _toast(err ?? 'تمت إضافة الأذان. اختره من قائمة المؤذنين.');
+    } catch (e) {
+      _toast('تعذّر فتح الملفات: $e');
+    }
+  }
+
+  Future<void> _addCustomFromUrl() async {
+    final input = await _promptCustomAzan(withUrl: true);
+    if (input == null) return;
+    final err =
+        await AzanService.instance.addCustomAzanFromUrl(input.$1, input.$2);
+    _toast(err ?? 'تمت إضافة الأذان. اختره من قائمة المؤذنين.');
+  }
+
+  Widget _buildCustomAzanCard() {
+    final customs = AzanService.customAudios;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            'أذانك الخاص',
+            style: GoogleFonts.cairo(
+              color: goldBright,
+              fontSize: 13.5,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'أضف أذاناً آخر من ملف في جهازك أو من رابط مباشر، ثم اختره مؤذناً.',
+            style: GoogleFonts.cairo(color: Colors.white70, fontSize: 11.5),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 6,
+            children: [
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: goldBright,
+                  side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
+                ),
+                onPressed: _addCustomFromDevice,
+                icon: const Icon(Icons.folder_open_rounded, size: 18),
+                label: Text('من الجهاز', style: GoogleFonts.cairo(fontSize: 12)),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: goldBright,
+                  side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
+                ),
+                onPressed: _addCustomFromUrl,
+                icon: const Icon(Icons.link_rounded, size: 18),
+                label: Text('من رابط', style: GoogleFonts.cairo(fontSize: 12)),
+              ),
+            ],
+          ),
+          for (final a in customs)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              title: Text(
+                a.title,
+                style: GoogleFonts.cairo(color: Colors.white, fontSize: 12.5),
+              ),
+              subtitle: Text(
+                a.region,
+                style: GoogleFonts.cairo(color: Colors.white60, fontSize: 11),
+              ),
+              leading: IconButton(
+                tooltip: 'معاينة',
+                icon: const Icon(Icons.play_circle_rounded, color: goldBright),
+                onPressed: () async {
+                  final ok = await AzanService.instance.previewAudio(a.id);
+                  if (!ok) {
+                    _toast(AzanService.instance.lastErrorNotifier.value ??
+                        'تعذّر تشغيل الأذان.');
+                  }
+                },
+              ),
+              trailing: IconButton(
+                tooltip: 'حذف',
+                icon: const Icon(Icons.delete_outline_rounded,
+                    color: Colors.redAccent),
+                onPressed: () async {
+                  await AzanService.instance.removeCustomAzan(a.id);
+                  if (!mounted) return;
+                  setState(() {
+                    _config = AzanService.instance.configNotifier.value;
+                  });
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildGeneralTab() {
     final azanOptions =
         AzanService.globalAudios.where((a) => a.supportsAzan).toList();
@@ -608,6 +797,8 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
           ),
         ),
         const SizedBox(height: 12),
+        _buildCustomAzanCard(),
+        const SizedBox(height: 12),
         Container(
           padding: const EdgeInsets.all(14),
           decoration: _cardDecoration(),
@@ -615,7 +806,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'المؤذن الأساسي للأذان (من 20 صوت أذان)',
+                'المؤذن الأساسي للأذان (من ${azanOptions.length} أذان)',
                 style: GoogleFonts.cairo(
                   color: goldBright,
                   fontSize: 13.5,
@@ -660,7 +851,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
               ),
               const SizedBox(height: 14),
               Text(
-                'الصوت الأساسي للإقامة (من 20 صوت إقامة)',
+                'الإقامة: تُنطق جملة «قد قامت الصلاة، قد قامت الصلاة»',
                 style: GoogleFonts.cairo(
                   color: goldBright,
                   fontSize: 13.5,

@@ -157,12 +157,17 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
                           const Icon(Icons.mosque_rounded,
                               color: darkGreen, size: 64),
                           const SizedBox(height: 12),
-                          Text(
-                            'حان الآن وقت $kindLabel',
-                            style: GoogleFonts.cairo(
-                              color: darkGreen,
-                              fontSize: 19,
-                              fontWeight: FontWeight.w600,
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              widget.kind == RecitationKind.iqamah
+                                  ? AzanService.iqamahPhrase
+                                  : 'حان الآن وقت $kindLabel',
+                              style: GoogleFonts.cairo(
+                                color: darkGreen,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                           ),
                           Text(
