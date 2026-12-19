@@ -511,6 +511,16 @@ class AzanService {
       supportsAzan: false,
       supportsIqamah: true,
     ),
+    GlobalAudioOption(
+      id: 'iqamah_mishary_phrase',
+      title: 'قد قامت الصلاة، قد قامت الصلاة — الشيخ مشاري راشد',
+      region: 'الكويت · جملة قصيرة',
+      styleTag: 'إقامة · جملة مشاري راشد',
+      assetPath: 'assets/audio/iqamah_mishary_phrase.mp3',
+      audioUrl: null,
+      supportsAzan: false,
+      supportsIqamah: true,
+    ),
     // الإقامة: جملة منطوقة (لا ملفات صوت)
     GlobalAudioOption(
       id: 'iqamah_phrase',
@@ -662,6 +672,7 @@ class AzanService {
           .where((a) =>
               a.id == iqamahPhraseId ||
               a.id == iqamahMisharyId ||
+              a.id == 'iqamah_mishary_phrase' ||
               (a.audioUrl != null && a.audioUrl!.trim().isNotEmpty))
           .toList();
 
