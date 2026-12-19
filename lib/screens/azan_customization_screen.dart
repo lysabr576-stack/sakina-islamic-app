@@ -1,6 +1,5 @@
 import 'dart:ui' as ui;
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/screens/azan_permissions_sheet.dart';
@@ -531,33 +530,6 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     return result;
   }
 
-  Future<void> _addCustomFromDevice({bool iqamah = false}) async {
-    try {
-      final res = await FilePicker.platform.pickFiles(type: FileType.audio);
-      if (res == null || res.files.isEmpty) return;
-      final f = res.files.single;
-      final path = f.path;
-      if (path == null) {
-        _toast('تعذّر قراءة الملف المختار.');
-        return;
-      }
-      final dot = f.name.lastIndexOf('.');
-      final base = dot > 0 ? f.name.substring(0, dot) : f.name;
-      final input =
-          await _promptCustomAzan(withUrl: false, initialTitle: base);
-      if (input == null) return;
-      final err = await AzanService.instance
-          .addCustomAzanFromFile(input.$1.isEmpty ? base : input.$1, path,
-              iqamah: iqamah);
-      _toast(err ??
-          (iqamah
-              ? 'تمت إضافة الإقامة. اختَرها من قائمة صوت الإقامة.'
-              : 'تمت إضافة الأذان. اختره من قائمة المؤذنين.'));
-    } catch (e) {
-      _toast('تعذّر فتح الملفات: $e');
-    }
-  }
-
   Future<void> _addCustomFromUrl({bool iqamah = false}) async {
     final input = await _promptCustomAzan(withUrl: true);
     if (input == null) return;
@@ -587,7 +559,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
           ),
           const SizedBox(height: 4),
           Text(
-            'أضف أذاناً أو إقامة (مثل إقامة كاملة بصوت الشيخ مشاري أو جملة «قد قامت الصلاة») من ملف في جهازك أو من رابط مباشر، ثم اخترها من القوائم.',
+            'أضف أذاناً أو إقامة أخرى من رابط صوت مباشر (mp3)، ثم اخترها من القوائم.',
             style: GoogleFonts.cairo(color: Colors.white70, fontSize: 11.5),
           ),
           const SizedBox(height: 8),
@@ -600,28 +572,9 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                   foregroundColor: goldBright,
                   side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
                 ),
-                onPressed: () => _addCustomFromDevice(),
-                icon: const Icon(Icons.folder_open_rounded, size: 18),
-                label: Text('أذان من الجهاز', style: GoogleFonts.cairo(fontSize: 12)),
-              ),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: goldBright,
-                  side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
-                ),
                 onPressed: () => _addCustomFromUrl(),
                 icon: const Icon(Icons.link_rounded, size: 18),
                 label: Text('أذان من رابط', style: GoogleFonts.cairo(fontSize: 12)),
-              ),
-              OutlinedButton.icon(
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: goldBright,
-                  side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
-                ),
-                onPressed: () => _addCustomFromDevice(iqamah: true),
-                icon: const Icon(Icons.mic_rounded, size: 18),
-                label: Text('إقامة من الجهاز',
-                    style: GoogleFonts.cairo(fontSize: 12)),
               ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
