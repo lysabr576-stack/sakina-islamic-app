@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'prayer_service.dart';
 import 'reminder_service.dart';
 
 enum RecitationKind { azan, iqamah }
@@ -2110,6 +2111,16 @@ class AzanService {
 
   /// يعيد جدولة التذكيرات بعد تغيير الإعدادات.
   Future<void> rescheduleReminders() async {
+    if (_latestPrayerTimes.isEmpty) {
+      // لا تعتمد على فتح الرئيسية: استخدم آخر مواقيت محفوظة أو احسبها محلياً.
+      try {
+        final cached = await PrayerService.instance.getCachedSchedule() ??
+            await PrayerService.instance.getTodaySchedule(forceGps: false);
+        _latestPrayerTimes = Map<String, DateTime>.from(cached.times);
+      } catch (e) {
+        unawaited(_log('reminders', 'تعذّر تحميل المواقيت: $e'));
+      }
+    }
     if (_latestPrayerTimes.isEmpty) return;
     await _scheduleReminders([
       _latestPrayerTimes,

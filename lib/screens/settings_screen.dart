@@ -439,7 +439,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                           : 'تعذّر إرسال الإشعار، فعّل إذن الإشعارات من إعدادات الهاتف. ') +
                                       (n > 0
                                           ? 'التذكيرات المجدولة: $n'
-                                          : 'لا توجد تذكيرات مجدولة، افتح الرئيسية وانتظر تحميل المواقيت ثم أعد المحاولة'),
+                                          : 'لم تُجدول تذكيرات بعد، تأكد من إذن الإشعارات والمنبهات ثم أعد المحاولة'),
                                 ),
                               ),
                             );
@@ -527,8 +527,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           title: 'تواصل معنا',
                           onTap: () => _showText(
                             'تواصل معنا',
-                            'للإبلاغ عن مشكلة أو اقتراح ميزة، افتح بلاغاً في صفحة المشروع على GitHub:\n$kIssuesUrl',
+                            'المطوّر: مصطفى صابر\n'
+                            'البريد الإلكتروني: lysabr576@gmail.com\n\n'
+                            'للإبلاغ عن مشكلة أو اقتراح ميزة راسلنا على البريد، أو افتح بلاغاً في صفحة المشروع على GitHub:\n$kIssuesUrl',
                             actions: [
+                              TextButton(
+                                onPressed: () async {
+                                  await Clipboard.setData(
+                                    const ClipboardData(
+                                        text: 'lysabr576@gmail.com'),
+                                  );
+                                  _toast('تم نسخ البريد');
+                                },
+                                child: Text(
+                                  'نسخ البريد',
+                                  style: GoogleFonts.cairo(color: goldBright),
+                                ),
+                              ),
                               TextButton(
                                 onPressed: () async {
                                   await Clipboard.setData(
