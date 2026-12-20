@@ -808,61 +808,6 @@ class _TopGreetingHeader extends StatelessWidget {
                   size: 19,
                 ),
               ),
-              const SizedBox(width: 8),
-              ValueListenableBuilder<AzanGlobalConfig>(
-                valueListenable: AzanService.instance.configNotifier,
-                builder: (context, cfg, _) {
-                  final active = cfg.showCountdownTimer;
-                  return Tooltip(
-                    message: active
-                        ? 'إخفاء إشعار العد التنازلي'
-                        : 'إظهار إشعار العد التنازلي',
-                    child: InkWell(
-                      onTap: () {
-                        AzanService.instance.setCountdownTimerVisible(!active);
-                        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              !active
-                                  ? 'تم تفعيل إشعار العد التنازلي الدائم'
-                                  : 'تم إخفاء إشعار العد التنازلي الدائم',
-                              textDirection: ui.TextDirection.rtl,
-                              style: GoogleFonts.cairo(color: Colors.white),
-                            ),
-                            behavior: SnackBarBehavior.floating,
-                            duration: const Duration(seconds: 2),
-                          ),
-                        );
-                      },
-                      borderRadius: BorderRadius.circular(18),
-                      child: Container(
-                        width: 36,
-                        height: 36,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: active
-                              ? goldBase.withValues(alpha: 0.24)
-                              : const Color(0xFF0A2419).withValues(alpha: 0.78),
-                          border: Border.all(
-                            color: goldBase.withValues(
-                              alpha: active ? 0.90 : 0.45,
-                            ),
-                            width: 1.2,
-                          ),
-                        ),
-                        child: Icon(
-                          active
-                              ? Icons.timer_rounded
-                              : Icons.timer_off_outlined,
-                          color: goldBright,
-                          size: 18,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
               const Spacer(),
               Text(
                 'سكينة',
