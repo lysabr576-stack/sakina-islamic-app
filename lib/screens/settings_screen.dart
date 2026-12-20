@@ -11,6 +11,7 @@ import 'package:sakina/screens/islamic_content_screens.dart';
 import 'package:sakina/services/azan_service.dart';
 import 'package:sakina/services/content_service.dart';
 import 'package:sakina/services/prayer_service.dart';
+import 'package:sakina/widgets/adhkar_background.dart';
 import 'package:sakina/services/reminder_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -278,7 +279,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
       textDirection: ui.TextDirection.rtl,
       child: Scaffold(
         backgroundColor: bgDark,
-        body: ValueListenableBuilder<AzanGlobalConfig>(
+        body: AdhkarBackground(
+          child: ValueListenableBuilder<AzanGlobalConfig>(
           valueListenable: AzanService.instance.configNotifier,
           builder: (_, cfg, __) {
             final activeAzan = AzanService.globalAudios.firstWhere(
@@ -544,6 +546,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ],
             );
           },
+          ),
         ),
       ),
     );
