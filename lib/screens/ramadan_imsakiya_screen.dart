@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:sakina/services/hijri_util.dart';
 import 'package:sakina/services/prayer_service.dart';
 import 'package:sakina/widgets/adhkar_background.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,34 +11,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 const Color _gold = Color(0xFFD9BE6B);
 const Color _goldBright = Color(0xFFE8CE82);
 const Color _card = Color(0xFF123A2B);
-
-/// تحويل ميلادي ← هجري (حساب جدولي) مع تصحيح بالأيام.
-class _Hijri {
-  final int day, month, year;
-  const _Hijri(this.day, this.month, this.year);
-
-  static _Hijri from(DateTime original, int adjust) {
-    final g = DateTime(original.year, original.month, original.day + adjust);
-    final year = g.year, month = g.month, day = g.day;
-    final jd = ((1461 * (year + 4800 + (month - 14) ~/ 12)) ~/ 4) +
-        ((367 * (month - 2 - 12 * ((month - 14) ~/ 12))) ~/ 12) -
-        ((3 * ((year + 4900 + (month - 14) ~/ 12) ~/ 100)) ~/ 4) +
-        day -
-        32075;
-    final l0 = jd - 1948440 + 10632;
-    final n = (l0 - 1) ~/ 10631;
-    final l1 = l0 - 10631 * n + 354;
-    final j = ((10985 - l1) ~/ 5316) * ((50 * l1) ~/ 17719) +
-        (l1 ~/ 5670) * ((43 * l1) ~/ 15238);
-    final l2 = l1 -
-        ((30 - j) ~/ 15) * ((17719 * j) ~/ 50) -
-        (j ~/ 16) * ((15238 * j) ~/ 43) +
-        29;
-    final m = ((24 * l2) ~/ 709).clamp(1, 12);
-    final d = (l2 - (709 * m) ~/ 24).clamp(1, 30);
-    return _Hijri(d, m, 30 * n + j - 30);
-  }
-}
 
 class _RDay {
   final int n;
@@ -100,7 +73,7 @@ class _RamadanImsakiyaScreenState extends State<RamadanImsakiyaScreen> {
       DateTime? start;
       for (var i = -29; i <= 420; i++) {
         final d = DateTime(now.year, now.month, now.day + i);
-        final h = _Hijri.from(d, adjust);
+        final h = HijriDate.from(d, adjust: adjust);
         if (h.month == 9 && h.day == 1) {
           start = d;
           break;
@@ -136,7 +109,7 @@ class _RamadanImsakiyaScreenState extends State<RamadanImsakiyaScreen> {
         _base = base;
         _start = start;
         _days = days;
-        _hijriYear = _Hijri.from(start!, adjust).year;
+        _hijriYear = HijriDate.from(start!, adjust: adjust).year;
         _loading = false;
       });
       _tick();
