@@ -2007,6 +2007,8 @@ class AzanService {
   /// إشعارات متجددة: تذكير بعد كل صلاة + أذكار الصباح (تعمل والتطبيق مغلق).
   Future<void> _scheduleReminders(List<Map<String, DateTime>> batches) async {
     if (!Platform.isAndroid) return;
+    var scheduled = 0;
+    var failed = 0;
     try {
       final pending = await _notifications.pendingNotificationRequests();
       for (final p in pending) {
@@ -2017,29 +2019,75 @@ class AzanService {
       }
       final plans = await ReminderService.plan(batches, DateTime.now());
       for (final r in plans) {
-        await _notifications.zonedSchedule(
-          r.id,
-          r.title,
-          r.body,
-          tz.TZDateTime.from(r.time, tz.local),
-          NotificationDetails(
-            android: AndroidNotificationDetails(
-              'sakina_reminders',
-              'تذكيرات وأذكار',
-              channelDescription: 'تذكير بعد الصلاة وأذكار الصباح',
-              importance: Importance.high,
-              priority: Priority.high,
-              styleInformation: BigTextStyleInformation(r.body),
-            ),
+        final details = NotificationDetails(
+          android: AndroidNotificationDetails(
+            'sakina_reminders',
+            'تذكيرات وأذكار',
+            channelDescription: 'تذكير بعد الصلاة وأذكار الصباح',
+            importance: Importance.high,
+            priority: Priority.high,
+            styleInformation: BigTextStyleInformation(r.body),
           ),
-          androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
-          uiLocalNotificationDateInterpretation:
-              UILocalNotificationDateInterpretation.absoluteTime,
-          payload: r.payload,
         );
+        final when = tz.TZDateTime.from(r.time, tz.local);
+        var ok = false;
+        // الدقيق أولاً، ثم غير الدقيق إن لم يُمنح إذن المنبهات الدقيقة.
+        for (final mode in const [
+          AndroidScheduleMode.exactAllowWhileIdle,
+          AndroidScheduleMode.inexactAllowWhileIdle,
+        ]) {
+          try {
+            await _notifications.zonedSchedule(
+              r.id,
+              r.title,
+              r.body,
+              when,
+              details,
+              androidScheduleMode: mode,
+              uiLocalNotificationDateInterpretation:
+                  UILocalNotificationDateInterpretation.absoluteTime,
+              payload: r.payload,
+            );
+            ok = true;
+            break;
+          } catch (e) {
+            unawaited(_log('reminders', 'فشل ($mode): $e'));
+          }
+        }
+        if (ok) {
+          scheduled++;
+        } else {
+          failed++;
+        }
       }
+      unawaited(_log('reminders', 'جُدولت $scheduled تذكيراً، فشل $failed'));
     } catch (e) {
+      unawaited(_log('reminders', 'تعثّرت جدولة التذكيرات: $e'));
       debugPrint('reminders schedule failed: $e');
+    }
+  }
+
+  /// إشعار تجريبي فوري للتأكد من أن التذكيرات تظهر على الجهاز.
+  Future<bool> showReminderTest() async {
+    try {
+      await _notifications.show(
+        990001,
+        'لا تنسَ صلاة العصر',
+        'قال ﷺ: «من صلى البردين دخل الجنة» متفق عليه.',
+        const NotificationDetails(
+          android: AndroidNotificationDetails(
+            'sakina_reminders',
+            'تذكيرات وأذكار',
+            channelDescription: 'تذكير بعد الصلاة وأذكار الصباح',
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+        ),
+      );
+      return true;
+    } catch (e) {
+      unawaited(_log('reminders', 'فشل الإشعار التجريبي: $e'));
+      return false;
     }
   }
 
@@ -2132,6 +2180,12 @@ class AzanService {
   Future<void> _scheduleBackgroundEvents(
     Map<String, DateTime> todayPrayerTimes,
   ) async {
+    // التذكيرات خفيفة، تُجدول أولاً وبمعزل عن مراحل الأذان الثقيلة
+    // حتى لا تضيع إذا انتهت مهلة الجدولة.
+    await _scheduleReminders([
+      todayPrayerTimes,
+      ..._upcomingDaysPrayerTimes(todayPrayerTimes),
+    ]);
     try {
       await _scheduleBackgroundEventsPhase(todayPrayerTimes, nativePhase: true)
           .timeout(const Duration(seconds: 75));
@@ -2352,7 +2406,6 @@ class AzanService {
 
     // عدّاد الإشعار الدائم للفترات القادمة (يعمل والتطبيق مغلق)
     if (!nativePhase) await _scheduleCountdownSlots(dayBatches);
-    if (!nativePhase) await _scheduleReminders(dayBatches);
 
     // إرسال مواعيد الأذان والإقامة إلى Android (المرحلة الأولى فقط)
     if (nativePhase && Platform.isAndroid) {

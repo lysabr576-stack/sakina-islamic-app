@@ -420,6 +420,23 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             await AzanService.instance.rescheduleReminders();
                           },
                         ),
+                        _Row(
+                          icon: Icons.notifications_active_outlined,
+                          title: 'تجربة التذكير الآن',
+                          subtitle: 'يظهر إشعار تجريبي فوراً',
+                          onTap: () async {
+                            final ok =
+                                await AzanService.instance.showReminderTest();
+                            if (!mounted) return;
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(ok
+                                    ? 'أُرسل إشعار تجريبي'
+                                    : 'تعذّر إرسال الإشعار، فعّل إذن الإشعارات للتطبيق من إعدادات الهاتف'),
+                              ),
+                            );
+                          },
+                        ),
                       ]),
                       const _SectionTitle(
                         'محتوى إسلامي',
