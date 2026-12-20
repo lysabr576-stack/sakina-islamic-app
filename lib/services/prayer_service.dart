@@ -4,7 +4,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
-import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class PrayerSchedule {
@@ -27,7 +26,9 @@ class PrayerSchedule {
   String formattedTime(String prayerKey) {
     final dt = times[prayerKey];
     if (dt == null) return '--:--';
-    return DateFormat('hh:mm a', 'ar').format(dt);
+    final h = dt.hour % 12 == 0 ? 12 : dt.hour % 12;
+    final m = dt.minute.toString().padLeft(2, '0');
+    return '${h.toString().padLeft(2, '0')}:$m ${dt.hour < 12 ? 'ص' : 'م'}';
   }
 
   Map<String, dynamic> toJson() => {
@@ -174,7 +175,20 @@ class PrayerService {
     final raw = prefs.getString(_cacheKey);
     if (raw == null || raw.isEmpty) return null;
     try {
-      return PrayerSchedule.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final s = PrayerSchedule.fromJson(jsonDecode(raw) as Map<String, dynamic>);
+      final now = DateTime.now();
+      final d = s.date;
+      // لا نعرض أوقات يوم قديم: نعيد حسابها لليوم بنفس الموقع.
+      if (d.year != now.year || d.month != now.month || d.day != now.day) {
+        return calculateLocalSchedule(
+          latitude: s.latitude,
+          longitude: s.longitude,
+          cityName: s.cityName,
+          date: now,
+          isFromGps: s.isFromGps,
+        );
+      }
+      return s;
     } catch (_) {
       return null;
     }
