@@ -831,21 +831,32 @@ class _TafsirSurahScreenState extends State<TafsirSurahScreen> {
 // ═════════════════════════ السيرة ═════════════════════════
 
 class SeerahScreen extends StatelessWidget {
-  const SeerahScreen({super.key});
+  final List<String>? onlyEras;
+  final String title;
+  const SeerahScreen({
+    super.key,
+    this.onlyEras,
+    this.title = 'قصص السيرة',
+  });
 
   @override
   Widget build(BuildContext context) {
     final eras = <String>[];
     for (final t in SeerahRepo.topics) {
+      if (onlyEras != null
+          ? !onlyEras!.contains(t.era)
+          : (t.era == SeerahRepo.eraSahaba || t.era == SeerahRepo.eraTabiun)) {
+        continue;
+      }
       if (!eras.contains(t.era)) eras.add(t.era);
     }
     return _ContentScaffold(
-      title: 'قصص السيرة',
+      title: title,
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'مواضيع من السيرة النبوية والصحابة من ويكيبيديا العربية. تُحمَّل عند أول فتح ثم تُقرأ بدون إنترنت.',
+            'سير ومواضيع من ويكيبيديا العربية. تُحمَّل عند أول فتح ثم تُقرأ بدون إنترنت.',
             style: GoogleFonts.cairo(color: Colors.white70, fontSize: 12.5),
           ),
           for (final era in eras) ...[
