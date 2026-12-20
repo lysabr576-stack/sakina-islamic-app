@@ -846,16 +846,22 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     children: [
                       Icon(
                         tabs[index].$2,
-                        size: 17,
+                        size: 16,
                         color: isSelected ? _green : _goldBright,
                       ),
-                      const SizedBox(width: 6),
-                      Text(
-                        tabs[index].$1,
-                        style: TextStyle(
-                          color: isSelected ? _green : Colors.white,
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13.5,
+                      const SizedBox(width: 5),
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            tabs[index].$1,
+                            maxLines: 1,
+                            style: TextStyle(
+                              color: isSelected ? _green : Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
                         ),
                       ),
                     ],
