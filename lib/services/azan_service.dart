@@ -2006,10 +2006,14 @@ class AzanService {
   }
 
   /// إشعارات متجددة: تذكير بعد كل صلاة + أذكار الصباح (تعمل والتطبيق مغلق).
+  String lastReminderReport = '';
+
   Future<void> _scheduleReminders(List<Map<String, DateTime>> batches) async {
     if (!Platform.isAndroid) return;
     var scheduled = 0;
     var failed = 0;
+    var planned = 0;
+    String? firstError;
     try {
       final pending = await _notifications.pendingNotificationRequests();
       for (final p in pending) {
@@ -2019,6 +2023,7 @@ class AzanService {
         }
       }
       final plans = await ReminderService.plan(batches, DateTime.now());
+      planned = plans.length;
       for (final r in plans) {
         final details = NotificationDetails(
           android: AndroidNotificationDetails(
@@ -2055,6 +2060,7 @@ class AzanService {
             ok = true;
             break;
           } catch (e) {
+            firstError ??= '$e';
             unawaited(_log('reminders', 'فشل ($mode): $e'));
           }
         }
@@ -2065,7 +2071,10 @@ class AzanService {
         }
       }
       unawaited(_log('reminders', 'جُدولت $scheduled تذكيراً، فشل $failed'));
+      lastReminderReport =
+          'أيام: ${batches.length}، مخطط: $planned، نجح: $scheduled، فشل: $failed${firstError != null ? '، السبب: $firstError' : ''}';
     } catch (e) {
+      lastReminderReport = 'استثناء: $e';
       unawaited(_log('reminders', 'تعثّرت جدولة التذكيرات: $e'));
       debugPrint('reminders schedule failed: $e');
     }
@@ -2111,6 +2120,12 @@ class AzanService {
 
   /// يعيد جدولة التذكيرات بعد تغيير الإعدادات.
   Future<void> rescheduleReminders() async {
+    try {
+      await init();
+    } catch (e) {
+      lastReminderReport = 'فشل التهيئة: $e';
+    }
+    if (_latestPrayerTimes.isEmpty) lastReminderReport = 'لا مواقيت';
     if (_latestPrayerTimes.isEmpty) {
       // لا تعتمد على فتح الرئيسية: استخدم آخر مواقيت محفوظة أو احسبها محلياً.
       try {
