@@ -5,6 +5,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -1329,10 +1330,11 @@ class ShahadaScreen extends StatefulWidget {
 
 class _ShahadaScreenState extends State<ShahadaScreen> {
   static const List<String> _styles = <String>[
-    'خط النسخ',
-    'خط الثلث',
-    'خط الديواني',
-    'خط الكوفي',
+    'نسخ',
+    'رقعة',
+    'كوفي',
+    'نستعليق',
+    'كتابة',
   ];
 
   static const List<_ShahadaSlide> _slides = <_ShahadaSlide>[
@@ -1387,39 +1389,60 @@ class _ShahadaScreenState extends State<ShahadaScreen> {
   }
 
   TextStyle _shahadaTextStyle() {
+    const gold = _ServicePalette.goldBright;
     switch (_selectedStyleIndex) {
-      case 1:
-        return const TextStyle(
-          color: _ServicePalette.goldBright,
-          fontSize: 27,
-          height: 1.75,
+      case 1: // الرقعة
+        return GoogleFonts.arefRuqaa(
+          color: gold,
+          fontSize: 28,
+          height: 1.9,
           fontWeight: FontWeight.w700,
-          letterSpacing: 0.4,
         );
-      case 2:
-        return const TextStyle(
-          color: _ServicePalette.goldBright,
-          fontSize: 25,
-          height: 1.8,
-          fontWeight: FontWeight.w600,
-          fontStyle: FontStyle.italic,
-        );
-      case 3:
-        return const TextStyle(
-          color: _ServicePalette.goldBright,
+      case 2: // الكوفي
+        return GoogleFonts.reemKufi(
+          color: gold,
           fontSize: 23,
-          height: 1.65,
-          fontWeight: FontWeight.w800,
-          letterSpacing: 1.1,
-        );
-      case 0:
-      default:
-        return const TextStyle(
-          color: _ServicePalette.goldBright,
-          fontSize: 25,
-          height: 1.7,
+          height: 1.9,
           fontWeight: FontWeight.w600,
         );
+      case 3: // النستعليق
+        return GoogleFonts.notoNastaliqUrdu(
+          color: gold,
+          fontSize: 22,
+          height: 2.3,
+          fontWeight: FontWeight.w500,
+        );
+      case 4: // الكتابة (كاتبة)
+        return GoogleFonts.katibeh(
+          color: gold,
+          fontSize: 32,
+          height: 1.7,
+        );
+      case 0: // النسخ
+      default:
+        return GoogleFonts.amiri(
+          color: gold,
+          fontSize: 27,
+          height: 1.9,
+          fontWeight: FontWeight.w700,
+        );
+    }
+  }
+
+  /// يعرض اسم النمط بخطه نفسه ليُعرف شكله قبل الاختيار.
+  TextStyle _chipFont(int idx, Color color, bool selected) {
+    final w = selected ? FontWeight.bold : FontWeight.w500;
+    switch (idx) {
+      case 1:
+        return GoogleFonts.arefRuqaa(color: color, fontSize: 15, fontWeight: w);
+      case 2:
+        return GoogleFonts.reemKufi(color: color, fontSize: 13.5, fontWeight: w);
+      case 3:
+        return GoogleFonts.notoNastaliqUrdu(color: color, fontSize: 12.5);
+      case 4:
+        return GoogleFonts.katibeh(color: color, fontSize: 17);
+      default:
+        return GoogleFonts.amiri(color: color, fontSize: 15, fontWeight: w);
     }
   }
 
@@ -1524,13 +1547,12 @@ class _ShahadaScreenState extends State<ShahadaScreen> {
                         ),
                         child: Text(
                           _styles[idx],
-                          style: TextStyle(
-                            color: selected
+                          style: _chipFont(
+                            idx,
+                            selected
                                 ? const Color(0xFF12261C)
                                 : _ServicePalette.goldBright,
-                            fontSize: 12.5,
-                            fontWeight:
-                                selected ? FontWeight.bold : FontWeight.w500,
+                            selected,
                           ),
                         ),
                       ),
@@ -1549,10 +1571,19 @@ class _ShahadaScreenState extends State<ShahadaScreen> {
                       return Center(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Text(
-                            _slides[index].text,
-                            textAlign: TextAlign.center,
-                            style: _shahadaTextStyle(),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.of(context).size.width - 48,
+                              ),
+                              child: Text(
+                                _slides[index].text,
+                                textAlign: TextAlign.center,
+                                style: _shahadaTextStyle(),
+                              ),
+                            ),
                           ),
                         ),
                       );
