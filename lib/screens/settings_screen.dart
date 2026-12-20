@@ -7,6 +7,7 @@ import 'package:sakina/main.dart';
 import 'package:sakina/screens/azan_customization_screen.dart';
 import 'package:sakina/screens/azan_settings_screen.dart';
 import 'package:sakina/screens/islamic_content_screens.dart';
+import 'package:sakina/screens/ramadan_imsakiya_screen.dart';
 import 'package:sakina/services/azan_service.dart';
 import 'package:sakina/services/content_service.dart';
 import 'package:sakina/services/prayer_service.dart';
@@ -377,6 +378,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           title: 'أوقات الأذان',
                           subtitle: 'حسب موقعك',
                           onTap: () => _push(const PrayerTimesSettingsScreen()),
+                        ),
+                        _Row(
+                          icon: Icons.nights_stay_rounded,
+                          title: 'إمساكية رمضان',
+                          subtitle: 'الإمساك والإفطار وكل المواقيت لـ 30 يوماً',
+                          onTap: () => _push(const RamadanImsakiyaScreen()),
                         ),
                         _Row(
                           icon: Icons.music_note_rounded,
