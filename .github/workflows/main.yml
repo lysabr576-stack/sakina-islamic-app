@@ -974,6 +974,20 @@ jobs:
           tree.write(path, encoding="utf-8", xml_declaration=True)
           PY
 
+      - name: Apply app name and launcher icon
+        run: |
+          python3 - <<'PY'
+          import re
+          path = "android/app/src/main/AndroidManifest.xml"
+          text = open(path, encoding="utf-8").read()
+          text = re.sub(r'android:label="[^"]*"', 'android:label="سكينة"', text, count=1)
+          open(path, "w", encoding="utf-8").write(text)
+          PY
+          for d in mdpi hdpi xhdpi xxhdpi xxxhdpi; do
+            mkdir -p "android/app/src/main/res/mipmap-$d"
+            cp "android_res/mipmap-$d/ic_launcher.png" "android/app/src/main/res/mipmap-$d/ic_launcher.png"
+          done
+
       - name: Configure SDK 36, Java 17, and Desugaring
         run: |
           python3 - <<'PY'
