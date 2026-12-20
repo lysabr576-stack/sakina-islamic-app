@@ -2032,7 +2032,10 @@ class AzanService {
         final when = tz.TZDateTime.from(r.time, tz.local);
         var ok = false;
         // الدقيق أولاً، ثم غير الدقيق إن لم يُمنح إذن المنبهات الدقيقة.
+        // alarmClock هو الأوثق (مثل الأذان): يعمل في وضع توفير الطاقة
+        // ولا يحتاج إذن المنبهات الدقيقة، ثم الدقيق ثم غير الدقيق.
         for (final mode in const [
+          AndroidScheduleMode.alarmClock,
           AndroidScheduleMode.exactAllowWhileIdle,
           AndroidScheduleMode.inexactAllowWhileIdle,
         ]) {
@@ -2064,6 +2067,20 @@ class AzanService {
     } catch (e) {
       unawaited(_log('reminders', 'تعثّرت جدولة التذكيرات: $e'));
       debugPrint('reminders schedule failed: $e');
+    }
+  }
+
+  /// يعيد الجدولة ثم يعيد عدد التذكيرات المجدولة فعلاً عند النظام.
+  Future<int> reminderPendingCount() async {
+    try {
+      await rescheduleReminders();
+      final pending = await _notifications.pendingNotificationRequests();
+      return pending.where((p) {
+        final pl = p.payload ?? '';
+        return pl.startsWith('reminder|') || pl.startsWith('adhkar|');
+      }).length;
+    } catch (_) {
+      return -1;
     }
   }
 

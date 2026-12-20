@@ -2509,6 +2509,15 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
     final leadingEmpty = _saturdayOffset(firstOfMonth);
 
     final hFirst = _toHijri(firstOfMonth);
+    final hLast = _toHijri(
+      DateTime(_focusedMonth.year, _focusedMonth.month, daysInMonth),
+    );
+    // الشهر الميلادي يتوزع على شهرين هجريين غالباً، فنعرضهما معاً.
+    final hijriTitle = hFirst.month == hLast.month && hFirst.year == hLast.year
+        ? '${_hijriMonths[hFirst.month - 1]} ${hFirst.year} هـ'
+        : (hFirst.year == hLast.year
+            ? '${_hijriMonths[hFirst.month - 1]} - ${_hijriMonths[hLast.month - 1]} ${hLast.year} هـ'
+            : '${_hijriMonths[hFirst.month - 1]} ${hFirst.year} - ${_hijriMonths[hLast.month - 1]} ${hLast.year} هـ');
     final hSelected = _toHijri(_selectedDate);
     final occasions = _occasionsForDay(_selectedDate);
 
@@ -2567,7 +2576,7 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
                     Column(
                       children: [
                         Text(
-                          '${_hijriMonths[hFirst.month - 1]} ${hFirst.year} هـ',
+                          hijriTitle,
                           style: const TextStyle(
                             color: _ServicePalette.goldBright,
                             fontSize: 17,

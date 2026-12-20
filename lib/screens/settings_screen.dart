@@ -427,12 +427,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           onTap: () async {
                             final ok =
                                 await AzanService.instance.showReminderTest();
+                            final n = await AzanService.instance
+                                .reminderPendingCount();
                             if (!mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text(ok
-                                    ? 'أُرسل إشعار تجريبي'
-                                    : 'تعذّر إرسال الإشعار، فعّل إذن الإشعارات للتطبيق من إعدادات الهاتف'),
+                                duration: const Duration(seconds: 6),
+                                content: Text(
+                                  (ok
+                                          ? 'أُرسل إشعار تجريبي. '
+                                          : 'تعذّر إرسال الإشعار، فعّل إذن الإشعارات من إعدادات الهاتف. ') +
+                                      (n > 0
+                                          ? 'التذكيرات المجدولة: $n'
+                                          : 'لا توجد تذكيرات مجدولة، افتح الرئيسية وانتظر تحميل المواقيت ثم أعد المحاولة'),
+                                ),
                               ),
                             );
                           },
