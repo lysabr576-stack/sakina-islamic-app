@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -811,16 +810,13 @@ class _SettingsHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.of(context).padding.top;
-    final height = 236.0 + top;
+    final height = 150.0 + top;
     return SizedBox(
       height: height,
       child: Stack(
         children: [
-          Positioned.fill(
-            child: CustomPaint(painter: _HeaderPainter(top: top)),
-          ),
           Positioned(
-            top: top + 44,
+            top: top + 30,
             left: 0,
             right: 0,
             child: Column(
@@ -881,158 +877,6 @@ class _SettingsHeader extends StatelessWidget {
           ),
         ),
       );
-}
-
-class _HeaderPainter extends CustomPainter {
-  final double top;
-  const _HeaderPainter({required this.top});
-
-  Path _arch(Size s, {double dy = 0}) {
-    final w = s.width;
-    final h = s.height;
-    final shoulder = h * 0.36 + dy;
-    final p = Path()
-      ..moveTo(0, h)
-      ..lineTo(0, shoulder)
-      ..cubicTo(w * 0.14, shoulder, w * 0.30, h * 0.30 + dy, w * 0.40,
-          h * 0.13 + dy)
-      ..cubicTo(w * 0.44, h * 0.06 + dy, w * 0.47, h * 0.02 + dy, w * 0.5, dy)
-      ..cubicTo(w * 0.53, h * 0.02 + dy, w * 0.56, h * 0.06 + dy, w * 0.60,
-          h * 0.13 + dy)
-      ..cubicTo(w * 0.70, h * 0.30 + dy, w * 0.86, shoulder, w, shoulder)
-      ..lineTo(w, h);
-    return p;
-  }
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-
-    // خلفية القوس
-    final fill = Path.from(_arch(size))..close();
-    canvas.drawPath(
-      fill,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF16402F), Color(0xFF0C2A1E), Color(0xFF0A1E15)],
-        ).createShader(Rect.fromLTWH(0, 0, w, h)),
-    );
-
-    // نجوم صغيرة
-    final star = Paint()..color = Colors.white.withValues(alpha: 0.5);
-    final rnd = math.Random(7);
-    for (var i = 0; i < 26; i++) {
-      final x = rnd.nextDouble() * w;
-      final y = h * 0.25 + rnd.nextDouble() * h * 0.45;
-      canvas.drawCircle(Offset(x, y), 0.7 + rnd.nextDouble() * 0.8, star);
-    }
-
-    // هلال
-    final moonC = Offset(w * 0.17, h * 0.50);
-    final moon = Path.combine(
-      PathOperation.difference,
-      Path()..addOval(Rect.fromCircle(center: moonC, radius: 21)),
-      Path()
-        ..addOval(Rect.fromCircle(center: moonC.translate(9, -5), radius: 18)),
-    );
-    canvas.drawPath(
-      moon,
-      Paint()
-        ..color = const Color(0xFFF3DC95)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 1.2),
-    );
-
-    _mosque(canvas, size);
-
-    // إطار القوس الذهبي المزدوج
-    canvas.drawPath(
-      _arch(size),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.4
-        ..color = const Color(0xFFE8CE82),
-    );
-    canvas.drawPath(
-      _arch(size, dy: 9),
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0
-        ..color = const Color(0xFFD9BE6B).withValues(alpha: 0.45),
-    );
-  }
-
-  void _mosque(Canvas canvas, Size size) {
-    final w = size.width;
-    final h = size.height;
-    final base = h * 0.80;
-    final cx = w * 0.80;
-    final body = Paint()..color = const Color(0xFF071A12);
-    final window = Paint()..color = const Color(0xFFFFC857);
-
-    // الجبال
-    final hills = Path()
-      ..moveTo(w * 0.52, base)
-      ..quadraticBezierTo(w * 0.66, base - 36, w * 0.80, base - 14)
-      ..quadraticBezierTo(w * 0.92, base - 40, w, base - 18)
-      ..lineTo(w, base)
-      ..close();
-    canvas.drawPath(hills, Paint()..color = const Color(0xFF0B2A1D));
-
-    // القاعدة
-    final r = RRect.fromRectAndRadius(
-      Rect.fromLTWH(cx - 58, base - 34, 116, 34),
-      const Radius.circular(3),
-    );
-    canvas.drawRRect(r, body);
-    // القبة الرئيسية
-    canvas.drawArc(
-      Rect.fromCircle(center: Offset(cx, base - 34), radius: 26),
-      math.pi,
-      math.pi,
-      true,
-      body,
-    );
-    canvas.drawRect(Rect.fromLTWH(cx - 1, base - 70, 2, 12), body);
-    // قبتان جانبيتان
-    for (final dx in [-38.0, 38.0]) {
-      canvas.drawArc(
-        Rect.fromCircle(center: Offset(cx + dx, base - 34), radius: 13),
-        math.pi,
-        math.pi,
-        true,
-        body,
-      );
-    }
-    // المآذن
-    for (final dx in [-72.0, 72.0, -96.0, 96.0]) {
-      final x = cx + dx;
-      final mh = dx.abs() > 80 ? 64.0 : 84.0;
-      canvas.drawRect(Rect.fromLTWH(x - 4, base - mh, 8, mh), body);
-      canvas.drawRect(Rect.fromLTWH(x - 6, base - mh + 14, 12, 4), body);
-      final tip = Path()
-        ..moveTo(x - 5, base - mh)
-        ..lineTo(x, base - mh - 16)
-        ..lineTo(x + 5, base - mh)
-        ..close();
-      canvas.drawPath(tip, body);
-    }
-    // نوافذ مضاءة
-    for (var i = -4; i <= 4; i++) {
-      canvas.drawRRect(
-        RRect.fromRectAndRadius(
-          Rect.fromLTWH(cx + i * 12 - 2, base - 22, 4, 11),
-          const Radius.circular(2),
-        ),
-        window,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _HeaderPainter old) => old.top != top;
 }
 
 // ═════════════════ أوقات الأذان حسب الموقع ═════════════════
