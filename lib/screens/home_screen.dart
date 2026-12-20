@@ -16,6 +16,7 @@ import 'package:sakina/services/prayer_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'arabesque_background.dart';
+import 'calendar_fasting_screen.dart';
 import 'islamic_services_screen.dart';
 import 'azan_full_screen.dart';
 
