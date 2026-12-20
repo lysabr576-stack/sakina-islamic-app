@@ -1395,6 +1395,9 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
                                 item: item,
                                 isSelected: isSelected,
                                 done: _done.contains(item.name),
+                                onToggle: _trackable.contains(item.name)
+                                    ? () => _toggleDone(item.name)
+                                    : null,
                                 onTap: () =>
                                     _showPrayerDetails(context, item, index),
                               );
@@ -1476,12 +1479,14 @@ class _InteractivePrayerTile extends StatefulWidget {
   final bool isSelected;
   final bool done;
   final VoidCallback onTap;
+  final VoidCallback? onToggle;
 
   const _InteractivePrayerTile({
     required this.item,
     required this.isSelected,
     this.done = false,
     required this.onTap,
+    this.onToggle,
   });
 
   @override
@@ -1542,13 +1547,43 @@ class _InteractivePrayerTileState extends State<_InteractivePrayerTile> {
             ),
             child: Row(
               children: [
-                if (widget.done) ...[
-                  Icon(
-                    Icons.check_circle_rounded,
-                    size: 15,
-                    color: highlighted ? const Color(0xFF0E2118) : goldBright,
+                if (widget.onToggle != null) ...[
+                  GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: widget.onToggle,
+                    child: Padding(
+                      padding: const EdgeInsets.all(4),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 150),
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(7),
+                          color: widget.done
+                              ? (highlighted
+                                  ? const Color(0xFF0E2118)
+                                  : goldBright)
+                              : Colors.transparent,
+                          border: Border.all(
+                            color: highlighted
+                                ? const Color(0xFF0E2118)
+                                : goldBright,
+                            width: 1.6,
+                          ),
+                        ),
+                        child: widget.done
+                            ? Icon(
+                                Icons.check_rounded,
+                                size: 16,
+                                color: highlighted
+                                    ? goldBright
+                                    : const Color(0xFF0E2118),
+                              )
+                            : null,
+                      ),
+                    ),
                   ),
-                  const SizedBox(width: 4),
+                  const SizedBox(width: 2),
                 ],
                 Expanded(
                   child: Column(

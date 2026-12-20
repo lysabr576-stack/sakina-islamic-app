@@ -2272,9 +2272,31 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
   final TextEditingController _noteController = TextEditingController();
   bool _savingNote = false;
 
+  // تصحيح التاريخ الهجري بالأيام (الحساب الجدولي قد يختلف يوماً عن رؤية بلدك).
+  static const String _adjustKey = 'sakina_hijri_adjust';
+  int _hijriAdjust = 1;
+
+  Future<void> _loadAdjust() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final v = prefs.getInt(_adjustKey);
+      if (v != null && mounted) setState(() => _hijriAdjust = v.clamp(-2, 2));
+    } catch (_) {}
+  }
+
+  Future<void> _setAdjust(int v) async {
+    HapticFeedback.selectionClick();
+    setState(() => _hijriAdjust = v.clamp(-2, 2));
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_adjustKey, _hijriAdjust);
+    } catch (_) {}
+  }
+
   @override
   void initState() {
     super.initState();
+    _loadAdjust();
     _focusedMonth = DateTime(_today.year, _today.month, 1);
     _selectedDate = DateTime(_today.year, _today.month, _today.day);
     _loadNote();
@@ -2332,7 +2354,9 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
     }
   }
 
-  ({int day, int month, int year}) _toHijri(DateTime gDate) {
+  ({int day, int month, int year}) _toHijri(DateTime original) {
+    final gDate =
+        DateTime(original.year, original.month, original.day + _hijriAdjust);
     final year = gDate.year;
     final month = gDate.month;
     final day = gDate.day;
@@ -2540,7 +2564,41 @@ class _IslamicCalendarScreenState extends State<IslamicCalendarScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Text(
+                      'تصحيح الهجري:',
+                      style: TextStyle(color: Colors.white60, fontSize: 11.5),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _setAdjust(_hijriAdjust - 1),
+                      icon: const Icon(Icons.remove_circle_outline_rounded,
+                          color: _ServicePalette.goldBright, size: 20),
+                    ),
+                    Text(
+                      _hijriAdjust == 0
+                          ? 'بدون'
+                          : (_hijriAdjust > 0
+                              ? '+$_hijriAdjust يوم'
+                              : '$_hijriAdjust يوم'),
+                      style: const TextStyle(
+                        color: _ServicePalette.goldBright,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () => _setAdjust(_hijriAdjust + 1),
+                      icon: const Icon(Icons.add_circle_outline_rounded,
+                          color: _ServicePalette.goldBright, size: 20),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 4),
                 Row(
                   children: _weekDays.map((d) {
                     return Expanded(
