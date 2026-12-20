@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/app_colors.dart';
 import 'package:sakina/services/prayer_service.dart';
+import 'package:sakina/widgets/adhkar_background.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
 /// بوصلة القبلة: تحسب اتجاه الكعبة من موقعك وتدوّر القرص حسب حسّاسات الهاتف.
@@ -46,6 +47,8 @@ class _QiblaScreenState extends State<QiblaScreen> {
   bool _fieldUnstable = false;
   bool _wasAligned = false;
   double _heading = 0;
+  final ValueNotifier<double> _headingN = ValueNotifier<double>(0);
+  DateTime _lastUi = DateTime.fromMillisecondsSinceEpoch(0);
 
   @override
   void initState() {
@@ -67,6 +70,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
   @override
   void dispose() {
     _stopSensors();
+    _headingN.dispose();
     super.dispose();
   }
 
@@ -192,6 +196,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
       _heading = deg;
       _gotHeading = true;
       _noSensor = false;
+      if (mounted) setState(() {});
     } else {
       _heading = (_heading + _angleDiff(deg, _heading) * 0.25 + 360) % 360;
     }
@@ -201,7 +206,13 @@ class _QiblaScreenState extends State<QiblaScreen> {
     if (aligned && !_wasAligned) HapticFeedback.mediumImpact();
     _wasAligned = aligned;
 
-    if (mounted) {
+    // نحدّث الواجهة بمعدل محدود وفقط الجزء المتأثر (القرص والنص).
+    final now = DateTime.now();
+    if (now.difference(_lastUi).inMilliseconds >= 33) {
+      _lastUi = now;
+      _headingN.value = _heading;
+    }
+    if (mounted && unstable != _fieldUnstable) {
       setState(() => _fieldUnstable = unstable);
     }
   }
@@ -210,21 +221,11 @@ class _QiblaScreenState extends State<QiblaScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final diff = _angleDiff(_qibla, _heading);
-    final aligned = _gotHeading && diff.abs() <= _alignedTolerance;
-
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
         backgroundColor: AppColors.background,
-        body: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [Color(0xFF0F3529), AppColors.background],
-            ),
-          ),
+        body: AdhkarBackground(
           child: SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -241,9 +242,21 @@ class _QiblaScreenState extends State<QiblaScreen> {
                   const SizedBox(height: 6),
                   _locationChip(),
                   const SizedBox(height: 22),
-                  _compass(aligned),
-                  const SizedBox(height: 18),
-                  _statusText(diff, aligned),
+                  ValueListenableBuilder<double>(
+                    valueListenable: _headingN,
+                    builder: (_, heading, __) {
+                      final diff = _angleDiff(_qibla, heading);
+                      final aligned =
+                          _gotHeading && diff.abs() <= _alignedTolerance;
+                      return Column(
+                        children: [
+                          _compass(aligned, heading),
+                          const SizedBox(height: 18),
+                          _statusText(diff, aligned),
+                        ],
+                      );
+                    },
+                  ),
                   const SizedBox(height: 18),
                   Row(
                     children: [
@@ -266,6 +279,14 @@ class _QiblaScreenState extends State<QiblaScreen> {
                       ),
                     ],
                   ),
+                  if (_gotHeading) ...[
+                    const SizedBox(height: 14),
+                    _notice(
+                      Icons.phone_android_rounded,
+                      'ضع الهاتف أفقياً على سطح مستوٍ بعيداً عن المعادن '
+                      'والأجهزة الكهربائية للحصول على أدق قراءة.',
+                    ),
+                  ],
                   if (_fieldUnstable && _gotHeading) ...[
                     const SizedBox(height: 14),
                     _notice(
@@ -334,7 +355,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
     );
   }
 
-  Widget _compass(bool aligned) {
+  Widget _compass(bool aligned, double heading) {
     return LayoutBuilder(
       builder: (context, c) {
         final size = math.min(c.maxWidth, 340.0);
@@ -346,11 +367,13 @@ class _QiblaScreenState extends State<QiblaScreen> {
             children: [
               Positioned(
                 top: 20,
-                child: Transform.rotate(
-                  angle: -_heading * math.pi / 180,
-                  child: CustomPaint(
-                    size: Size.square(size),
-                    painter: _DialPainter(qibla: _qibla, aligned: aligned),
+                child: RepaintBoundary(
+                  child: Transform.rotate(
+                    angle: -heading * math.pi / 180,
+                    child: CustomPaint(
+                      size: Size.square(size),
+                      painter: _DialPainter(qibla: _qibla, aligned: aligned),
+                    ),
                   ),
                 ),
               ),
@@ -486,6 +509,24 @@ class _DialPainter extends CustomPainter {
   final double qibla;
   final bool aligned;
 
+  static final Map<String, TextPainter> _labelCache = {};
+
+  static TextPainter _label(String text, bool north) {
+    return _labelCache.putIfAbsent('$text$north', () {
+      return TextPainter(
+        text: TextSpan(
+          text: text,
+          style: GoogleFonts.cairo(
+            color: north ? const Color(0xFFE5554F) : AppColors.textPrimary,
+            fontSize: 13,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        textDirection: TextDirection.rtl,
+      )..layout();
+    });
+  }
+
   _DialPainter({required this.qibla, required this.aligned});
 
   @override
@@ -552,17 +593,7 @@ class _DialPainter extends CustomPainter {
       canvas.translate(center.dx, center.dy);
       canvas.rotate(deg * math.pi / 180);
       canvas.translate(0, -(r - 44));
-      final tp = TextPainter(
-        text: TextSpan(
-          text: text,
-          style: GoogleFonts.cairo(
-            color: deg == 0 ? const Color(0xFFE5554F) : AppColors.textPrimary,
-            fontSize: 13,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        textDirection: TextDirection.rtl,
-      )..layout();
+      final tp = _label(text, deg == 0);
       tp.paint(canvas, Offset(-tp.width / 2, -tp.height / 2));
       canvas.restore();
     }
