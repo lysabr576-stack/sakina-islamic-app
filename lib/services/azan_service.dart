@@ -2007,13 +2007,13 @@ class AzanService {
         );
         final when = tz.TZDateTime.from(r.time, tz.local);
         var ok = false;
-        // الدقيق أولاً، ثم غير الدقيق إن لم يُمنح إذن المنبهات الدقيقة.
-        // alarmClock هو الأوثق (مثل الأذان): يعمل في وضع توفير الطاقة
-        // ولا يحتاج إذن المنبهات الدقيقة، ثم الدقيق ثم غير الدقيق.
+        // جرّب exactAllowWhileIdle أولاً، ثم inexactAllowWhileIdle
+        // كخيار متوافق عند رفض إذن المنبهات الدقيقة. اجعل alarmClock
+        // آخر بديل لتجنب اعتماد كل التذكيرات على نوع منبه واحد.
         for (final mode in const [
-          AndroidScheduleMode.alarmClock,
           AndroidScheduleMode.exactAllowWhileIdle,
           AndroidScheduleMode.inexactAllowWhileIdle,
+          AndroidScheduleMode.alarmClock,
         ]) {
           try {
             await _notifications.zonedSchedule(
