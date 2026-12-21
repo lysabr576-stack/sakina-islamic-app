@@ -416,13 +416,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             if (!mounted) return;
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                duration: const Duration(seconds: 6),
+                                duration: const Duration(seconds: 12),
                                 content: Text(
                                   (ok
                                           ? 'أُرسل إشعار تجريبي. '
                                           : 'تعذّر إرسال الإشعار، فعّل إذن الإشعارات من إعدادات الهاتف. ') +
                                       (n > 0
-                                          ? 'التذكيرات المجدولة: $n'
+                                          ? 'التذكيرات المجدولة: $n\n${AzanService.instance.lastReminderReport}'
                                           : 'لم تُجدول تذكيرات. التفاصيل: ${AzanService.instance.lastReminderReport}'),
                                 ),
                               ),
