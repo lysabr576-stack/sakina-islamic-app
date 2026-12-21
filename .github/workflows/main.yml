@@ -1068,6 +1068,25 @@ jobs:
                       f.write(r)
           PY
 
+      - name: Disable R8 minify (fixes flutter_local_notifications Gson "Missing type parameter")
+        run: |
+          python3 - <<'PY'
+          import os, re
+          app_dir = "android/app"
+          path = os.path.join(app_dir, "build.gradle.kts") if os.path.exists(os.path.join(app_dir, "build.gradle.kts")) else os.path.join(app_dir, "build.gradle")
+          is_kts = path.endswith(".kts")
+          with open(path, encoding="utf-8") as f:
+              text = f.read()
+          text = re.sub(r'(?m)^[ \t]*(isMinifyEnabled|isShrinkResources|minifyEnabled|shrinkResources)\b.*\r?\n', '', text)
+          lines = ("            isMinifyEnabled = false\n            isShrinkResources = false\n") if is_kts else ("            minifyEnabled false\n            shrinkResources false\n")
+          new, n = re.subn(r'(?m)^([ \t]*release[ \t]*\{[ \t]*\r?\n)', lambda m: m.group(1) + lines, text, count=1)
+          if n != 1:
+              raise RuntimeError("release block not found")
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(new)
+          print("minify disabled in", path)
+          PY
+
       - name: Install dependencies and patch geocoding SDK
         run: |
           flutter pub get
