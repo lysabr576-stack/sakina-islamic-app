@@ -1,5 +1,6 @@
 import 'dart:ui' as ui;
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/screens/azan_permissions_sheet.dart';
@@ -470,75 +471,72 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
       ));
   }
 
-  /// نافذة إدخال اسم الأذان (والرابط عند الحاجة). تعيد (الاسم، الرابط).
-  Future<(String, String)?> _promptCustomAzan({
-    required bool withUrl,
-    String initialTitle = '',
-  }) async {
-    final titleCtrl = TextEditingController(text: initialTitle);
-    final urlCtrl = TextEditingController();
-    final result = await showDialog<(String, String)>(
+  /// نافذة اختيار اسم للصوت المضاف.
+  Future<String?> _promptName(String initial, {required bool iqamah}) async {
+    final ctrl = TextEditingController(text: initial);
+    final result = await showDialog<String>(
       context: context,
       builder: (ctx) => Directionality(
         textDirection: ui.TextDirection.rtl,
         child: AlertDialog(
           backgroundColor: cardBottom,
           title: Text(
-            withUrl ? 'إضافة أذان من رابط' : 'اسم الأذان',
+            iqamah ? 'اسم الإقامة' : 'اسم الأذان',
             style: GoogleFonts.cairo(color: goldBright, fontSize: 16),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: titleCtrl,
-                style: GoogleFonts.cairo(color: Colors.white),
-                decoration: InputDecoration(
-                  labelText: 'اسم الأذان',
-                  labelStyle: GoogleFonts.cairo(color: Colors.white70),
-                ),
-              ),
-              if (withUrl)
-                TextField(
-                  controller: urlCtrl,
-                  keyboardType: TextInputType.url,
-                  textDirection: ui.TextDirection.ltr,
-                  style: GoogleFonts.cairo(color: Colors.white),
-                  decoration: InputDecoration(
-                    labelText: 'رابط الصوت المباشر (mp3)',
-                    labelStyle: GoogleFonts.cairo(color: Colors.white70),
-                  ),
-                ),
-            ],
+          content: TextField(
+            controller: ctrl,
+            autofocus: true,
+            style: GoogleFonts.cairo(color: Colors.white),
+            decoration: InputDecoration(
+              labelText: 'الاسم',
+              labelStyle: GoogleFonts.cairo(color: Colors.white70),
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('إلغاء', style: GoogleFonts.cairo(color: Colors.white70)),
+              child:
+                  Text('إلغاء', style: GoogleFonts.cairo(color: Colors.white70)),
             ),
             TextButton(
-              onPressed: () => Navigator.of(ctx)
-                  .pop((titleCtrl.text.trim(), urlCtrl.text.trim())),
+              onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
               child: Text('إضافة', style: GoogleFonts.cairo(color: goldBright)),
             ),
           ],
         ),
       ),
     );
-    titleCtrl.dispose();
-    urlCtrl.dispose();
+    ctrl.dispose();
     return result;
   }
 
-  Future<void> _addCustomFromUrl({bool iqamah = false}) async {
-    final input = await _promptCustomAzan(withUrl: true);
-    if (input == null) return;
-    final err = await AzanService.instance
-        .addCustomAzanFromUrl(input.$1, input.$2, iqamah: iqamah);
-    _toast(err ??
-        (iqamah
-            ? 'تمت إضافة الإقامة. اختَرها من قائمة صوت الإقامة.'
-            : 'تمت إضافة الأذان. اختره من قائمة المؤذنين.'));
+  Future<void> _addCustomFromFile({bool iqamah = false}) async {
+    try {
+      final picked = await FilePicker.platform.pickFiles(
+        type: FileType.audio,
+        allowMultiple: false,
+      );
+      final path = picked?.files.single.path;
+      if (path == null) return;
+
+      var base = path.split('/').last;
+      final dot = base.lastIndexOf('.');
+      if (dot > 0) base = base.substring(0, dot);
+      final name = await _promptName(base, iqamah: iqamah);
+      if (name == null) return;
+
+      final err = await AzanService.instance
+          .addCustomAzanFromFile(name, path, iqamah: iqamah);
+      if (!mounted) return;
+      setState(() {});
+      _toast(err ??
+          (iqamah
+              ? 'تمت إضافة الإقامة. اختَرها من قائمة صوت الإقامة.'
+              : 'تمت إضافة الأذان. اختره من قائمة المؤذنين.'));
+    } catch (e) {
+      _toast('تعذّر اختيار الملف: $e');
+    }
   }
 
   Widget _buildCustomAzanCard() {
@@ -559,7 +557,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
           ),
           const SizedBox(height: 4),
           Text(
-            'أضف أذاناً أو إقامة أخرى من رابط صوت مباشر (mp3)، ثم اخترها من القوائم.',
+            'اختر ملفاً صوتياً من جهازك (mp3 أو m4a أو غيره) ليكون أذانك أو إقامتك، ثم اخترها من القوائم.',
             style: GoogleFonts.cairo(color: Colors.white70, fontSize: 11.5),
           ),
           const SizedBox(height: 8),
@@ -572,18 +570,18 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                   foregroundColor: goldBright,
                   side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
                 ),
-                onPressed: () => _addCustomFromUrl(),
-                icon: const Icon(Icons.link_rounded, size: 18),
-                label: Text('أذان من رابط', style: GoogleFonts.cairo(fontSize: 12)),
+                onPressed: () => _addCustomFromFile(),
+                icon: const Icon(Icons.audio_file_rounded, size: 18),
+                label: Text('إضافة أذان من ملف', style: GoogleFonts.cairo(fontSize: 12)),
               ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
                   foregroundColor: goldBright,
                   side: BorderSide(color: goldBright.withValues(alpha: 0.6)),
                 ),
-                onPressed: () => _addCustomFromUrl(iqamah: true),
-                icon: const Icon(Icons.add_link_rounded, size: 18),
-                label: Text('إقامة من رابط',
+                onPressed: () => _addCustomFromFile(iqamah: true),
+                icon: const Icon(Icons.library_music_rounded, size: 18),
+                label: Text('إضافة إقامة من ملف',
                     style: GoogleFonts.cairo(fontSize: 12)),
               ),
             ],
