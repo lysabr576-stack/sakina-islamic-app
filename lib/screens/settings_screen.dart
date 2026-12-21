@@ -306,7 +306,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           _Row(
                             icon: Icons.mosque_rounded,
                             title: 'المؤذن والأذان والإقامة',
-                            subtitle: '$statusText\nالمؤذن · الإقامة · الصوت · التنبيهات',
+                            subtitle: statusText,
                             big: true,
                             onTap: _openAzanCustomization,
                           ),
