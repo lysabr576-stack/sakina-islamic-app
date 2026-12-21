@@ -672,7 +672,7 @@ class AzanService {
   static const String iqamahPhrase = 'قد قامت الصلاة، قد قامت الصلاة';
   static const String _customAzansKey = 'sakina_custom_azans_v1';
 
-  /// أذانات أضافها المستخدم (من رابط أو من ملف في جهازه).
+  /// أذانات وإقامات أضافها المستخدم من ملفات صوتية في جهازه.
   static List<GlobalAudioOption> _customAudios = <GlobalAudioOption>[];
   static bool _customLoaded = false;
 
@@ -738,37 +738,6 @@ class AzanService {
       ]),
     );
     libraryVersion.value++;
-  }
-
-  /// يضيف أذاناً برابط مباشر. يعيد null عند النجاح أو رسالة الخطأ.
-  Future<String?> addCustomAzanFromUrl(String title, String url,
-      {bool iqamah = false}) async {
-    await loadCustomAudios();
-    final clean = url.trim();
-    final uri = Uri.tryParse(clean);
-    if (uri == null ||
-        !(uri.scheme == 'http' || uri.scheme == 'https') ||
-        uri.host.isEmpty) {
-      return 'الرابط غير صالح (يجب أن يبدأ بـ http أو https).';
-    }
-    final name = title.trim().isEmpty
-        ? (iqamah ? 'إقامة مخصصة' : 'أذان مخصص')
-        : title.trim();
-    _customAudios = [
-      ..._customAudios,
-      GlobalAudioOption(
-        id: '${iqamah ? 'iqamah' : 'azan'}_custom_${DateTime.now().millisecondsSinceEpoch}',
-        title: name,
-        region: iqamah ? 'إقامة أضفتها أنت' : 'أذان أضفته أنت',
-        styleTag: iqamah ? 'إقامة · مخصصة' : 'أذان · مخصص',
-        assetPath: '',
-        audioUrl: clean,
-        supportsAzan: !iqamah,
-        supportsIqamah: iqamah,
-      ),
-    ];
-    await _saveCustomAudios();
-    return null;
   }
 
   /// ينسخ ملفاً صوتياً اختاره المستخدم إلى مجلد التطبيق ويضيفه أذاناً.

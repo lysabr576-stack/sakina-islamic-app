@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/main.dart';
 import 'package:sakina/screens/azan_customization_screen.dart';
-import 'package:sakina/screens/azan_settings_screen.dart';
 import 'package:sakina/screens/islamic_content_screens.dart';
 import 'package:sakina/screens/ramadan_imsakiya_screen.dart';
 import 'package:sakina/services/azan_service.dart';
@@ -307,7 +306,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           _Row(
                             icon: Icons.mosque_rounded,
                             title: 'المؤذن والأذان والإقامة',
-                            subtitle: statusText,
+                            subtitle: '$statusText\nالمؤذن · الإقامة · الصوت · التنبيهات',
                             big: true,
                             onTap: _openAzanCustomization,
                           ),
@@ -384,21 +383,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           title: 'إمساكية رمضان',
                           subtitle: 'الإمساك والإفطار وكل المواقيت لـ 30 يوماً',
                           onTap: () => _push(const RamadanImsakiyaScreen()),
-                        ),
-                        _Row(
-                          icon: Icons.music_note_rounded,
-                          title: 'تنبيهات الأذان',
-                          subtitle: 'صوت + إشعار',
-                          onTap: () => _push(AzanSettingsScreen(
-                            onConfigChanged: widget.onAzanConfigUpdated,
-                          )),
-                        ),
-                        _SwitchRow(
-                          icon: Icons.mosque_outlined,
-                          title: 'تنبيه عند دخول وقت الصلاة',
-                          value: cfg.autoAzanEnabled,
-                          onChanged: (v) =>
-                              _saveConfig(cfg.copyWith(autoAzanEnabled: v)),
                         ),
                         _SwitchRow(
                           icon: Icons.favorite_outline_rounded,
