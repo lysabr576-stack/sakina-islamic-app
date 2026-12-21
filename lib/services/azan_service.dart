@@ -1982,6 +1982,7 @@ class AzanService {
     var scheduled = 0;
     var failed = 0;
     var planned = 0;
+    final modeUsed = <String, int>{};
     String? firstError;
     try {
       final pending = await _notifications.pendingNotificationRequests();
@@ -2027,6 +2028,7 @@ class AzanService {
               payload: r.payload,
             );
             ok = true;
+            modeUsed['${mode.name}'] = (modeUsed['${mode.name}'] ?? 0) + 1;
             break;
           } catch (e) {
             firstError ??= '$e';
@@ -2040,8 +2042,15 @@ class AzanService {
         }
       }
       unawaited(_log('reminders', 'جُدولت $scheduled تذكيراً، فشل $failed'));
+      final sorted = [...plans]..sort((a, b) => a.time.compareTo(b.time));
+      String hm(DateTime t) =>
+          '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+      final next = sorted
+          .take(4)
+          .map((r) => '${r.title.replaceFirst('لا تنسَ ', '')} ${hm(r.time)}')
+          .join(' | ');
       lastReminderReport =
-          'أيام: ${batches.length}، مخطط: $planned، نجح: $scheduled، فشل: $failed${firstError != null ? '، السبب: $firstError' : ''}';
+          'القادم: $next\nمخطط: $planned، نجح: $scheduled، فشل: $failed، الوضع: $modeUsed${firstError != null ? '، السبب: $firstError' : ''}';
     } catch (e) {
       lastReminderReport = 'استثناء: $e';
       unawaited(_log('reminders', 'تعثّرت جدولة التذكيرات: $e'));
