@@ -1976,6 +1976,7 @@ class AzanService {
 
   /// إشعارات متجددة: تذكير بعد كل صلاة + أذكار الصباح (تعمل والتطبيق مغلق).
   String lastReminderReport = '';
+  int _nativeReminderCount = 0;
 
   Future<void> _scheduleReminders(List<Map<String, DateTime>> batches) async {
     if (!Platform.isAndroid) return;
@@ -1994,7 +1995,31 @@ class AzanService {
       }
       final plans = await ReminderService.plan(batches, DateTime.now());
       planned = plans.length;
-      for (final r in plans) {
+
+      // الأولوية للمنبهات الأصلية (نفس آلية الأذان التي تعمل على الهاتف).
+      var nativeOk = false;
+      try {
+        await _nativeAdhanChannel.invokeMethod<bool>(
+          'scheduleReminders',
+          plans
+              .map((r) => {
+                    'timestamp': r.time.millisecondsSinceEpoch,
+                    'id': r.id,
+                    'title': r.title,
+                    'body': r.body,
+                  })
+              .toList(),
+        );
+        nativeOk = true;
+        scheduled = plans.length;
+        modeUsed['native'] = plans.length;
+        _nativeReminderCount = plans.length;
+      } catch (e) {
+        firstError ??= 'native: $e';
+        unawaited(_log('reminders', 'فشلت الجدولة الأصلية: $e'));
+      }
+
+      for (final r in (nativeOk ? const <ReminderPlan>[] : plans)) {
         final details = NotificationDetails(
           android: AndroidNotificationDetails(
             'sakina_reminders',
@@ -2066,7 +2091,7 @@ class AzanService {
       return pending.where((p) {
         final pl = p.payload ?? '';
         return pl.startsWith('reminder|') || pl.startsWith('adhkar|');
-      }).length;
+      }).length + _nativeReminderCount;
     } catch (_) {
       return -1;
     }
