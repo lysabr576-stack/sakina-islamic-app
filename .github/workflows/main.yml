@@ -79,7 +79,7 @@ jobs:
                   const val EXTRA_TITLE = "sakina_title"
                   // قناة جديدة بأهمية عالية (لا يمكن رفع أهمية قناة موجودة)، بلا صوت
                   // لأن الصوت يشغّله MediaPlayer.
-                  private const val CHANNEL_ID = "sakina_adhan_playback_v2"
+                  private const val CHANNEL_ID = "sakina_adhan_playback_v3"
                   private const val NOTIFICATION_ID = 7301
                   private const val PI_FLAGS =
                       PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -220,7 +220,16 @@ jobs:
                           NotificationManager.IMPORTANCE_HIGH
                       )
                       channel.description = "إشعار وشاشة الأذان عند دخول الوقت"
-                      channel.setSound(null, null)
+                      // الإشعار بصوت إشعارات الجهاز العادي، والأذان يشغّله MediaPlayer.
+                      channel.setSound(
+                          android.media.RingtoneManager.getDefaultUri(
+                              android.media.RingtoneManager.TYPE_NOTIFICATION
+                          ),
+                          AudioAttributes.Builder()
+                              .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                              .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                              .build()
+                      )
                       channel.enableVibration(false)
                       channel.setShowBadge(false)
                       channel.lockscreenVisibility = Notification.VISIBILITY_PUBLIC
