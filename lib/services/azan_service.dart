@@ -1485,7 +1485,11 @@ class AzanService {
         ? 'إقامة صلاة $prayerLabel'
         : '${option.title} · ${option.region}';
 
-    if (fromBackground) {
+    final nativeHandles = !forceDart && nativeAudioHandles(prayerKey, kind);
+
+    // عند وجود خدمة أندرويد فهي تعرض الإشعار (بصوت الجهاز) وتشغّل الأذان،
+    // فلا نضيف إشعاراً ثانياً يتداخل معها.
+    if (fromBackground && !nativeHandles) {
       await _showNotification(
         idKey: '${prayerKey}_${kind.name}',
         title: notifTitle,
@@ -1494,7 +1498,6 @@ class AzanService {
       );
     }
 
-    final nativeHandles = !forceDart && nativeAudioHandles(prayerKey, kind);
     final triggeredAt = DateTime.now();
     unawaited(_log(
       'play_event',
@@ -2193,14 +2196,13 @@ class AzanService {
     required String body,
     String? payload,
   }) async {
-    const channelId = 'sakina_global_azan_iqamah_channel';
+    const channelId = 'sakina_azan_notice_v3';
     const androidDetails = AndroidNotificationDetails(
       channelId,
       'الأذان والإقامة',
       channelDescription: 'تنبيهات الأذان والإقامة للصلوات الخمس',
-      importance: Importance.max,
-      priority: Priority.max,
-      category: AndroidNotificationCategory.alarm,
+      importance: Importance.high,
+      priority: Priority.high,
       fullScreenIntent: true,
       playSound: true,
     );
@@ -2255,7 +2257,7 @@ class AzanService {
   }) async {
     final cfg = configNotifier.value;
     final now = DateTime.now();
-    const channelId = 'sakina_global_azan_iqamah_scheduled';
+    const channelId = 'sakina_azan_scheduled_v3';
 
     final List<Map<String, dynamic>> nativeEvents = [];
     final List<String> noNativeAudio = [];
