@@ -1,5 +1,6 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -103,7 +104,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
       ),
       builder: (sheetContext) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLang.dir,
           child: Padding(
             padding: EdgeInsets.fromLTRB(
               20,
@@ -205,7 +206,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
                         controller: customController,
                         style: GoogleFonts.cairo(color: Colors.white),
                         decoration: InputDecoration(
-                          hintText: 'أضف ذكرًا مخصصًا...',
+                          hintText: tr('أضف ذكرًا مخصصًا...'),
                           hintStyle: GoogleFonts.cairo(
                             color: Colors.white54,
                             fontSize: 13,
@@ -279,7 +280,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
       ),
       builder: (context) {
         return Directionality(
-          textDirection: TextDirection.rtl,
+          textDirection: AppLang.dir,
           child: Padding(
             padding: const EdgeInsets.all(24.0),
             child: Column(
@@ -689,7 +690,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
         children: [
           Expanded(
             child: _buildPillButton(
-              label: 'إعادة ضبط',
+              label: tr('إعادة ضبط'),
               icon: Icons.refresh_rounded,
               onTap: _resetCounter,
             ),
@@ -697,7 +698,7 @@ class _TasbeehScreenState extends State<TasbeehScreen>
           const SizedBox(width: 14),
           Expanded(
             child: _buildPillButton(
-              label: 'تغيير الهدف',
+              label: tr('تغيير الهدف'),
               icon: Icons.flag_outlined,
               onTap: _showTargetDialog,
             ),

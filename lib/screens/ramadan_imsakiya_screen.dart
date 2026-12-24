@@ -1,6 +1,7 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/services/hijri_util.dart';
@@ -192,7 +193,7 @@ class _RamadanImsakiyaScreenState extends State<RamadanImsakiyaScreen> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Scaffold(
         backgroundColor: const Color(0xFF0A1E15),
         appBar: AppBar(
@@ -204,12 +205,12 @@ class _RamadanImsakiyaScreenState extends State<RamadanImsakiyaScreen> {
                   color: Colors.white, fontWeight: FontWeight.bold)),
           actions: [
             IconButton(
-              tooltip: 'نسخ الإمساكية',
+              tooltip: tr('نسخ الإمساكية'),
               icon: const Icon(Icons.copy_rounded),
               onPressed: _days.isEmpty ? null : _copyAll,
             ),
             IconButton(
-              tooltip: 'تحديث الموقع',
+              tooltip: tr('تحديث الموقع'),
               icon: const Icon(Icons.my_location_rounded),
               onPressed: _loading ? null : () => _load(refresh: true),
             ),

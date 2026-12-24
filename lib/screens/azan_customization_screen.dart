@@ -1,7 +1,8 @@
 import 'dart:ui' as ui;
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/screens/azan_permissions_sheet.dart';
 import 'package:sakina/services/azan_service.dart';
@@ -99,7 +100,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     await showDialog<void>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: ui.TextDirection.rtl,
+        textDirection: AppLang.dir,
         child: AlertDialog(
           title: Text('تشخيص الأذان', style: GoogleFonts.cairo()),
           content: SingleChildScrollView(
@@ -127,7 +128,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
       SnackBar(
         content: Text(
           msg,
-          textDirection: ui.TextDirection.rtl,
+          textDirection: AppLang.dir,
           style: GoogleFonts.cairo(color: Colors.white, fontSize: 12.5),
         ),
       ),
@@ -168,7 +169,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
         AzanService.globalAudios.where((a) => a.supportsIqamah).length;
 
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Scaffold(
         backgroundColor: bgDark,
         appBar: AppBar(
@@ -190,7 +191,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
               builder: (_, playing, __) {
                 if (!playing) return const SizedBox.shrink();
                 return IconButton(
-                  tooltip: 'إيقاف التشغيل',
+                  tooltip: tr('إيقاف التشغيل'),
                   icon: const Icon(Icons.stop_circle_outlined, color: goldBright),
                   onPressed: () => AzanService.instance.stopAudio(),
                 );
@@ -253,7 +254,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
             onChanged: (v) => setState(() => _searchQuery = v),
             style: GoogleFonts.cairo(color: Colors.white, fontSize: 13),
             decoration: InputDecoration(
-              hintText: 'ابحث باسم المؤذن أو الإقامة أو البلد...',
+              hintText: tr('ابحث باسم المؤذن أو الإقامة أو البلد...'),
               hintStyle:
                   GoogleFonts.cairo(color: Colors.white54, fontSize: 12.5),
               prefixIcon: const Icon(Icons.search_rounded, color: goldBright),
@@ -466,7 +467,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(
-        content: Text(msg, textDirection: ui.TextDirection.rtl),
+        content: Text(msg, textDirection: AppLang.dir),
         behavior: SnackBarBehavior.floating,
       ));
   }
@@ -477,7 +478,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     final result = await showDialog<String>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: ui.TextDirection.rtl,
+        textDirection: AppLang.dir,
         child: AlertDialog(
           backgroundColor: cardBottom,
           title: Text(
@@ -489,7 +490,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
             autofocus: true,
             style: GoogleFonts.cairo(color: Colors.white),
             decoration: InputDecoration(
-              labelText: 'الاسم',
+              labelText: tr('الاسم'),
               labelStyle: GoogleFonts.cairo(color: Colors.white70),
             ),
           ),
@@ -599,7 +600,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                 style: GoogleFonts.cairo(color: Colors.white60, fontSize: 11),
               ),
               leading: IconButton(
-                tooltip: 'معاينة',
+                tooltip: tr('معاينة'),
                 icon: const Icon(Icons.play_circle_rounded, color: goldBright),
                 onPressed: () async {
                   final ok = await AzanService.instance.previewAudio(a.id);
@@ -610,7 +611,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                 },
               ),
               trailing: IconButton(
-                tooltip: 'حذف',
+                tooltip: tr('حذف'),
                 icon: const Icon(Icons.delete_outline_rounded,
                     color: Colors.redAccent),
                 onPressed: () async {
@@ -1091,7 +1092,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                   fontWeight: FontWeight.w500,
                 ),
                 decoration: InputDecoration(
-                  labelText: 'صوت الأذان لهذه الصلاة',
+                  labelText: tr('صوت الأذان لهذه الصلاة'),
                   labelStyle: GoogleFonts.cairo(
                     color: goldBright.withValues(alpha: 0.9),
                     fontSize: 12,
@@ -1171,7 +1172,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                   fontWeight: FontWeight.w500,
                 ),
                 decoration: InputDecoration(
-                  labelText: 'صوت الإقامة لهذه الصلاة',
+                  labelText: tr('صوت الإقامة لهذه الصلاة'),
                   labelStyle: GoogleFonts.cairo(
                     color: goldBright.withValues(alpha: 0.9),
                     fontSize: 12,
@@ -1279,7 +1280,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                     .resolveAudioFor(prayerKey, RecitationKind.azan)
                     .id;
             return Directionality(
-              textDirection: ui.TextDirection.rtl,
+              textDirection: AppLang.dir,
               child: Padding(
                 padding: EdgeInsets.fromLTRB(
                   18,
@@ -1307,7 +1308,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                       style:
                           GoogleFonts.cairo(color: Colors.white, fontSize: 12.5),
                       decoration: InputDecoration(
-                        labelText: 'مؤذن الأذان',
+                        labelText: tr('مؤذن الأذان'),
                         labelStyle: GoogleFonts.cairo(color: Colors.white70),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),

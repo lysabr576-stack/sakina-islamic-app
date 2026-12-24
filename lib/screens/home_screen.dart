@@ -3,7 +3,8 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:adhan/adhan.dart' as adhan;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:flutter/services.dart';
 import 'package:geocoding/geocoding.dart' as geo;
 import 'package:geolocator/geolocator.dart';
@@ -410,7 +411,7 @@ class _HomeScreenState extends State<HomeScreen> {
         SnackBar(
           content: Text(
             'تم تحديث المواقيت $sourceText',
-            textDirection: ui.TextDirection.rtl,
+            textDirection: AppLang.dir,
             style: GoogleFonts.cairo(color: Colors.white),
           ),
           behavior: SnackBarBehavior.floating,
@@ -692,7 +693,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final currentCity = _prayerBoard?.city ?? city;
 
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Scaffold(
         backgroundColor: const Color(0xFF0A1E15),
         body: Stack(
@@ -1023,7 +1024,7 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
         final canTrack = _trackable.contains(item.name);
         final isDone = _done.contains(item.name);
         return Directionality(
-          textDirection: ui.TextDirection.rtl,
+          textDirection: AppLang.dir,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
             child: Column(
@@ -1205,7 +1206,7 @@ class _InteractivePrayerTimesCardState extends State<_InteractivePrayerTimesCard
     const Color goldBright = Color(0xFFE8CE82);
 
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: LayoutBuilder(
         builder: (context, constraints) {
           final gridHeight =
@@ -1623,7 +1624,7 @@ class _InteractiveDailyVerseCardState
 
   _VerseRef get _ref => _curatedVerses[_currentIndex];
   String get _verseText => quran.getVerse(_ref.surah, _ref.verse);
-  String get _surahName => quran.getSurahNameArabic(_ref.surah);
+  String get _surahName => surahNameOf(_ref.surah);
   String get _verseKey => '${_ref.surah}:${_ref.verse}';
 
   String get _formattedText =>
@@ -1683,7 +1684,7 @@ class _InteractiveDailyVerseCardState
       SnackBar(
         content: Text(
           msg,
-          textDirection: ui.TextDirection.rtl,
+          textDirection: AppLang.dir,
           style: GoogleFonts.cairo(color: Colors.white),
         ),
         behavior: SnackBarBehavior.floating,
@@ -1700,7 +1701,7 @@ class _InteractiveDailyVerseCardState
     const Color goldBright = Color(0xFFE8CE82);
 
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Container(
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
@@ -1770,19 +1771,19 @@ class _InteractiveDailyVerseCardState
                           children: [
                             _MiniIconAction(
                               icon: Icons.chevron_right_rounded,
-                              tooltip: 'الآية السابقة',
+                              tooltip: tr('الآية السابقة'),
                               onTap: () => _stepVerse(-1),
                             ),
                             const SizedBox(width: 4),
                             _MiniIconAction(
                               icon: Icons.chevron_left_rounded,
-                              tooltip: 'الآية التالية',
+                              tooltip: tr('الآية التالية'),
                               onTap: () => _stepVerse(1),
                             ),
                             const SizedBox(width: 4),
                             _MiniIconAction(
                               icon: Icons.copy_rounded,
-                              tooltip: 'نسخ الآية',
+                              tooltip: tr('نسخ الآية'),
                               onTap: _copyVerse,
                             ),
                             const SizedBox(width: 4),
@@ -1970,7 +1971,7 @@ class _QuickServicesGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: LayoutBuilder(
         builder: (context, constraints) {
           const rowGap = 4.0;

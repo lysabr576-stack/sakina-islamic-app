@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/services/azan_service.dart';
 
@@ -147,7 +148,7 @@ class _AzanPermissionsSheetState extends State<_AzanPermissionsSheet>
     final service = AzanService.instance;
 
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Container(
         padding: const EdgeInsets.fromLTRB(18, 14, 18, 24),
         decoration: const BoxDecoration(

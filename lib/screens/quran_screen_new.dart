@@ -4,7 +4,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as m;
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:just_audio/just_audio.dart';
 import 'package:path_provider/path_provider.dart';
@@ -534,7 +536,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
 
   String _startText(List<int>? start) {
     if (start == null) return '';
-    return 'من سورة ${quran.getSurahNameArabic(start[0])} - آية ${start[1]}';
+    return 'من سورة ${surahNameOf(start[0])} - آية ${start[1]}';
   }
 
   Future<void> _showReciterSheet() async {
@@ -543,7 +545,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       backgroundColor: Colors.transparent,
       builder: (context) {
         return Directionality(
-          textDirection: ui.TextDirection.rtl,
+          textDirection: AppLang.dir,
           child: Container(
             padding: const EdgeInsets.fromLTRB(16, 18, 16, 20),
             decoration: BoxDecoration(
@@ -669,7 +671,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     final results = _searching ? _search(_query) : <_AyahResult>[];
 
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: PopScope(
         canPop: !_readingMode,
         onPopInvokedWithResult: (didPop, _) {
@@ -726,7 +728,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
             child: Row(
               children: [
                 IconButton(
-                  tooltip: 'المفضلة',
+                  tooltip: tr('المفضلة'),
                   onPressed: _showBookmarks,
                   icon: Container(
                     padding: const EdgeInsets.all(6),
@@ -743,7 +745,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                   ),
                 ),
                 IconButton(
-                  tooltip: 'الأجزاء والأحزاب',
+                  tooltip: tr('الأجزاء والأحزاب'),
                   onPressed: () {
                     setState(() {
                       _selectedTab = 1;
@@ -883,10 +885,10 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
       child: TextField(
         controller: _searchController,
-        textDirection: ui.TextDirection.rtl,
+        textDirection: AppLang.dir,
         style: const TextStyle(color: Colors.white),
         decoration: InputDecoration(
-          hintText: 'ابحث في آيات القرآن الكريم',
+          hintText: tr('ابحث في آيات القرآن الكريم'),
           hintStyle: const TextStyle(color: Colors.white60, fontSize: 13.5),
           prefixIcon: const Icon(Icons.search_rounded, color: _goldBright),
           suffixIcon: _searchController.text.isNotEmpty
@@ -954,7 +956,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
           child: ListTile(
             title: RichText(
               textAlign: TextAlign.right,
-              textDirection: ui.TextDirection.rtl,
+              textDirection: AppLang.dir,
               text: _buildTashkeelTextSpan(
                 item.text,
                 baseStyle: GoogleFonts.amiriQuran(
@@ -967,7 +969,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
             subtitle: Padding(
               padding: const EdgeInsets.only(top: 6),
               child: Text(
-                '${quran.getSurahNameArabic(item.surah)} · الآية ${item.ayah}',
+                '${surahNameOf(item.surah)} · الآية ${item.ayah}',
                 style: const TextStyle(
                   color: _goldBright,
                   fontWeight: FontWeight.bold,
@@ -1020,7 +1022,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
           child: ListTile(
             leading: const Icon(Icons.bookmark_rounded, color: _goldBright),
             title: Text(
-              quran.getSurahNameArabic(surah),
+              surahNameOf(surah),
               style: GoogleFonts.amiriQuran(
                 color: Colors.white,
                 fontSize: 18,
@@ -1087,7 +1089,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          quran.getSurahNameArabic(number),
+                          surahNameOf(number),
                           style: GoogleFonts.amiriQuran(
                             color: Colors.white,
                             fontSize: 20,
@@ -1147,7 +1149,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'سورة ${quran.getSurahNameArabic(_lastSurah)}',
+                  'سورة ${surahNameOf(_lastSurah)}',
                   style: GoogleFonts.amiriQuran(
                     color: Colors.white,
                     fontSize: 23,
@@ -1453,7 +1455,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'تلاوة سورة ${quran.getSurahNameArabic(surah)}',
+                      'تلاوة سورة ${surahNameOf(surah)}',
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
@@ -1473,7 +1475,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                 ),
               ),
               IconButton(
-                tooltip: 'القارئ',
+                tooltip: tr('القارئ'),
                 onPressed: _showReciterSheet,
                 icon: const Icon(Icons.person_rounded, color: _goldBright),
               ),
@@ -1565,7 +1567,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
               ),
               Expanded(
                 child: Text(
-                  'سورة ${quran.getSurahNameArabic(_surah)}',
+                  'سورة ${surahNameOf(_surah)}',
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.bold,
@@ -1638,7 +1640,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      quran.getSurahNameArabic(_surah),
+                      surahNameOf(_surah),
                       style: GoogleFonts.amiriQuran(
                         fontSize: 28,
                         height: 1.6,
@@ -1666,7 +1668,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                         padding: const EdgeInsets.only(top: 10),
                         child: RichText(
                           textAlign: TextAlign.center,
-                          textDirection: ui.TextDirection.rtl,
+                          textDirection: AppLang.dir,
                           text: _buildTashkeelTextSpan(
                             quran.basmala,
                             baseStyle: GoogleFonts.amiriQuran(
@@ -1736,7 +1738,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     ),
                     const Spacer(),
                     IconButton(
-                      tooltip: 'حفظ علامة',
+                      tooltip: tr('حفظ علامة'),
                       onPressed: () => _toggleBookmark(_surah, ayah),
                       icon: Container(
                         padding: const EdgeInsets.all(6),
@@ -1754,7 +1756,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                       ),
                     ),
                     IconButton(
-                      tooltip: 'حفظ موضع القراءة',
+                      tooltip: tr('حفظ موضع القراءة'),
                       onPressed: () {
                         setState(() {
                           _startAyah = ayah;
@@ -1781,7 +1783,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                 const SizedBox(height: 6),
                 RichText(
                   textAlign: TextAlign.justify,
-                  textDirection: ui.TextDirection.rtl,
+                  textDirection: TextDirection.rtl,
                   text: _buildTashkeelTextSpan(
                     displayVerse,
                     baseStyle: GoogleFonts.amiriQuran(
@@ -1791,6 +1793,20 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     ),
                   ),
                 ),
+                if (verseTranslationOf(_surah, ayah) != null) ...[
+                  const SizedBox(height: 8),
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: m.Text(
+                      verseTranslationOf(_surah, ayah)!,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 14.5,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
                 if (quran.isSajdahVerse(_surah, ayah))
                   const Align(
                     alignment: Alignment.centerLeft,
