@@ -241,13 +241,13 @@ class _PrayerTrackerScreenState extends State<PrayerTrackerScreen> {
     if (!mounted) return;
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
           'تمت إعادة ضبط صلوات اليوم',
           textDirection: AppLang.dir,
         ),
         behavior: SnackBarBehavior.floating,
-        duration: Duration(seconds: 2),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -1186,7 +1186,7 @@ class _DuasScreenState extends State<DuasScreen> {
                                   if (duaMeaningOf(dua.id) != null) ...[
                                     const SizedBox(height: 8),
                                     Directionality(
-                                      textDirection: TextDirection.ltr,
+                                      textDirection: ui.TextDirection.ltr,
                                       child: m.Text(
                                         duaMeaningOf(dua.id)!,
                                         style: const TextStyle(
