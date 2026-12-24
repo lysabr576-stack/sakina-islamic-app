@@ -3,7 +3,9 @@ import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as m;
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
@@ -82,7 +84,7 @@ class _SakinaScreenShell extends StatelessWidget {
   Widget build(BuildContext context) {
     if (embedded) {
       return Directionality(
-        textDirection: ui.TextDirection.rtl,
+        textDirection: AppLang.dir,
         child: Column(
           children: [
             if (trailing != null)
@@ -93,7 +95,7 @@ class _SakinaScreenShell extends StatelessWidget {
       );
     }
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Scaffold(
         backgroundColor: _ServicePalette.bgBottom,
         body: Stack(
@@ -133,7 +135,7 @@ class _SakinaScreenShell extends StatelessWidget {
                             color: _ServicePalette.goldBright,
                             size: 24,
                           ),
-                          tooltip: 'رجوع',
+                          tooltip: tr('رجوع'),
                         ),
                         Text(
                           title,
@@ -242,7 +244,7 @@ class _PrayerTrackerScreenState extends State<PrayerTrackerScreen> {
       const SnackBar(
         content: Text(
           'تمت إعادة ضبط صلوات اليوم',
-          textDirection: ui.TextDirection.rtl,
+          textDirection: AppLang.dir,
         ),
         behavior: SnackBarBehavior.floating,
         duration: Duration(seconds: 2),
@@ -259,7 +261,7 @@ class _PrayerTrackerScreenState extends State<PrayerTrackerScreen> {
     return _SakinaScreenShell(
       title: 'متعقب الصلوات',
       trailing: IconButton(
-        tooltip: 'إعادة ضبط اليوم',
+        tooltip: tr('إعادة ضبط اليوم'),
         onPressed: _resetToday,
         icon: const Icon(
           Icons.refresh_rounded,
@@ -997,7 +999,7 @@ class _DuasScreenState extends State<DuasScreen> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg, textDirection: ui.TextDirection.rtl),
+        content: Text(msg, textDirection: AppLang.dir),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
@@ -1181,6 +1183,20 @@ class _DuasScreenState extends State<DuasScreen> {
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
+                                  if (duaMeaningOf(dua.id) != null) ...[
+                                    const SizedBox(height: 8),
+                                    Directionality(
+                                      textDirection: TextDirection.ltr,
+                                      child: m.Text(
+                                        duaMeaningOf(dua.id)!,
+                                        style: const TextStyle(
+                                          color: _ServicePalette.goldBright,
+                                          fontSize: 13.5,
+                                          height: 1.5,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
                                   if (dua.benefit.trim().isNotEmpty) ...[
                                     const SizedBox(height: 10),
                                     Text(
@@ -1414,7 +1430,7 @@ class _ShahadaScreenState extends State<ShahadaScreen> {
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(msg, textDirection: ui.TextDirection.rtl),
+        content: Text(msg, textDirection: AppLang.dir),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
       ),
@@ -1854,7 +1870,7 @@ class _AsmaAlHusnaScreenState extends State<AsmaAlHusnaScreen> {
       SnackBar(
         content: Text(
           'تم نسخ اسم: ${item.name}',
-          textDirection: ui.TextDirection.rtl,
+          textDirection: AppLang.dir,
         ),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
@@ -1875,7 +1891,7 @@ class _AsmaAlHusnaScreenState extends State<AsmaAlHusnaScreen> {
       SnackBar(
         content: Text(
           'تم تجهيز ${item.name} للمشاركة',
-          textDirection: ui.TextDirection.rtl,
+          textDirection: AppLang.dir,
         ),
         behavior: SnackBarBehavior.floating,
         duration: const Duration(seconds: 2),
@@ -1923,7 +1939,7 @@ class _AsmaAlHusnaScreenState extends State<AsmaAlHusnaScreen> {
               style: const TextStyle(color: Colors.white, fontSize: 14.5),
               cursorColor: _ServicePalette.goldBright,
               decoration: InputDecoration(
-                hintText: 'ابحث باسم أو معنى أو رقم...',
+                hintText: tr('ابحث باسم أو معنى أو رقم...'),
                 hintStyle: TextStyle(
                   color: Colors.white.withValues(alpha: 0.55),
                   fontSize: 13.5,
@@ -2138,6 +2154,16 @@ class _AsmaGridCard extends StatelessWidget {
               _AsmaBadge(number: item.number),
             ],
           ),
+          if (asmaTranslitOf(item.number) != null)
+            m.Text(
+              asmaTranslitOf(item.number)!,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white70,
+                fontSize: 12.5,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
           const SizedBox(height: 10),
           Text(
             item.meaning,
