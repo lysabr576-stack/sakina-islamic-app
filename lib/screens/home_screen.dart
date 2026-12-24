@@ -1962,10 +1962,10 @@ class _QuickServicesGrid extends StatelessWidget {
   });
 
   static const List<_ServiceEntry> _services = <_ServiceEntry>[
-    _ServiceEntry(icon: Icons.menu_book_rounded, label: tr('الأدعية')),
-    _ServiceEntry(icon: Icons.auto_awesome_rounded, label: tr('أسماء الله الحسنى')),
-    _ServiceEntry(icon: Icons.verified_user_outlined, label: tr('الشهادة')),
-    _ServiceEntry(icon: Icons.nights_stay_rounded, label: tr('الصيام والتقويم')),
+    _ServiceEntry(icon: Icons.menu_book_rounded, label: 'الأدعية'),
+    _ServiceEntry(icon: Icons.auto_awesome_rounded, label: 'أسماء الله الحسنى'),
+    _ServiceEntry(icon: Icons.verified_user_outlined, label: 'الشهادة'),
+    _ServiceEntry(icon: Icons.nights_stay_rounded, label: 'الصيام والتقويم'),
   ];
 
   @override
