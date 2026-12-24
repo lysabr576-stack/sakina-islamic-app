@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/services/azan_service.dart';
 
@@ -84,7 +85,7 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
     final kindLabel = widget.kind == RecitationKind.azan ? 'أذان' : 'إقامة';
 
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Scaffold(
         backgroundColor: darkGreen,
         body: LayoutBuilder(

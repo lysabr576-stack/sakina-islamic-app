@@ -1,6 +1,7 @@
 import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/main.dart';
@@ -115,7 +116,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (ctx) => Directionality(
-        textDirection: ui.TextDirection.rtl,
+        textDirection: AppLang.dir,
         child: SafeArea(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
@@ -177,7 +178,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     return showDialog<void>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: ui.TextDirection.rtl,
+        textDirection: AppLang.dir,
         child: AlertDialog(
           backgroundColor: cardBottom,
           title: Text(
@@ -224,7 +225,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => Directionality(
-        textDirection: ui.TextDirection.rtl,
+        textDirection: AppLang.dir,
         child: AlertDialog(
           backgroundColor: cardBottom,
           title: Text(
@@ -275,7 +276,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         .$1;
 
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Scaffold(
         backgroundColor: bgDark,
         body: AdhkarBackground(
@@ -317,16 +318,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         _Row(
                           icon: Icons.language_rounded,
                           title: 'اللغة',
-                          subtitle: 'العربية',
+                          subtitle: AppLang.isEn ? 'English' : 'العربية',
                           onTap: () => _pickSheet<String>(
                             title: 'اللغة',
-                            current: 'ar',
+                            current: AppLang.code.value,
                             options: const [
                               ('العربية', 'ar', true),
-                              ('English (قريباً)', 'en', false),
+                              ('English', 'en', true),
                             ],
-                            note: 'التطبيق متاح بالعربية حالياً.',
-                            onPick: (_) {},
+                            onPick: (v) async {
+                              await AppLang.set(v);
+                              if (mounted) setState(() {});
+                            },
                           ),
                         ),
                         _Row(
@@ -974,7 +977,7 @@ class _PrayerTimesSettingsScreenState extends State<PrayerTimesSettingsScreen> {
     const goldBright = _SettingsScreenState.goldBright;
     final s = _schedule;
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Scaffold(
         backgroundColor: _SettingsScreenState.bgDark,
         appBar: AppBar(

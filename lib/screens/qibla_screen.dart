@@ -1,7 +1,8 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/app_colors.dart';
@@ -222,7 +223,7 @@ class _QiblaScreenState extends State<QiblaScreen> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Scaffold(
         backgroundColor: AppColors.background,
         body: AdhkarBackground(
@@ -522,7 +523,7 @@ class _DialPainter extends CustomPainter {
             fontWeight: FontWeight.w700,
           ),
         ),
-        textDirection: TextDirection.rtl,
+        textDirection: AppLang.dir,
       )..layout();
     });
   }

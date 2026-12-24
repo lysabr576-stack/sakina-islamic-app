@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/app_colors.dart';
 import 'home_screen.dart';
@@ -71,7 +72,7 @@ class _SakinaNavBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.navBarBg,

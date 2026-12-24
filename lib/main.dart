@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:sakina/app_colors.dart';
+import 'package:sakina/l10n/lang.dart' as lang;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'screens/app_shell.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  await lang.AppLang.load();
   runApp(SakinaApp(
     isDark: prefs.getBool('dark_mode') ?? true,
     fontScale: prefs.getDouble('font_scale') ?? 1.0,
@@ -44,10 +46,18 @@ class SakinaAppState extends State<SakinaApp> {
 
   @override
   Widget build(BuildContext context) {
+    return ValueListenableBuilder<String>(
+      valueListenable: lang.AppLang.code,
+      builder: (context, code, _) => _buildApp(code),
+    );
+  }
+
+  Widget _buildApp(String code) {
     return MaterialApp(
+      key: ValueKey<String>(code),
       debugShowCheckedModeBanner: false,
-      title: 'سكينة',
-      locale: const Locale('ar'),
+      title: code == 'en' ? 'Sakina' : 'سكينة',
+      locale: Locale(code),
       themeMode: ThemeMode.dark,
       theme: ThemeData(
         useMaterial3: true,
@@ -110,7 +120,7 @@ class SakinaAppState extends State<SakinaApp> {
             textScaler: TextScaler.linear(fontScale),
           ),
           child: Directionality(
-            textDirection: TextDirection.rtl,
+            textDirection: lang.AppLang.dir,
             child: safeChild,
           ),
         );
