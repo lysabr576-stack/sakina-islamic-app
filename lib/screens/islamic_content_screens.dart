@@ -800,9 +800,9 @@ class _TafsirSurahScreenState extends State<TafsirSurahScreen> {
                   const SizedBox(height: 8),
                   SelectableText(
                     text ??
-                        AppLang.isEn
+                        (AppLang.isEn
                             ? 'This verse is covered by the tafsir of the neighbouring verses in this edition.'
-                            : 'هذه الآية مشمولة بتفسير الآيات المجاورة لها في هذا التفسير.',
+                            : 'هذه الآية مشمولة بتفسير الآيات المجاورة لها في هذا التفسير.'),
                     style: GoogleFonts.cairo(
                       color: text == null ? Colors.white54 : Colors.white,
                       fontSize: 15,
