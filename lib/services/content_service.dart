@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:sakina/l10n/en_stories.dart';
+import 'package:sakina/l10n/lang.dart';
 
 /// خطأ مفهوم للمستخدم عند فشل تحميل محتوى من الإنترنت.
 class ContentException implements Exception {
@@ -124,6 +126,13 @@ class HadithBook {
   final String subtitle;
   final List<String> editions;
   const HadithBook(this.id, this.title, this.subtitle, this.editions);
+
+  /// الطبعات الإنجليزية (fawazahmed0: eng-<id>).
+  List<String> get enEditions => ['eng-$id'];
+
+  String get displayTitle => AppLang.isEn ? (kEnHadithBooks[id]?.$1 ?? title) : title;
+  String get displaySubtitle =>
+      AppLang.isEn ? (kEnHadithBooks[id]?.$2 ?? subtitle) : subtitle;
 }
 
 class HadithItem {
@@ -277,13 +286,16 @@ class HadithRepo {
 
   static final Map<String, HadithBookData> _mem = {};
 
-  static String _cacheName(HadithBook b) => 'hadith_${b.id}.json';
+  static String _cacheName(HadithBook b) =>
+      AppLang.isEn ? 'hadith_en_${b.id}.json' : 'hadith_${b.id}.json';
+
+  static String _memId(HadithBook b) => AppLang.isEn ? 'en_${b.id}' : b.id;
 
   static Future<bool> isDownloaded(HadithBook b) async =>
       _mem.containsKey(b.id) || await ContentCache.exists(_cacheName(b));
 
   static Future<void> remove(HadithBook b) async {
-    _mem.remove(b.id);
+    _mem.remove(_memId(b));
     await ContentCache.delete(_cacheName(b));
   }
 
@@ -291,14 +303,14 @@ class HadithRepo {
     HadithBook b, {
     void Function(double progress)? onProgress,
   }) async {
-    final cached = _mem[b.id];
+    final cached = _mem[_memId(b)];
     if (cached != null) return cached;
 
     final local = await ContentCache.read(_cacheName(b));
     if (local != null) {
       try {
         final data = await compute(parseHadithBook, local);
-        _mem[b.id] = data;
+        _mem[_memId(b)] = data;
         return data;
       } catch (_) {
         await ContentCache.delete(_cacheName(b));
@@ -306,7 +318,7 @@ class HadithRepo {
     }
 
     Object? lastError;
-    for (final ed in b.editions) {
+    for (final ed in (AppLang.isEn ? b.enEditions : b.editions)) {
       final urls = [
         'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/$ed.min.json',
         'https://cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/$ed.json',
@@ -316,14 +328,16 @@ class HadithRepo {
         final raw = await ContentNet.getFirst(urls, onProgress: onProgress);
         final data = await compute(parseHadithBook, raw);
         await ContentCache.write(_cacheName(b), raw);
-        _mem[b.id] = data;
+        _mem[_memId(b)] = data;
         return data;
       } catch (e) {
         lastError = e;
       }
     }
     if (lastError is ContentException) throw lastError;
-    throw ContentException('تعذّر تحميل ${b.title}. أعد المحاولة لاحقاً.');
+    throw ContentException(AppLang.isEn
+        ? 'Could not load ${b.displayTitle}. Please try again later.'
+        : 'تعذّر تحميل ${b.title}. أعد المحاولة لاحقاً.');
   }
 }
 
@@ -351,6 +365,16 @@ class TafsirRepo {
     TafsirEdition('ar-tafsir-al-wasit', 'التفسير الوسيط', 'طنطاوي'),
   ];
 
+  /// الطبعات الإنجليزية المتاحة في spa5k/tafsir_api.
+  static const List<TafsirEdition> enEditions = [
+    TafsirEdition('en-tafisr-ibn-kathir', 'Tafsir Ibn Kathir (abridged)', 'Ibn Kathir'),
+    TafsirEdition('en-tafsir-maarif-ul-quran', "Ma'ariful Quran", 'Mufti Muhammad Shafi'),
+    TafsirEdition('en-tazkirul-quran', 'Tazkirul Quran', 'Maulana Wahiduddin Khan'),
+  ];
+
+  static List<TafsirEdition> get activeEditions =>
+      AppLang.isEn ? enEditions : editions;
+
   static final Map<String, Map<int, String>> _mem = {};
 
   static String _cacheName(String slug, int surah) => 'tafsir_${slug}_$surah.json';
@@ -369,6 +393,19 @@ class TafsirRepo {
     return null;
   }
 
+  static String _stripHtml(String t) {
+    if (!t.contains('<')) return t;
+    return t
+        .replaceAll(RegExp(r'</(p|h[1-6]|div|li)>', caseSensitive: false), '\n\n')
+        .replaceAll(RegExp(r'<br\s*/?>', caseSensitive: false), '\n')
+        .replaceAll(RegExp(r'<[^>]+>'), '')
+        .replaceAll('&nbsp;', ' ')
+        .replaceAll('&amp;', '&')
+        .replaceAll('&quot;', '"')
+        .replaceAll('&#39;', "'")
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n');
+  }
+
   static Map<int, String> _parse(String raw) {
     final list = _findAyahList(jsonDecode(raw));
     final out = <int, String>{};
@@ -376,11 +413,15 @@ class TafsirRepo {
       for (final e in list) {
         if (e is! Map) continue;
         final n = _asInt(e['ayah'] ?? e['verse'] ?? e['ayah_number'] ?? e['number']);
-        final text = (e['text'] ?? '').toString().trim();
+        final text = _stripHtml((e['text'] ?? '').toString()).trim();
         if (n > 0 && text.isNotEmpty) out[n] = text;
       }
     }
-    if (out.isEmpty) throw ContentException('لا يوجد تفسير لهذه السورة');
+    if (out.isEmpty) {
+      throw ContentException(AppLang.isEn
+          ? 'No tafsir available for this surah'
+          : 'لا يوجد تفسير لهذه السورة');
+    }
     return out;
   }
 
@@ -420,7 +461,12 @@ class SeerahTopic {
   final String title;
   final String query;
   final String era;
-  const SeerahTopic(this.title, this.query, this.era);
+  final String enTitle;
+  final String enQuery;
+  const SeerahTopic(this.title, this.query, this.era, this.enTitle, this.enQuery);
+
+  /// العنوان حسب لغة التطبيق.
+  String get displayTitle => AppLang.isEn ? enTitle : title;
 }
 
 class SeerahArticle {
@@ -440,104 +486,107 @@ class SeerahRepo {
   static const String eraTabiun = 'من أعلام التابعين';
 
   static const List<SeerahTopic> topics = [
-    SeerahTopic('السيرة النبوية (نظرة شاملة)', 'السيرة النبوية', eraBefore),
-    SeerahTopic('مولد النبي ﷺ ونسبه', 'مولد محمد', eraBefore),
-    SeerahTopic('عام الفيل', 'عام الفيل', eraBefore),
-    SeerahTopic('حلف الفضول', 'حلف الفضول', eraBefore),
-    SeerahTopic('خديجة بنت خويلد', 'خديجة بنت خويلد', eraBefore),
-    SeerahTopic('غار حراء وبدء الوحي', 'غار حراء', eraMakkah),
-    SeerahTopic('الهجرة إلى الحبشة', 'الهجرة إلى الحبشة', eraMakkah),
-    SeerahTopic('عام الحزن', 'عام الحزن', eraMakkah),
-    SeerahTopic('الإسراء والمعراج', 'الإسراء والمعراج', eraMakkah),
-    SeerahTopic('بيعة العقبة', 'بيعة العقبة', eraMakkah),
-    SeerahTopic('الهجرة النبوية', 'الهجرة النبوية', eraMakkah),
-    SeerahTopic('غزوة بدر', 'غزوة بدر', eraMadinah),
-    SeerahTopic('غزوة أحد', 'غزوة أحد', eraMadinah),
-    SeerahTopic('غزوة الخندق', 'غزوة الخندق', eraMadinah),
-    SeerahTopic('صلح الحديبية', 'صلح الحديبية', eraMadinah),
-    SeerahTopic('غزوة خيبر', 'غزوة خيبر', eraMadinah),
-    SeerahTopic('غزوة مؤتة', 'غزوة مؤتة', eraMadinah),
-    SeerahTopic('فتح مكة', 'فتح مكة', eraMadinah),
-    SeerahTopic('غزوة حنين', 'غزوة حنين', eraMadinah),
-    SeerahTopic('غزوة تبوك', 'غزوة تبوك', eraMadinah),
-    SeerahTopic('حجة الوداع', 'حجة الوداع', eraMadinah),
-    SeerahTopic('وفاة النبي ﷺ', 'وفاة محمد', eraMadinah),
-    SeerahTopic('أبو بكر الصديق', 'أبو بكر الصديق', eraAfter),
-    SeerahTopic('عمر بن الخطاب', 'عمر بن الخطاب', eraAfter),
-    SeerahTopic('عثمان بن عفان', 'عثمان بن عفان', eraAfter),
-    SeerahTopic('علي بن أبي طالب', 'علي بن أبي طالب', eraAfter),
-    SeerahTopic('الخلفاء الراشدون', 'الخلفاء الراشدون', eraAfter),
-    SeerahTopic('بلال بن رباح', 'بلال بن رباح', eraSahaba),
-    SeerahTopic('خالد بن الوليد', 'خالد بن الوليد', eraSahaba),
-    SeerahTopic('سعد بن أبي وقاص', 'سعد بن أبي وقاص', eraSahaba),
-    SeerahTopic('الزبير بن العوام', 'الزبير بن العوام', eraSahaba),
-    SeerahTopic('طلحة بن عبيد الله', 'طلحة بن عبيد الله', eraSahaba),
-    SeerahTopic('عبد الرحمن بن عوف', 'عبد الرحمن بن عوف', eraSahaba),
-    SeerahTopic('أبو عبيدة بن الجراح', 'أبو عبيدة بن الجراح', eraSahaba),
-    SeerahTopic('حمزة بن عبد المطلب', 'حمزة بن عبد المطلب', eraSahaba),
-    SeerahTopic('مصعب بن عمير', 'مصعب بن عمير', eraSahaba),
-    SeerahTopic('عمار بن ياسر', 'عمار بن ياسر', eraSahaba),
-    SeerahTopic('سلمان الفارسي', 'سلمان الفارسي', eraSahaba),
-    SeerahTopic('أبو ذر الغفاري', 'أبو ذر الغفاري', eraSahaba),
-    SeerahTopic('أبو هريرة', 'أبو هريرة', eraSahaba),
-    SeerahTopic('عبد الله بن مسعود', 'عبد الله بن مسعود', eraSahaba),
-    SeerahTopic('عبد الله بن عباس', 'عبد الله بن عباس', eraSahaba),
-    SeerahTopic('عبد الله بن عمر', 'عبد الله بن عمر', eraSahaba),
-    SeerahTopic('أنس بن مالك', 'أنس بن مالك', eraSahaba),
-    SeerahTopic('معاذ بن جبل', 'معاذ بن جبل', eraSahaba),
-    SeerahTopic('أبي بن كعب', 'أبي بن كعب', eraSahaba),
-    SeerahTopic('زيد بن ثابت', 'زيد بن ثابت', eraSahaba),
-    SeerahTopic('أبو أيوب الأنصاري', 'أبو أيوب الأنصاري', eraSahaba),
-    SeerahTopic('سعد بن معاذ', 'سعد بن معاذ', eraSahaba),
-    SeerahTopic('جعفر بن أبي طالب', 'جعفر بن أبي طالب', eraSahaba),
-    SeerahTopic('زيد بن حارثة', 'زيد بن حارثة', eraSahaba),
-    SeerahTopic('عمرو بن العاص', 'عمرو بن العاص', eraSahaba),
-    SeerahTopic('أسامة بن زيد', 'أسامة بن زيد', eraSahaba),
-    SeerahTopic('حسان بن ثابت', 'حسان بن ثابت', eraSahaba),
-    SeerahTopic('عائشة بنت أبي بكر', 'عائشة بنت أبي بكر', eraSahaba),
-    SeerahTopic('فاطمة الزهراء', 'فاطمة الزهراء', eraSahaba),
-    SeerahTopic('أسماء بنت أبي بكر', 'أسماء بنت أبي بكر', eraSahaba),
-    SeerahTopic('الخنساء', 'الخنساء', eraSahaba),
-    SeerahTopic('خباب بن الأرت', 'خباب بن الأرت', eraSahaba),
-    SeerahTopic('صهيب الرومي', 'صهيب الرومي', eraSahaba),
-    SeerahTopic('عكرمة بن أبي جهل', 'عكرمة بن أبي جهل', eraSahaba),
-    SeerahTopic('أبو سفيان بن حرب', 'أبو سفيان بن حرب', eraSahaba),
-    SeerahTopic('عثمان بن مظعون', 'عثمان بن مظعون', eraSahaba),
-    SeerahTopic('حذيفة بن اليمان', 'حذيفة بن اليمان', eraSahaba),
-    SeerahTopic('سعيد بن زيد', 'سعيد بن زيد', eraSahaba),
-    SeerahTopic('المقداد بن عمرو', 'المقداد بن عمرو', eraSahaba),
-    SeerahTopic('عدي بن حاتم', 'عدي بن حاتم', eraSahaba),
-    SeerahTopic('سعيد بن المسيب', 'سعيد بن المسيب', eraTabiun),
-    SeerahTopic('الحسن البصري', 'الحسن البصري', eraTabiun),
-    SeerahTopic('محمد بن سيرين', 'محمد بن سيرين', eraTabiun),
-    SeerahTopic('عمر بن عبد العزيز', 'عمر بن عبد العزيز', eraTabiun),
-    SeerahTopic('علي بن الحسين زين العابدين', 'علي بن الحسين', eraTabiun),
-    SeerahTopic('عروة بن الزبير', 'عروة بن الزبير', eraTabiun),
-    SeerahTopic('مجاهد بن جبر', 'مجاهد بن جبر', eraTabiun),
-    SeerahTopic('عطاء بن أبي رباح', 'عطاء بن أبي رباح', eraTabiun),
-    SeerahTopic('طاووس بن كيسان', 'طاووس بن كيسان', eraTabiun),
-    SeerahTopic('سعيد بن جبير', 'سعيد بن جبير', eraTabiun),
-    SeerahTopic('إبراهيم النخعي', 'إبراهيم النخعي', eraTabiun),
-    SeerahTopic('الشعبي', 'عامر الشعبي', eraTabiun),
-    SeerahTopic('ابن شهاب الزهري', 'ابن شهاب الزهري', eraTabiun),
-    SeerahTopic('وهب بن منبه', 'وهب بن منبه', eraTabiun),
-    SeerahTopic('أويس القرني', 'أويس القرني', eraTabiun),
-    SeerahTopic('مسروق بن الأجدع', 'مسروق بن الأجدع', eraTabiun),
-    SeerahTopic('عكرمة مولى ابن عباس', 'عكرمة مولى ابن عباس', eraTabiun),
-    SeerahTopic('نافع مولى ابن عمر', 'نافع مولى ابن عمر', eraTabiun),
-    SeerahTopic('ربيعة الرأي', 'ربيعة بن أبي عبد الرحمن', eraTabiun),
-    SeerahTopic('مكحول الشامي', 'مكحول', eraTabiun),
-    SeerahTopic('قتادة بن دعامة', 'قتادة بن دعامة', eraTabiun),
-    SeerahTopic('أبو العالية الرياحي', 'أبو العالية الرياحي', eraTabiun),
-    SeerahTopic('القاسم بن محمد بن أبي بكر', 'القاسم بن محمد بن أبي بكر الصديق', eraTabiun),
-    SeerahTopic('سالم بن عبد الله بن عمر', 'سالم بن عبد الله بن عمر', eraTabiun),
-    SeerahTopic('عبد الله بن المبارك', 'عبد الله بن المبارك', eraTabiun),
+    SeerahTopic('السيرة النبوية (نظرة شاملة)', 'السيرة النبوية', eraBefore, 'The Prophetic Biography (Overview)', 'Muhammad'),
+    SeerahTopic('مولد النبي ﷺ ونسبه', 'مولد محمد', eraBefore, 'Birth and Lineage of the Prophet ﷺ', 'Early life of Muhammad'),
+    SeerahTopic('عام الفيل', 'عام الفيل', eraBefore, 'Year of the Elephant', 'Year of the Elephant'),
+    SeerahTopic('حلف الفضول', 'حلف الفضول', eraBefore, 'Pact of the Virtuous (Hilf al-Fudul)', 'Hilf al-Fudul'),
+    SeerahTopic('خديجة بنت خويلد', 'خديجة بنت خويلد', eraBefore, 'Khadija bint Khuwaylid', 'Khadija bint Khuwaylid'),
+    SeerahTopic('غار حراء وبدء الوحي', 'غار حراء', eraMakkah, 'Cave of Hira and the Start of Revelation', 'Hira'),
+    SeerahTopic('الهجرة إلى الحبشة', 'الهجرة إلى الحبشة', eraMakkah, 'Migration to Abyssinia', 'First Hijra'),
+    SeerahTopic('عام الحزن', 'عام الحزن', eraMakkah, 'Year of Sorrow', 'Year of Sorrow'),
+    SeerahTopic('الإسراء والمعراج', 'الإسراء والمعراج', eraMakkah, 'Isra and Mi\'raj', 'Isra and Mi\'raj'),
+    SeerahTopic('بيعة العقبة', 'بيعة العقبة', eraMakkah, 'Pledge of al-Aqaba', 'Pledges of al-Aqaba'),
+    SeerahTopic('الهجرة النبوية', 'الهجرة النبوية', eraMakkah, 'The Prophetic Hijra', 'Hijra (Islam)'),
+    SeerahTopic('غزوة بدر', 'غزوة بدر', eraMadinah, 'Battle of Badr', 'Battle of Badr'),
+    SeerahTopic('غزوة أحد', 'غزوة أحد', eraMadinah, 'Battle of Uhud', 'Battle of Uhud'),
+    SeerahTopic('غزوة الخندق', 'غزوة الخندق', eraMadinah, 'Battle of the Trench', 'Battle of the Trench'),
+    SeerahTopic('صلح الحديبية', 'صلح الحديبية', eraMadinah, 'Treaty of Hudaybiyyah', 'Treaty of Hudaybiyyah'),
+    SeerahTopic('غزوة خيبر', 'غزوة خيبر', eraMadinah, 'Battle of Khaybar', 'Battle of Khaybar'),
+    SeerahTopic('غزوة مؤتة', 'غزوة مؤتة', eraMadinah, 'Battle of Mu\'tah', 'Battle of Mu\'tah'),
+    SeerahTopic('فتح مكة', 'فتح مكة', eraMadinah, 'Conquest of Mecca', 'Conquest of Mecca'),
+    SeerahTopic('غزوة حنين', 'غزوة حنين', eraMadinah, 'Battle of Hunayn', 'Battle of Hunayn'),
+    SeerahTopic('غزوة تبوك', 'غزوة تبوك', eraMadinah, 'Expedition to Tabuk', 'Expedition of Tabuk'),
+    SeerahTopic('حجة الوداع', 'حجة الوداع', eraMadinah, 'Farewell Pilgrimage', 'Farewell Pilgrimage'),
+    SeerahTopic('وفاة النبي ﷺ', 'وفاة محمد', eraMadinah, 'Death of the Prophet ﷺ', 'Death of Muhammad'),
+    SeerahTopic('أبو بكر الصديق', 'أبو بكر الصديق', eraAfter, 'Abu Bakr as-Siddiq', 'Abu Bakr'),
+    SeerahTopic('عمر بن الخطاب', 'عمر بن الخطاب', eraAfter, 'Umar ibn al-Khattab', 'Umar'),
+    SeerahTopic('عثمان بن عفان', 'عثمان بن عفان', eraAfter, 'Uthman ibn Affan', 'Uthman'),
+    SeerahTopic('علي بن أبي طالب', 'علي بن أبي طالب', eraAfter, 'Ali ibn Abi Talib', 'Ali'),
+    SeerahTopic('الخلفاء الراشدون', 'الخلفاء الراشدون', eraAfter, 'The Rightly-Guided Caliphs', 'Rashidun Caliphate'),
+    SeerahTopic('بلال بن رباح', 'بلال بن رباح', eraSahaba, 'Bilal ibn Rabah', 'Bilal ibn Rabah'),
+    SeerahTopic('خالد بن الوليد', 'خالد بن الوليد', eraSahaba, 'Khalid ibn al-Walid', 'Khalid ibn al-Walid'),
+    SeerahTopic('سعد بن أبي وقاص', 'سعد بن أبي وقاص', eraSahaba, 'Sa\'d ibn Abi Waqqas', 'Sa\'d ibn Abi Waqqas'),
+    SeerahTopic('الزبير بن العوام', 'الزبير بن العوام', eraSahaba, 'Az-Zubayr ibn al-Awwam', 'Zubayr ibn al-Awwam'),
+    SeerahTopic('طلحة بن عبيد الله', 'طلحة بن عبيد الله', eraSahaba, 'Talhah ibn Ubaydullah', 'Talha ibn Ubayd Allah'),
+    SeerahTopic('عبد الرحمن بن عوف', 'عبد الرحمن بن عوف', eraSahaba, 'Abd ar-Rahman ibn Awf', 'Abd al-Rahman ibn Awf'),
+    SeerahTopic('أبو عبيدة بن الجراح', 'أبو عبيدة بن الجراح', eraSahaba, 'Abu Ubaydah ibn al-Jarrah', 'Abu Ubayda ibn al-Jarrah'),
+    SeerahTopic('حمزة بن عبد المطلب', 'حمزة بن عبد المطلب', eraSahaba, 'Hamza ibn Abd al-Muttalib', 'Hamza ibn Abd al-Muttalib'),
+    SeerahTopic('مصعب بن عمير', 'مصعب بن عمير', eraSahaba, 'Mus\'ab ibn Umayr', 'Mus\'ab ibn Umayr'),
+    SeerahTopic('عمار بن ياسر', 'عمار بن ياسر', eraSahaba, 'Ammar ibn Yasir', 'Ammar ibn Yasir'),
+    SeerahTopic('سلمان الفارسي', 'سلمان الفارسي', eraSahaba, 'Salman the Persian', 'Salman the Persian'),
+    SeerahTopic('أبو ذر الغفاري', 'أبو ذر الغفاري', eraSahaba, 'Abu Dharr al-Ghifari', 'Abu Dharr al-Ghifari'),
+    SeerahTopic('أبو هريرة', 'أبو هريرة', eraSahaba, 'Abu Hurairah', 'Abu Hurairah'),
+    SeerahTopic('عبد الله بن مسعود', 'عبد الله بن مسعود', eraSahaba, 'Abdullah ibn Mas\'ud', 'Abd Allah ibn Mas\'ud'),
+    SeerahTopic('عبد الله بن عباس', 'عبد الله بن عباس', eraSahaba, 'Abdullah ibn Abbas', 'Abd Allah ibn Abbas'),
+    SeerahTopic('عبد الله بن عمر', 'عبد الله بن عمر', eraSahaba, 'Abdullah ibn Umar', 'Abd Allah ibn Umar'),
+    SeerahTopic('أنس بن مالك', 'أنس بن مالك', eraSahaba, 'Anas ibn Malik', 'Anas ibn Malik'),
+    SeerahTopic('معاذ بن جبل', 'معاذ بن جبل', eraSahaba, 'Mu\'adh ibn Jabal', 'Mu\'adh ibn Jabal'),
+    SeerahTopic('أبي بن كعب', 'أبي بن كعب', eraSahaba, 'Ubayy ibn Ka\'b', 'Ubayy ibn Ka\'b'),
+    SeerahTopic('زيد بن ثابت', 'زيد بن ثابت', eraSahaba, 'Zayd ibn Thabit', 'Zayd ibn Thabit'),
+    SeerahTopic('أبو أيوب الأنصاري', 'أبو أيوب الأنصاري', eraSahaba, 'Abu Ayyub al-Ansari', 'Abu Ayyub al-Ansari'),
+    SeerahTopic('سعد بن معاذ', 'سعد بن معاذ', eraSahaba, 'Sa\'d ibn Mu\'adh', 'Sa\'d ibn Mu\'adh'),
+    SeerahTopic('جعفر بن أبي طالب', 'جعفر بن أبي طالب', eraSahaba, 'Ja\'far ibn Abi Talib', 'Ja\'far ibn Abi Talib'),
+    SeerahTopic('زيد بن حارثة', 'زيد بن حارثة', eraSahaba, 'Zayd ibn Harithah', 'Zayd ibn Harithah'),
+    SeerahTopic('عمرو بن العاص', 'عمرو بن العاص', eraSahaba, 'Amr ibn al-As', 'Amr ibn al-As'),
+    SeerahTopic('أسامة بن زيد', 'أسامة بن زيد', eraSahaba, 'Usama ibn Zayd', 'Usama ibn Zayd'),
+    SeerahTopic('حسان بن ثابت', 'حسان بن ثابت', eraSahaba, 'Hassan ibn Thabit', 'Hassan ibn Thabit'),
+    SeerahTopic('عائشة بنت أبي بكر', 'عائشة بنت أبي بكر', eraSahaba, 'Aisha bint Abi Bakr', 'Aisha'),
+    SeerahTopic('فاطمة الزهراء', 'فاطمة الزهراء', eraSahaba, 'Fatimah az-Zahra', 'Fatimah'),
+    SeerahTopic('أسماء بنت أبي بكر', 'أسماء بنت أبي بكر', eraSahaba, 'Asma bint Abi Bakr', 'Asma bint Abi Bakr'),
+    SeerahTopic('الخنساء', 'الخنساء', eraSahaba, 'Al-Khansa', 'Tumadir bint Amr'),
+    SeerahTopic('خباب بن الأرت', 'خباب بن الأرت', eraSahaba, 'Khabbab ibn al-Aratt', 'Khabbab ibn al-Aratt'),
+    SeerahTopic('صهيب الرومي', 'صهيب الرومي', eraSahaba, 'Suhayb ar-Rumi', 'Suhayb ar-Rumi'),
+    SeerahTopic('عكرمة بن أبي جهل', 'عكرمة بن أبي جهل', eraSahaba, 'Ikrimah ibn Abi Jahl', 'Ikrimah ibn Abi Jahl'),
+    SeerahTopic('أبو سفيان بن حرب', 'أبو سفيان بن حرب', eraSahaba, 'Abu Sufyan ibn Harb', 'Abu Sufyan ibn Harb'),
+    SeerahTopic('عثمان بن مظعون', 'عثمان بن مظعون', eraSahaba, 'Uthman ibn Maz\'un', 'Uthman ibn Maz\'un'),
+    SeerahTopic('حذيفة بن اليمان', 'حذيفة بن اليمان', eraSahaba, 'Hudhayfah ibn al-Yaman', 'Hudhayfah ibn al-Yaman'),
+    SeerahTopic('سعيد بن زيد', 'سعيد بن زيد', eraSahaba, 'Sa\'id ibn Zayd', 'Sa\'id ibn Zayd'),
+    SeerahTopic('المقداد بن عمرو', 'المقداد بن عمرو', eraSahaba, 'Al-Miqdad ibn Amr', 'Al-Miqdad ibn Amr'),
+    SeerahTopic('عدي بن حاتم', 'عدي بن حاتم', eraSahaba, 'Adi ibn Hatim', 'Adi ibn Hatim'),
+    SeerahTopic('سعيد بن المسيب', 'سعيد بن المسيب', eraTabiun, 'Sa\'id ibn al-Musayyib', 'Sa\'id ibn al-Musayyib'),
+    SeerahTopic('الحسن البصري', 'الحسن البصري', eraTabiun, 'Al-Hasan al-Basri', 'Hasan al-Basri'),
+    SeerahTopic('محمد بن سيرين', 'محمد بن سيرين', eraTabiun, 'Muhammad ibn Sirin', 'Muhammad ibn Sirin'),
+    SeerahTopic('عمر بن عبد العزيز', 'عمر بن عبد العزيز', eraTabiun, 'Umar ibn Abd al-Aziz', 'Umar ibn Abd al-Aziz'),
+    SeerahTopic('علي بن الحسين زين العابدين', 'علي بن الحسين', eraTabiun, 'Ali ibn al-Husayn Zayn al-Abidin', 'Ali ibn Husayn Zayn al-Abidin'),
+    SeerahTopic('عروة بن الزبير', 'عروة بن الزبير', eraTabiun, 'Urwah ibn az-Zubayr', 'Urwah ibn al-Zubayr'),
+    SeerahTopic('مجاهد بن جبر', 'مجاهد بن جبر', eraTabiun, 'Mujahid ibn Jabr', 'Mujahid ibn Jabr'),
+    SeerahTopic('عطاء بن أبي رباح', 'عطاء بن أبي رباح', eraTabiun, 'Ata ibn Abi Rabah', 'Ata ibn Abi Rabah'),
+    SeerahTopic('طاووس بن كيسان', 'طاووس بن كيسان', eraTabiun, 'Tawus ibn Kaysan', 'Tawus ibn Kaysan'),
+    SeerahTopic('سعيد بن جبير', 'سعيد بن جبير', eraTabiun, 'Sa\'id ibn Jubayr', 'Sa\'id ibn Jubayr'),
+    SeerahTopic('إبراهيم النخعي', 'إبراهيم النخعي', eraTabiun, 'Ibrahim an-Nakha\'i', 'Ibrahim al-Nakha\'i'),
+    SeerahTopic('الشعبي', 'عامر الشعبي', eraTabiun, 'Ash-Sha\'bi', 'Amir al-Sha\'bi'),
+    SeerahTopic('ابن شهاب الزهري', 'ابن شهاب الزهري', eraTabiun, 'Ibn Shihab az-Zuhri', 'Ibn Shihab al-Zuhri'),
+    SeerahTopic('وهب بن منبه', 'وهب بن منبه', eraTabiun, 'Wahb ibn Munabbih', 'Wahb ibn Munabbih'),
+    SeerahTopic('أويس القرني', 'أويس القرني', eraTabiun, 'Uways al-Qarani', 'Uways al-Qarani'),
+    SeerahTopic('مسروق بن الأجدع', 'مسروق بن الأجدع', eraTabiun, 'Masruq ibn al-Ajda', 'Masruq ibn al-Ajda'),
+    SeerahTopic('عكرمة مولى ابن عباس', 'عكرمة مولى ابن عباس', eraTabiun, 'Ikrimah, Mawla of Ibn Abbas', 'Ikrimah (tabi\'i)'),
+    SeerahTopic('نافع مولى ابن عمر', 'نافع مولى ابن عمر', eraTabiun, 'Nafi\', Mawla of Ibn Umar', 'Nafi\' mawla Ibn Umar'),
+    SeerahTopic('ربيعة الرأي', 'ربيعة بن أبي عبد الرحمن', eraTabiun, 'Rabi\'ah ar-Ra\'y', 'Rabi\'a al-Ra\'y'),
+    SeerahTopic('مكحول الشامي', 'مكحول', eraTabiun, 'Makhul ash-Shami', 'Makhul al-Shami'),
+    SeerahTopic('قتادة بن دعامة', 'قتادة بن دعامة', eraTabiun, 'Qatadah ibn Di\'amah', 'Qatadah ibn Di\'amah'),
+    SeerahTopic('أبو العالية الرياحي', 'أبو العالية الرياحي', eraTabiun, 'Abu al-Aliyah ar-Riyahi', 'Abu al-Aliyah'),
+    SeerahTopic('القاسم بن محمد بن أبي بكر', 'القاسم بن محمد بن أبي بكر الصديق', eraTabiun, 'Al-Qasim ibn Muhammad ibn Abi Bakr', 'Qasim ibn Muhammad ibn Abi Bakr'),
+    SeerahTopic('سالم بن عبد الله بن عمر', 'سالم بن عبد الله بن عمر', eraTabiun, 'Salim ibn Abdullah ibn Umar', 'Salim ibn Abd Allah ibn Umar'),
+    SeerahTopic('عبد الله بن المبارك', 'عبد الله بن المبارك', eraTabiun, 'Abdullah ibn al-Mubarak', 'Abd Allah ibn al-Mubarak'),
   ];
 
   static final Map<int, SeerahArticle> _mem = {};
-  static const String _api = 'https://ar.wikipedia.org/w/api.php';
+  static String get _api => AppLang.isEn
+      ? 'https://en.wikipedia.org/w/api.php'
+      : 'https://ar.wikipedia.org/w/api.php';
 
-  static String _cacheName(int i) => 'seerah_$i.json';
+  static String _cacheName(int i) =>
+      AppLang.isEn ? 'seerah_en_$i.json' : 'seerah_$i.json';
 
   static String _extractUrl(String title) =>
       '$_api?action=query&prop=extracts&explaintext=1&exsectionformat=wiki'
@@ -563,19 +612,23 @@ class SeerahRepo {
   }
 
   static Future<bool> isCached(int i) async =>
-      _mem.containsKey(i) || await ContentCache.exists(_cacheName(i));
+      _mem.containsKey(_memKey(i)) || await ContentCache.exists(_cacheName(i));
+
+  static int _memKey(int i) => AppLang.isEn ? i + 100000 : i;
 
   static Future<SeerahArticle> load(int index) async {
-    final cached = _mem[index];
+    final cached = _mem[_memKey(index)];
     if (cached != null) return cached;
     final topic = topics[index];
+    final en = AppLang.isEn;
+    final topicQuery = en ? topic.enQuery : topic.query;
 
     final local = await ContentCache.read(_cacheName(index));
     if (local != null) {
       try {
         final m = jsonDecode(local) as Map;
-        return _mem[index] = SeerahArticle(
-          (m['title'] ?? topic.title).toString(),
+        return _mem[_memKey(index)] = SeerahArticle(
+          (m['title'] ?? topic.displayTitle).toString(),
           (m['text'] ?? '').toString(),
         );
       } catch (_) {
@@ -584,11 +637,11 @@ class SeerahRepo {
     }
 
     SeerahArticle? article;
-    final raw = await ContentNet.getFirst([_extractUrl(topic.query)]);
+    final raw = await ContentNet.getFirst([_extractUrl(topicQuery)]);
     article = _articleFrom(raw);
     if (article == null) {
       // العنوان غير مطابق تماماً: نبحث عن أقرب مقال.
-      final sr = await ContentNet.getFirst([_searchUrl(topic.query)]);
+      final sr = await ContentNet.getFirst([_searchUrl(topicQuery)]);
       final j = jsonDecode(sr);
       final query = j is Map ? j['query'] : null;
       final results = query is Map ? query['search'] : null;
@@ -600,14 +653,16 @@ class SeerahRepo {
       }
     }
     if (article == null) {
-      throw ContentException('لم يتم العثور على هذا الموضوع الآن.');
+      throw ContentException(en
+          ? 'This topic could not be found right now.'
+          : 'لم يتم العثور على هذا الموضوع الآن.');
     }
-    final cleaned = SeerahArticle(topic.title, _clean(article.text));
+    final cleaned = SeerahArticle(topic.displayTitle, _clean(article.text));
     await ContentCache.write(
       _cacheName(index),
       jsonEncode({'title': cleaned.title, 'text': cleaned.text}),
     );
-    return _mem[index] = cleaned;
+    return _mem[_memKey(index)] = cleaned;
   }
 
   static const List<String> _tailHeadings = [
@@ -627,6 +682,16 @@ class SeerahRepo {
     'قراءة إضافية',
     'ملاحظات',
     'طالع أيضًا',
+    'References',
+    'Sources',
+    'Bibliography',
+    'Citations',
+    'Notes',
+    'Footnotes',
+    'External links',
+    'See also',
+    'Further reading',
+    'Works cited',
   ];
 
   /// يحذف الأقسام الختامية (مراجع…) ويرتّب الفراغات.

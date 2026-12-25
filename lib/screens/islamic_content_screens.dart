@@ -1,9 +1,10 @@
-import 'dart:ui' as ui;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:quran/quran.dart' as quran;
+import 'package:sakina/l10n/en_stories.dart';
+import 'package:sakina/l10n/lang.dart';
 import 'package:sakina/services/content_service.dart';
 
 const Color _bgDark = Color(0xFF0A1E15);
@@ -35,7 +36,7 @@ class _ContentScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: ui.TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Scaffold(
         backgroundColor: _bgDark,
         appBar: AppBar(
@@ -129,6 +130,7 @@ class _LoadingView extends StatelessWidget {
 }
 
 String _toArabicDigits(int n) {
+  if (AppLang.isEn) return n.toString();
   const d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
   return n.toString().split('').map((c) => d[int.parse(c)]).join();
 }
@@ -167,7 +169,9 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'مكتبة أحاديث من أمهات الكتب. يُحمَّل الكتاب مرة واحدة بالإنترنت، ثم يُقرأ بعدها بدون اتصال.',
+            AppLang.isEn
+                ? 'A library of hadith from the major books. Each book is downloaded once online, then can be read offline.'
+                : 'مكتبة أحاديث من أمهات الكتب. يُحمَّل الكتاب مرة واحدة بالإنترنت، ثم يُقرأ بعدها بدون اتصال.',
             style: GoogleFonts.cairo(color: Colors.white70, fontSize: 12.5),
           ),
           const SizedBox(height: 12),
@@ -213,7 +217,7 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              b.title,
+                              b.displayTitle,
                               style: GoogleFonts.cairo(
                                 color: Colors.white,
                                 fontSize: 15,
@@ -221,7 +225,7 @@ class _HadithBooksScreenState extends State<HadithBooksScreen> {
                               ),
                             ),
                             Text(
-                              b.subtitle,
+                              b.displaySubtitle,
                               style: GoogleFonts.cairo(
                                 color: _goldBright.withValues(alpha: 0.85),
                                 fontSize: 11.5,
@@ -300,7 +304,9 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
       body = _ErrorView(message: _error!, onRetry: _load);
     } else if (data == null) {
       body = _LoadingView(
-        label: 'جاري تحميل ${widget.book.title}…\nيتم هذا مرة واحدة فقط',
+        label: AppLang.isEn
+            ? 'Loading ${widget.book.displayTitle}…\nThis happens only once'
+            : 'جاري تحميل ${widget.book.title}…\nيتم هذا مرة واحدة فقط',
         progress: _progress,
       );
     } else {
@@ -347,7 +353,7 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
                     : _HadithList(
                         items: results,
                         header: 'نتائج البحث (${_toArabicDigits(results.length)})',
-                        bookTitle: widget.book.title,
+                        bookTitle: widget.book.displayTitle,
                       ))
                 : ListView.builder(
                     padding: const EdgeInsets.fromLTRB(16, 6, 16, 24),
@@ -367,7 +373,7 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
                                   title: data.sectionName(id),
                                   body: _HadithList(
                                     items: data.inSection(id),
-                                    bookTitle: widget.book.title,
+                                    bookTitle: widget.book.displayTitle,
                                   ),
                                 ),
                               ),
@@ -392,7 +398,7 @@ class _HadithBookScreenState extends State<HadithBookScreen> {
                                   ),
                                 ),
                                 Text(
-                                  '${_toArabicDigits(count)} حديث',
+                                  AppLang.isEn ? '$count hadith' : '${_toArabicDigits(count)} حديث',
                                   style: GoogleFonts.cairo(
                                     color: _goldBright,
                                     fontSize: 11.5,
@@ -465,7 +471,9 @@ class _HadithList extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      '$bookTitle · حديث ${_toArabicDigits(h.number)}',
+                      AppLang.isEn
+                          ? '$bookTitle · Hadith ${h.number}'
+                          : '$bookTitle · حديث ${_toArabicDigits(h.number)}',
                       style: GoogleFonts.cairo(
                         color: _goldBright.withValues(alpha: 0.9),
                         fontSize: 11.5,
@@ -483,7 +491,7 @@ class _HadithList extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          h.grade!,
+                          AppLang.isEn ? (kEnGrades[h.grade!] ?? h.grade!) : h.grade!,
                           style: GoogleFonts.cairo(
                             color: _goldBright,
                             fontSize: 11,
@@ -504,7 +512,9 @@ class _HadithList extends StatelessWidget {
                         await Clipboard.setData(
                           ClipboardData(
                             text:
-                                '${h.text}\n— $bookTitle، حديث ${h.number}\nتطبيق سكينة',
+                                AppLang.isEn
+                                    ? '${h.text}\n— $bookTitle, Hadith ${h.number}\nSakina app'
+                                    : '${h.text}\n— $bookTitle، حديث ${h.number}\nتطبيق سكينة',
                           ),
                         );
                         if (!context.mounted) return;
@@ -540,7 +550,7 @@ class TafsirScreen extends StatefulWidget {
 }
 
 class _TafsirScreenState extends State<TafsirScreen> {
-  TafsirEdition _edition = TafsirRepo.editions.first;
+  TafsirEdition _edition = TafsirRepo.activeEditions.first;
   String _query = '';
 
   @override
@@ -549,7 +559,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
     final surahs = <int>[
       for (var i = 1; i <= 114; i++)
         if (q.isEmpty ||
-            normalizeArabic(quran.getSurahNameArabic(i)).contains(q) ||
+            normalizeArabic(surahNameOf(i)).contains(q) ||
             i.toString() == q)
           i,
     ];
@@ -563,7 +573,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
               children: [
-                for (final e in TafsirRepo.editions)
+                for (final e in TafsirRepo.activeEditions)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 8),
                     child: ChoiceChip(
@@ -655,7 +665,7 @@ class _TafsirScreenState extends State<TafsirScreen> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
-                              'سورة ${quran.getSurahNameArabic(s)}',
+                              AppLang.isEn ? 'Surah ${quran.getSurahName(s)}' : 'سورة ${quran.getSurahNameArabic(s)}',
                               style: GoogleFonts.cairo(
                                 color: Colors.white,
                                 fontSize: 15,
@@ -664,7 +674,9 @@ class _TafsirScreenState extends State<TafsirScreen> {
                             ),
                           ),
                           Text(
-                            '${_toArabicDigits(quran.getVerseCount(s))} آية',
+                            AppLang.isEn
+                                ? '${quran.getVerseCount(s)} verses'
+                                : '${_toArabicDigits(quran.getVerseCount(s))} آية',
                             style: GoogleFonts.cairo(
                               color: _goldBright,
                               fontSize: 11.5,
@@ -729,12 +741,14 @@ class _TafsirSurahScreenState extends State<TafsirSurahScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final name = 'سورة ${quran.getSurahNameArabic(widget.surah)}';
+    final name = AppLang.isEn
+        ? 'Surah ${quran.getSurahName(widget.surah)}'
+        : 'سورة ${quran.getSurahNameArabic(widget.surah)}';
     Widget body;
     if (_error != null) {
       body = _ErrorView(message: _error!, onRetry: _load);
     } else if (_tafsir == null) {
-      body = _LoadingView(label: 'جاري تحميل ${_edition.title}…');
+      body = _LoadingView(label: AppLang.isEn ? 'Loading ${_edition.title}…' : 'جاري تحميل ${_edition.title}…');
     } else {
       final t = _tafsir!;
       final count = quran.getVerseCount(widget.surah);
@@ -774,7 +788,7 @@ class _TafsirSurahScreenState extends State<TafsirSurahScreen> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          'الآية ${_toArabicDigits(ayah)}',
+                          AppLang.isEn ? 'Verse $ayah' : 'الآية ${_toArabicDigits(ayah)}',
                           style: GoogleFonts.cairo(
                             color: _goldBright,
                             fontSize: 11,
@@ -786,7 +800,9 @@ class _TafsirSurahScreenState extends State<TafsirSurahScreen> {
                   const SizedBox(height: 8),
                   SelectableText(
                     text ??
-                        'هذه الآية مشمولة بتفسير الآيات المجاورة لها في هذا التفسير.',
+                        AppLang.isEn
+                            ? 'This verse is covered by the tafsir of the neighbouring verses in this edition.'
+                            : 'هذه الآية مشمولة بتفسير الآيات المجاورة لها في هذا التفسير.',
                     style: GoogleFonts.cairo(
                       color: text == null ? Colors.white54 : Colors.white,
                       fontSize: 15,
@@ -812,7 +828,7 @@ class _TafsirSurahScreenState extends State<TafsirSurahScreen> {
             _load();
           },
           itemBuilder: (_) => [
-            for (final e in TafsirRepo.editions)
+            for (final e in TafsirRepo.activeEditions)
               PopupMenuItem<TafsirEdition>(
                 value: e,
                 child: Text(
@@ -856,13 +872,15 @@ class SeerahScreen extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
-            'سير ومواضيع من ويكيبيديا العربية. تُحمَّل عند أول فتح ثم تُقرأ بدون إنترنت.',
+            AppLang.isEn
+                ? 'Biographies and topics from English Wikipedia. Loaded on first open, then readable offline.'
+                : 'سير ومواضيع من ويكيبيديا العربية. تُحمَّل عند أول فتح ثم تُقرأ بدون إنترنت.',
             style: GoogleFonts.cairo(color: Colors.white70, fontSize: 12.5),
           ),
           for (final era in eras) ...[
             const SizedBox(height: 14),
             Text(
-              era,
+              AppLang.isEn ? (kEnEras[era] ?? era) : era,
               style: GoogleFonts.cairo(
                 color: _goldBright,
                 fontSize: 15,
@@ -899,7 +917,7 @@ class SeerahScreen extends StatelessWidget {
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              SeerahRepo.topics[i].title,
+                              SeerahRepo.topics[i].displayTitle,
                               style: GoogleFonts.cairo(
                                 color: Colors.white,
                                 fontSize: 14.5,
@@ -1002,12 +1020,14 @@ class _SeerahArticleScreenState extends State<SeerahArticleScreen> {
           ...widgets,
           const SizedBox(height: 16),
           Text(
-            'المصدر: ويكيبيديا العربية (رخصة CC BY-SA). يُرجى مراجعة كتب السيرة المعتمدة للتوسع.',
+            AppLang.isEn
+                ? 'Source: English Wikipedia (CC BY-SA license). Please consult established seerah books for more detail.'
+                : 'المصدر: ويكيبيديا العربية (رخصة CC BY-SA). يُرجى مراجعة كتب السيرة المعتمدة للتوسع.',
             style: GoogleFonts.cairo(color: Colors.white54, fontSize: 11.5),
           ),
         ],
       );
     }
-    return _ContentScaffold(title: topic.title, body: body);
+    return _ContentScaffold(title: topic.displayTitle, body: body);
   }
 }
