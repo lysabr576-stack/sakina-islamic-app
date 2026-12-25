@@ -2,7 +2,9 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:ui' show FontFeature;
 
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' as m;
+import 'package:flutter/material.dart' hide Text;
+import 'package:sakina/l10n/lang.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/services/hijri_util.dart';
@@ -392,7 +394,7 @@ class _FastingCalendarScreenState extends State<FastingCalendarScreen> {
   @override
   Widget build(BuildContext context) {
     return Directionality(
-      textDirection: TextDirection.rtl,
+      textDirection: AppLang.dir,
       child: Scaffold(
         backgroundColor: const Color(0xFF0A1E15),
         body: AdhkarBackground(
@@ -425,7 +427,7 @@ class _FastingCalendarScreenState extends State<FastingCalendarScreen> {
           IconButton(
             onPressed: () => Navigator.of(context).maybePop(),
             icon: const Icon(Icons.arrow_forward_rounded, color: _goldBright),
-            tooltip: 'رجوع',
+            tooltip: tr('رجوع'),
           ),
           Expanded(
             child: Text(
@@ -441,7 +443,7 @@ class _FastingCalendarScreenState extends State<FastingCalendarScreen> {
           IconButton(
             onPressed: _showAdjustSheet,
             icon: const Icon(Icons.tune_rounded, color: _goldBright),
-            tooltip: 'تصحيح التاريخ الهجري',
+            tooltip: tr('تصحيح التاريخ الهجري'),
           ),
         ],
       ),
@@ -563,7 +565,7 @@ class _FastingCalendarScreenState extends State<FastingCalendarScreen> {
             ),
             icon: const Icon(Icons.chevron_right_rounded,
                 color: _goldBright, size: 30),
-            tooltip: 'الشهر السابق',
+            tooltip: tr('الشهر السابق'),
           ),
           Expanded(
             child: Column(
@@ -589,7 +591,7 @@ class _FastingCalendarScreenState extends State<FastingCalendarScreen> {
             IconButton(
               onPressed: _goToday,
               icon: const Icon(Icons.today_rounded, color: _goldBright),
-              tooltip: 'اليوم',
+              tooltip: tr('اليوم'),
             ),
           IconButton(
             onPressed: () => _pager.nextPage(
@@ -598,7 +600,7 @@ class _FastingCalendarScreenState extends State<FastingCalendarScreen> {
             ),
             icon: const Icon(Icons.chevron_left_rounded,
                 color: _goldBright, size: 30),
-            tooltip: 'الشهر التالي',
+            tooltip: tr('الشهر التالي'),
           ),
         ],
       ),
@@ -858,7 +860,7 @@ class _FastingCalendarScreenState extends State<FastingCalendarScreen> {
             style: GoogleFonts.cairo(color: Colors.white, fontSize: 13.5),
             onSubmitted: (_) => _commitNote(),
             decoration: InputDecoration(
-              hintText: 'ملاحظة لهذا اليوم…',
+              hintText: tr('ملاحظة لهذا اليوم…'),
               hintStyle: GoogleFonts.cairo(color: Colors.white38),
               prefixIcon: const Icon(Icons.edit_note_rounded,
                   color: _goldBright),
@@ -1367,7 +1369,7 @@ class _FastingCalendarScreenState extends State<FastingCalendarScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
+        textDirection: AppLang.dir,
         child: AnimatedBuilder(
           animation: _data,
           builder: (_, __) {

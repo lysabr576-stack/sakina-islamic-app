@@ -3,6 +3,7 @@ import 'package:flutter/material.dart' hide Text;
 import 'package:quran/quran.dart' as quran;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'en_content.dart';
 import 'en_ui.dart';
 
 /// لغة التطبيق (ar / en). الافتراضي: لغة الجهاز أول مرة.
@@ -84,6 +85,8 @@ final List<(RegExp, String Function(Match))> _rules = [
   (RegExp(r'القبلة (\d+)° من الشمال'), (m) => 'Qibla ${m[1]}° from north'),
   (RegExp(r'(\d+) دقيقة'), (m) => '${m[1]} min'),
   (RegExp(r'الوقت: '), (m) => 'Time: '),
+  (RegExp(r'(\+?-?\d+) يوم(?![\u0600-\u06FF])'), (m) => '${m[1]} day(s)'),
+  (RegExp(r'(\d{4}) م(?![\u0600-\u06FF])'), (m) => '${m[1]}'),
 ];
 
 /// يترجم نصاً عربياً إلى الإنجليزية عند اختيار الإنجليزية، وإلا يعيده كما هو.
@@ -167,4 +170,15 @@ class Text extends StatelessWidget {
       textHeightBehavior: textHeightBehavior,
     );
   }
+}
+
+/// معنى الدعاء بالإنجليزية (null بالعربية أو إن لم يوجد).
+String? duaMeaningOf(String id) => AppLang.isEn ? kEnDuaMeaning[id] : null;
+
+/// نطق اسم من أسماء الله الحسنى بحروف لاتينية (null بالعربية).
+String? asmaTranslitOf(int number) {
+  if (!AppLang.isEn || number < 1 || number > kEnAsmaTranslit.length) {
+    return null;
+  }
+  return kEnAsmaTranslit[number - 1];
 }
