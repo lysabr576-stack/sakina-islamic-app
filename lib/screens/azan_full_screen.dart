@@ -64,6 +64,7 @@ class _AzanFullScreenState extends State<AzanFullScreen> {
   }
 
   Future<void> _startPlaybackIfNeeded() async {
+    if (await AzanService.instance.isNativeAdhanPlaying()) return;
     if (AzanService.instance.activeAudioIdNotifier.value != _selectedAudio.id ||
         !AzanService.instance.isPlayingNotifier.value) {
       await AzanService.instance.playAudioOption(_selectedAudio);

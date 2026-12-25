@@ -87,6 +87,8 @@ jobs:
                   // يقرؤها Dart (isAdhanPlaying) ليتأكد أن الصوت يعمل فعلاً.
                   @Volatile
                   var isPlaying: Boolean = false
+                  var lastEventKey: String = ""
+                  var lastEventAt: Long = 0L
               }
 
               override fun onCreate() {
@@ -115,8 +117,22 @@ jobs:
                           val title = intent.getStringExtra(EXTRA_TITLE) ?: "حان وقت الأذان"
                           AdhanDiag.put(this, "service_started", "prayer=$prayer kind=$kind")
 
+                          // طلب مكرر لنفس الأذان أثناء تشغيله (منبه مزدوج أو إعادة جدولة):
+                          // نُبقي الإشعار فقط ولا نعيد الصوت من أوله.
+                          val eventKey = "$prayer|$kind"
+                          val nowMs = android.os.SystemClock.elapsedRealtime()
+                          val duplicate = isPlaying && eventKey == lastEventKey &&
+                              nowMs - lastEventAt < 15 * 60 * 1000
+                          lastEventKey = eventKey
+                          lastEventAt = nowMs
+
                           // يجب استدعاء startForeground فوراً بعد startForegroundService.
                           startPlaybackNotification(prayer, kind, title)
+
+                          if (duplicate) {
+                              AdhanDiag.put(this, "duplicate_ignored", "prayer=$prayer kind=$kind")
+                              return START_NOT_STICKY
+                          }
 
                           if (path.isNullOrBlank()) {
                               stopForeground(STOP_FOREGROUND_REMOVE)

@@ -1564,6 +1564,12 @@ class AzanService {
       return;
     }
 
+    // الخدمة الأصلية تشغّل الأذان فعلاً (مثلاً لم تُسجَّل مفاتيحها بعد): لا نكرره.
+    if (Platform.isAndroid && !forceDart && await isNativeAdhanPlaying()) {
+      unawaited(_log('skip_dart', 'الخدمة الأصلية تشغّل الصوت'));
+      return;
+    }
+
     final played = await playAudioOption(option);
     unawaited(_log(
       'play_result',
@@ -2298,7 +2304,9 @@ class AzanService {
 
     final List<Map<String, dynamic>> nativeEvents = [];
     final List<String> noNativeAudio = [];
-    if (nativePhase) _nativeAudioKeys.clear();
+    // نبني المجموعة الجديدة على جنب ثم نبدّلها دفعة واحدة؛ لو مُسحت المجموعة
+    // أثناء التحضير لظنّ Dart أن الصوت ليس أصلياً فشغّله فوق أذان الخدمة.
+    final newNativeKeys = <String>{};
 
     final dayBatches = <Map<String, DateTime>>[
       todayPrayerTimes,
@@ -2393,7 +2401,7 @@ class AzanService {
                     ? 'Time for $prayerLabel adhan'
                     : 'حان وقت أذان $prayerLabel',
               });
-              _nativeAudioKeys.add(
+              newNativeKeys.add(
                 _nativeKey(prayerKey, RecitationKind.azan, prayerTime),
               );
             }
@@ -2457,7 +2465,7 @@ class AzanService {
                     ? 'Time for $prayerLabel iqamah'
                     : 'حان وقت إقامة $prayerLabel',
               });
-              _nativeAudioKeys.add(
+              newNativeKeys.add(
                 _nativeKey(prayerKey, RecitationKind.iqamah, iqamahTime),
               );
             }
@@ -2503,6 +2511,9 @@ class AzanService {
           'scheduleAlarms',
           nativeEvents,
         );
+        _nativeAudioKeys
+          ..clear()
+          ..addAll(newNativeKeys);
         unawaited(_log(
           'schedule',
           'أحداث أصلية: ${nativeEvents.length}'
