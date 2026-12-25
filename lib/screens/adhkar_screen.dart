@@ -1,8 +1,11 @@
 import 'dart:math' as math;
-import 'package:flutter/material.dart';
+import 'package:flutter/material.dart' hide Text;
+import 'package:flutter/material.dart' as m;
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/app_colors.dart';
+import 'package:sakina/l10n/en_adhkar.dart';
+import 'package:sakina/l10n/lang.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'arabesque_background.dart';
 
@@ -1480,8 +1483,8 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       SnackBar(
         content: Text(
           next
-              ? 'تم حفظ الذكر في الإشارات المرجعية'
-              : 'تمت إزالة الإشارة المرجعية',
+              ? adhkarTr('تم حفظ الذكر في الإشارات المرجعية')
+              : adhkarTr('تمت إزالة الإشارة المرجعية'),
           style: _uiStyle(fontSize: 13.5, color: Colors.white),
         ),
         duration: const Duration(seconds: 1),
@@ -1525,7 +1528,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'تمت إعادة ضبط عدادات القسم الحالي',
+          adhkarTr('تمت إعادة ضبط عدادات القسم الحالي'),
           style: _uiStyle(fontSize: 13.5, color: Colors.white),
         ),
         duration: const Duration(seconds: 1),
@@ -1554,7 +1557,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'إحصائيات وخيارات القسم',
+                adhkarTr('إحصائيات وخيارات القسم'),
                 textAlign: TextAlign.center,
                 style: _uiStyle(
                   fontSize: 18,
@@ -1564,7 +1567,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               ),
               const SizedBox(height: 12),
               Text(
-                'المكتمل في هذا القسم: $completedCount من ${list.length}',
+                AppLang.isEn
+                    ? 'Completed in this section: $completedCount of ${list.length}'
+                    : 'المكتمل في هذا القسم: $completedCount من ${list.length}',
                 textAlign: TextAlign.right,
                 style: _uiStyle(
                   fontSize: 15,
@@ -1572,7 +1577,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                 ),
               ),
               Text(
-                'الأذكار المحفوظة كإشارة مرجعية: ${_bookmarkedIds.length}',
+                AppLang.isEn
+                    ? 'Bookmarked adhkar: ${_bookmarkedIds.length}'
+                    : 'الأذكار المحفوظة كإشارة مرجعية: ${_bookmarkedIds.length}',
                 textAlign: TextAlign.right,
                 style: _uiStyle(
                   fontSize: 15,
@@ -1594,7 +1601,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                 },
                 icon: const Icon(Icons.refresh_rounded),
                 label: Text(
-                  'إعادة ضبط جميع عدادات القسم',
+                  adhkarTr('إعادة ضبط جميع عدادات القسم'),
                   style: _uiStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.bold,
@@ -1655,7 +1662,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               border: Border.all(color: AppColors.goldBorder, width: 1.2),
             ),
             child: IconButton(
-              tooltip: 'إعادة دورة القسم',
+              tooltip: adhkarTr('إعادة دورة القسم'),
               onPressed: _resetCurrentCategoryCycle,
               icon: const Icon(
                 Icons.refresh_rounded,
@@ -1667,7 +1674,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           Expanded(
             child: Center(
               child: Text(
-                'الأذكار والأدعية',
+                adhkarTr('الأذكار والأدعية'),
                 style: _uiStyle(
                   fontSize: 22,
                   height: 1.3,
@@ -1686,7 +1693,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
               border: Border.all(color: AppColors.goldBorder, width: 1.2),
             ),
             child: IconButton(
-              tooltip: 'إحصائيات القسم وخياراته',
+              tooltip: adhkarTr('إحصائيات القسم وخياراته'),
               onPressed: _showCategoryOptionsSheet,
               icon: const Icon(
                 Icons.settings_outlined,
@@ -1812,7 +1819,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                   ),
                   const SizedBox(width: 7),
                   Text(
-                    cat.title,
+                    adhkarTr(cat.title),
                     style: _uiStyle(
                       fontSize: 14,
                       height: 1.25,
@@ -1842,7 +1849,9 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
       child: Row(
         children: [
           Text(
-            '$totalCount أذكار • $completedCount مكتمل',
+            AppLang.isEn
+                ? '$totalCount adhkar • $completedCount completed'
+                : '$totalCount أذكار • $completedCount مكتمل',
             style: _uiStyle(
               color: AppColors.textPrimary,
               fontSize: 14,
@@ -1857,7 +1866,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           ),
           const Spacer(),
           Text(
-            currentCategory.title,
+            adhkarTr(currentCategory.title),
             style: _uiStyle(
               color: AppColors.goldLight,
               fontSize: 18,
@@ -1873,6 +1882,54 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
         ],
       ),
     );
+  }
+
+  String _copyText(_ZikrEntry item) {
+    final translit = zikrTranslitOf(item.id);
+    final meaning = zikrMeaningOf(item.id);
+    if (translit == null && meaning == null) return item.text;
+    return [
+      item.text,
+      if (translit != null) translit,
+      if (meaning != null) meaning,
+    ].join('\n\n');
+  }
+
+  List<Widget> _buildEnglishLines(_ZikrEntry item) {
+    final translit = zikrTranslitOf(item.id);
+    final meaning = zikrMeaningOf(item.id);
+    if (translit == null && meaning == null) return const [];
+    return [
+      if (translit != null) ...[
+        const SizedBox(height: 10),
+        m.Text(
+          translit,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.ltr,
+          style: GoogleFonts.cairo(
+            fontSize: 15,
+            height: 1.6,
+            fontStyle: FontStyle.italic,
+            fontWeight: FontWeight.w500,
+            color: AppColors.goldLight,
+          ),
+        ),
+      ],
+      if (meaning != null) ...[
+        const SizedBox(height: 8),
+        m.Text(
+          meaning,
+          textAlign: TextAlign.center,
+          textDirection: TextDirection.ltr,
+          style: GoogleFonts.cairo(
+            fontSize: 14,
+            height: 1.55,
+            fontWeight: FontWeight.w400,
+            color: AppColors.textSecondary,
+          ),
+        ),
+      ],
+    ];
   }
 
   Widget _buildCardActionStrip({
@@ -1903,7 +1960,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    'إعادة الدورة',
+                    adhkarTr('إعادة الدورة'),
                     style: _uiStyle(
                       color: AppColors.textPrimary,
                       fontSize: 13.5,
@@ -1947,11 +2004,11 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
           const Spacer(),
           GestureDetector(
             onLongPress: () {
-              Clipboard.setData(ClipboardData(text: item.text));
+              Clipboard.setData(ClipboardData(text: _copyText(item)));
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(
                   content: Text(
-                    'تم نسخ الذكر',
+                    adhkarTr('تم نسخ الذكر'),
                     style: _uiStyle(fontSize: 13.5, color: Colors.white),
                   ),
                   duration: const Duration(seconds: 1),
@@ -1961,7 +2018,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             child: IconButton(
               constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
               padding: EdgeInsets.zero,
-              tooltip: 'حفظ كإشارة مرجعية (ضغط مطول للنسخ)',
+              tooltip: adhkarTr('حفظ كإشارة مرجعية (ضغط مطول للنسخ)'),
               onPressed: () => _toggleBookmark(item.id),
               icon: Icon(
                 bookmarked
@@ -1989,10 +2046,11 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 final completedEntriesCount =
     categoryEntries.where((e) => (_counts[e.id] ?? 0) >= e.target).length;
 
-final noteText = _categoryNotes[_selectedCategoryId];
+final rawNote = _categoryNotes[_selectedCategoryId];
+final noteText = rawNote == null ? null : adhkarTr(rawNote);
 
 return Directionality(
-  textDirection: TextDirection.rtl,
+  textDirection: AppLang.dir,
   child: Scaffold(
     backgroundColor: Colors.transparent,
     body: Stack(
@@ -2035,7 +2093,9 @@ return Directionality(
                           ),
                           child: Text(
                             noteText,
-                            textAlign: TextAlign.right,
+                            textAlign: AppLang.isEn
+                                ? TextAlign.left
+                                : TextAlign.right,
                             style: _dhikrStyle(
                               fontSize: 18,
                               height: 1.9,
@@ -2066,11 +2126,13 @@ return Directionality(
                               crossAxisAlignment:
                                   CrossAxisAlignment.stretch,
                               children: [
-                                Text(
+                                m.Text(
                                   item.text,
                                   textAlign: TextAlign.center,
+                                  textDirection: TextDirection.rtl,
                                   style: _dhikrStyle(),
                                 ),
+                                ..._buildEnglishLines(item),
                                 const SizedBox(height: 10),
                                 Align(
                                   alignment: Alignment.centerLeft,
@@ -2090,8 +2152,10 @@ return Directionality(
                                       ),
                                     ),
                                     child: Text(
-                                      item.sanad,
-                                      textAlign: TextAlign.right,
+                                      adhkarTr(item.sanad),
+                                      textAlign: AppLang.isEn
+                                          ? TextAlign.left
+                                          : TextAlign.right,
                                       style: _uiStyle(
                                         fontSize: 12,
                                         color: AppColors.textSecondary,
