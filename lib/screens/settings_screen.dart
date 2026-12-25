@@ -328,6 +328,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             ],
                             onPick: (v) async {
                               await AppLang.set(v);
+                              AzanService.instance.refreshForLanguage();
                               if (mounted) setState(() {});
                             },
                           ),

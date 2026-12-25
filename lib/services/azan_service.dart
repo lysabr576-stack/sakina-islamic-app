@@ -15,6 +15,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'package:sakina/l10n/lang.dart';
 import 'prayer_service.dart';
 import 'reminder_service.dart';
 
@@ -1467,6 +1468,31 @@ class AzanService {
     }
   }
 
+  static const Map<String, String> _prayerNamesEn = {
+    'fajr': 'Fajr',
+    'dhuhr': 'Dhuhr',
+    'asr': 'Asr',
+    'maghrib': 'Maghrib',
+    'isha': 'Isha',
+  };
+
+  /// اسم الصلاة حسب لغة التطبيق (للإشعارات).
+  static String prayerName(String key) => AppLang.isEn
+      ? (_prayerNamesEn[key] ?? key)
+      : (prayerArabicNames[key] ?? key);
+
+  /// يعيد جدولة التنبيهات بعد تغيير اللغة لتتغير نصوصها.
+  Future<void> refreshForLanguage() async {
+    try {
+      if (_latestPrayerTimes.isNotEmpty) {
+        await _scheduleBackgroundEvents(_latestPrayerTimes);
+      }
+      await rescheduleReminders();
+    } catch (e) {
+      debugPrint('refreshForLanguage failed: $e');
+    }
+  }
+
   Future<void> playEvent(
     String prayerKey,
     RecitationKind kind, {
@@ -1475,14 +1501,19 @@ class AzanService {
   }) async {
     await init();
     final option = resolveAudioFor(prayerKey, kind);
-    final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
-    final kindLabel = kind == RecitationKind.azan ? 'أذان' : 'إقامة';
+    final prayerLabel = prayerName(prayerKey);
+    final en = AppLang.isEn;
+    final kindLabel = kind == RecitationKind.azan
+        ? (en ? 'adhan' : 'أذان')
+        : (en ? 'iqamah' : 'إقامة');
     final payload = '$prayerKey|${kind.name}';
     final notifTitle = kind == RecitationKind.iqamah
-        ? iqamahPhrase
-        : 'حان الآن وقت $kindLabel $prayerLabel';
+        ? (en ? 'The prayer has begun, the prayer has begun' : iqamahPhrase)
+        : (en
+            ? 'It is time for $prayerLabel $kindLabel'
+            : 'حان الآن وقت $kindLabel $prayerLabel');
     final notifBody = kind == RecitationKind.iqamah
-        ? 'إقامة صلاة $prayerLabel'
+        ? (en ? 'Iqamah for $prayerLabel prayer' : 'إقامة صلاة $prayerLabel')
         : '${option.title} · ${option.region}';
 
     final nativeHandles = !forceDart && nativeAudioHandles(prayerKey, kind);
@@ -1612,7 +1643,7 @@ class AzanService {
         'id': 777001,
         'prayer': 'dhuhr',
         'kind': RecitationKind.azan.name,
-        'title': 'اختبار الأذان',
+        'title': AppLang.isEn ? 'Adhan test' : 'اختبار الأذان',
       });
       return null;
     } catch (e) {
@@ -1853,6 +1884,9 @@ class AzanService {
     final totalMinutes = remaining.inMinutes.clamp(0, 99 * 60);
     final hours = totalMinutes ~/ 60;
     final minutes = totalMinutes % 60;
+    if (AppLang.isEn) {
+      return hours > 0 ? '${hours}h ${minutes}m' : '$minutes min';
+    }
     if (hours > 0) {
       return '$hours س و $minutes د';
     }
@@ -1897,10 +1931,13 @@ class AzanService {
   }
 
   String _countdownTitle(String prayerKey) =>
-      'المتبقي على صلاة ${prayerArabicNames[prayerKey] ?? prayerKey}';
+      AppLang.isEn
+          ? 'Time until ${prayerName(prayerKey)} prayer'
+          : 'المتبقي على صلاة ${prayerName(prayerKey)}';
 
   String _countdownBody(DateTime target) =>
-      'موعد الصلاة: ${target.hour.toString().padLeft(2, '0')}:'
+      '${AppLang.isEn ? 'Prayer time' : 'موعد الصلاة'}: '
+      '${target.hour.toString().padLeft(2, '0')}:'
       '${target.minute.toString().padLeft(2, '0')}';
 
   Future<void> updateCountdownNotification(
@@ -2298,7 +2335,7 @@ class AzanService {
       for (final entry in batch.entries) {
         final prayerKey = entry.key;
         final prayerTime = entry.value;
-        final prayerLabel = prayerArabicNames[prayerKey] ?? prayerKey;
+        final prayerLabel = prayerName(prayerKey);
 
         final rule = cfg.prayerRules[prayerKey] ??
             const PrayerCustomRule(
@@ -2352,7 +2389,9 @@ class AzanService {
                 'id': azanId,
                 'prayer': prayerKey,
                 'kind': RecitationKind.azan.name,
-                'title': 'حان وقت أذان $prayerLabel',
+                'title': AppLang.isEn
+                    ? 'Time for $prayerLabel adhan'
+                    : 'حان وقت أذان $prayerLabel',
               });
               _nativeAudioKeys.add(
                 _nativeKey(prayerKey, RecitationKind.azan, prayerTime),
@@ -2414,7 +2453,9 @@ class AzanService {
                 'id': iqamahId,
                 'prayer': prayerKey,
                 'kind': RecitationKind.iqamah.name,
-                'title': 'حان وقت إقامة $prayerLabel',
+                'title': AppLang.isEn
+                    ? 'Time for $prayerLabel iqamah'
+                    : 'حان وقت إقامة $prayerLabel',
               });
               _nativeAudioKeys.add(
                 _nativeKey(prayerKey, RecitationKind.iqamah, iqamahTime),

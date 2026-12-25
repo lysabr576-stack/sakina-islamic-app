@@ -1,3 +1,4 @@
+import 'package:sakina/l10n/lang.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// تذكير مجدول (يُرسَل كإشعار حتى لو كان التطبيق مغلقاً).
@@ -96,6 +97,60 @@ class ReminderService {
     'قال تعالى: ﴿أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ﴾. افتح أذكار الصباح الآن.',
   ];
 
+  static const Map<String, String> _labelsEn = {
+    'fajr': 'Fajr',
+    'dhuhr': 'Dhuhr',
+    'asr': 'Asr',
+    'maghrib': 'Maghrib',
+    'isha': 'Isha',
+  };
+
+  static const List<String> _commonEn = [
+    'The Prophet ﷺ said: "The first thing a servant will be held to account for on the Day of Resurrection is his prayer. If it is sound, he will have succeeded and prospered." (At-Tirmidhi, An-Nasa\'i)',
+    'The Prophet ﷺ said: "The five daily prayers, and Friday to Friday, are an expiation for what is between them, so long as major sins are avoided." (Muslim)',
+    'The Prophet ﷺ was asked: Which deed is most beloved to Allah? He said: "Prayer at its proper time." (Agreed upon)',
+    'The Prophet ﷺ said: "If there were a river at the door of one of you and he bathed in it five times a day, would any dirt remain on him?" They said: No. He said: "That is the example of the five prayers; through them Allah wipes away sins." (Agreed upon)',
+    'The Prophet ﷺ said: "The head of the matter is Islam, and its pillar is prayer." (At-Tirmidhi)',
+    'Allah says: "Indeed, prayer has been decreed upon the believers at specified times." (An-Nisa 4:103)',
+    'Allah says: "Maintain with care the prayers and the middle prayer, and stand before Allah devoutly obedient." (Al-Baqarah 2:238)',
+  ];
+
+  static const Map<String, List<String>> _specificEn = {
+    'fajr': [
+      'The Prophet ﷺ said: "The two rak\'ahs of Fajr are better than the world and all it contains." (Muslim)',
+      'The Prophet ﷺ said: "Whoever prays the morning prayer is under the protection of Allah." (Muslim)',
+      'The Prophet ﷺ said: "Whoever prays the two cool prayers (Fajr and Asr) will enter Paradise." (Agreed upon)',
+    ],
+    'dhuhr': [
+      'The Prophet ﷺ said: "Whoever keeps up four rak\'ahs before Dhuhr and four after it, Allah will forbid him from the Fire." (Abu Dawud, At-Tirmidhi, An-Nasa\'i)',
+    ],
+    'asr': [
+      'The Prophet ﷺ said: "Whoever misses the Asr prayer, it is as if he lost his family and his wealth." (Agreed upon)',
+      'The Prophet ﷺ said: "Whoever prays the two cool prayers (Fajr and Asr) will enter Paradise." (Agreed upon)',
+    ],
+    'maghrib': [
+      'The Prophet ﷺ said: "Between every two adhans there is a prayer," three times, and the third time he said: "for whoever wishes." (Agreed upon)',
+    ],
+    'isha': [
+      'The Prophet ﷺ said: "Whoever prays Isha in congregation, it is as if he stood half the night in prayer, and whoever prays Fajr in congregation, it is as if he prayed the whole night." (Muslim)',
+      'The Prophet ﷺ said: "If they knew what is in Isha and Fajr, they would come to them even if crawling." (Agreed upon)',
+      'The Prophet ﷺ said: "Allah has granted you a prayer that is better for you than red camels: the Witr." (Abu Dawud, At-Tirmidhi)',
+    ],
+  };
+
+  static const List<String> _morningEn = [
+    'The Prophet ﷺ said: "Whoever says morning and evening: Glory be to Allah and praise be to Him, one hundred times, no one will come on the Day of Resurrection with anything better, except someone who said the same or more." (Muslim)',
+    'The Prophet ﷺ said: "Whoever says: There is no god but Allah alone, with no partner; His is the dominion and His is the praise, and He has power over all things, one hundred times in a day, will have the reward of freeing ten slaves, a hundred good deeds will be recorded for him, a hundred sins will be erased, and it will be a shield from Satan for that day until evening." (Agreed upon)',
+    'Start your morning with: "We have entered the morning and the dominion belongs to Allah, and praise is for Allah; there is no god but Allah alone, with no partner." (Muslim, Abu Dawud)',
+    '"O Allah, by You we enter the morning, by You we enter the evening, by You we live and by You we die, and to You is the resurrection." (At-Tirmidhi)',
+    'The Prophet ﷺ said: "Whoever says in the morning: I am pleased with Allah as my Lord, Islam as my religion and Muhammad ﷺ as my Prophet, it is a right upon Allah to please him." (Abu Dawud, At-Tirmidhi)',
+    'The Prophet ﷺ said: "Recite Qul Huwa Allahu Ahad and the two Mu\'awwidhatayn when you enter the evening and the morning, three times; they will suffice you against everything." (Abu Dawud, At-Tirmidhi)',
+    '"O Allah, grant me health in my body, my hearing and my sight; there is no god but You." Three times. (Abu Dawud)',
+    'The Prophet ﷺ said: "Whoever says three times: In the name of Allah, with whose name nothing on earth or in heaven can cause harm, and He is the All-Hearing, the All-Knowing, no sudden calamity will strike him until morning." (Abu Dawud, At-Tirmidhi)',
+    '"O Allah, whatever blessing has come to me or to any of Your creation this morning is from You alone, with no partner; to You is the praise and to You is the thanks." (Abu Dawud)',
+    'Allah says: "Verily, in the remembrance of Allah do hearts find rest." (Ar-Ra\'d 13:28) Open the morning adhkar now.',
+  ];
+
   static int _dayNumber(DateTime d) =>
       DateTime.utc(d.year, d.month, d.day).millisecondsSinceEpoch ~/ 86400000;
 
@@ -128,12 +183,17 @@ class ReminderService {
           if (t == null) continue;
           final at = t.add(const Duration(minutes: prayerDelayMinutes));
           if (!at.isAfter(now)) continue;
-          final pool = [...?_specific[key], ..._common];
+          final en = AppLang.isEn;
+          final pool = en
+              ? [...?_specificEn[key], ..._commonEn]
+              : [...?_specific[key], ..._common];
           final msg = pool[(dayNo * 3 + idx) % pool.length];
           out.add(ReminderPlan(
             id: _id(key, at),
             time: at,
-            title: 'لا تنسَ صلاة ${_labels[key]}',
+            title: en
+                ? "Don't forget the ${_labelsEn[key]} prayer"
+                : 'لا تنسَ صلاة ${_labels[key]}',
             body: msg,
             payload: 'reminder|$key',
           ));
@@ -152,8 +212,11 @@ class ReminderService {
           out.add(ReminderPlan(
             id: _id('morning', at),
             time: at,
-            title: 'حان وقت أذكار الصباح',
-            body: _morning[dayNo % _morning.length],
+            title:
+                AppLang.isEn ? 'Time for the morning adhkar' : 'حان وقت أذكار الصباح',
+            body: AppLang.isEn
+                ? _morningEn[dayNo % _morningEn.length]
+                : _morning[dayNo % _morning.length],
             payload: 'adhkar|morning',
           ));
         }
