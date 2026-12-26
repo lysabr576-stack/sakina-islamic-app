@@ -768,4 +768,5 @@ const Map<String, String> kEnUi = {
   'أذان · مخصص': 'Adhan · Custom',
   'ملف من جهازك': 'File from your device',
   'نطق صوتي': 'Spoken voice',
+  'تسمية المؤذن': 'Name the muezzin',
 };

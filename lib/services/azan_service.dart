@@ -644,13 +644,32 @@ class AzanService {
     '090-2.mp3',
   ];
 
-  static final List<GlobalAudioOption> _archive90Audios = List.generate(
+  /// أسماء أطلقها المستخدم على أذانات المكتبة (المعرّف ← الاسم).
+  static Map<String, String> _libraryNames = <String, String>{};
+  static const String _libraryNamesKey = 'sakina_azan_lib_names_v1';
+
+  static bool isLibraryAudio(String id) => id.startsWith('azan_lib_');
+
+  /// يحفظ اسم مؤذن لأذان من المكتبة؛ الاسم الفارغ يعيد الاسم الرقمي.
+  Future<void> setLibraryName(String id, String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty) {
+      _libraryNames.remove(id);
+    } else {
+      _libraryNames[id] = clean;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_libraryNamesKey, jsonEncode(_libraryNames));
+    libraryVersion.value++;
+  }
+
+  static List<GlobalAudioOption> get _archive90Audios => List.generate(
     _archive90Files.length,
     (i) {
       final n = (i + 1).toString().padLeft(2, '0');
       return GlobalAudioOption(
         id: 'azan_lib_$n',
-        title: 'أذان رقم $n',
+        title: _libraryNames['azan_lib_$n'] ?? 'أذان رقم $n',
         region: 'مكتبة الأذان · من حول العالم',
         styleTag: 'أذان · $n من 90',
         assetPath: '',
@@ -699,6 +718,11 @@ class AzanService {
     _customLoaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();
+      final namesRaw = prefs.getString(_libraryNamesKey);
+      if (namesRaw != null && namesRaw.isNotEmpty) {
+        _libraryNames = (jsonDecode(namesRaw) as Map)
+            .map((k, v) => MapEntry(k.toString(), v.toString()));
+      }
       final raw = prefs.getString(_customAzansKey);
       if (raw == null || raw.isEmpty) return;
       final list = (jsonDecode(raw) as List)

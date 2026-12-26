@@ -348,6 +348,24 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                             ],
                           ),
                         ),
+                        if (AzanService.isLibraryAudio(audio.id))
+                          IconButton(
+                            tooltip: tr('تسمية المؤذن'),
+                            icon: Icon(Icons.edit_rounded, color: goldBright),
+                            onPressed: () async {
+                              final name = await _promptName(
+                                audio.title.startsWith('أذان رقم')
+                                    ? ''
+                                    : audio.title,
+                                iqamah: false,
+                              );
+                              if (name == null) return;
+                              await AzanService.instance
+                                  .setLibraryName(audio.id, name);
+                              if (!mounted) return;
+                              setState(() {});
+                            },
+                          ),
                         IconButton(
                           tooltip: isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
                           icon: Icon(
