@@ -170,7 +170,7 @@ class AzanGlobalConfig {
         volume: 0.85,
         favoriteIds: const [
           _defaultAzanId,
-          'iqamah_phrase',
+          'iqamah_mishary',
         ],
         prayerRules: defaultRules(),
       );
@@ -501,27 +501,6 @@ class AzanService {
       region: 'الكويت · جملة قصيرة',
       styleTag: 'إقامة · جملة مشاري راشد',
       assetPath: 'assets/audio/iqamah_mishary_phrase.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    GlobalAudioOption(
-      id: 'iqamah_qad_qamat',
-      title: 'قد قامت الصلاة، قد قامت الصلاة (جملة مسجّلة)',
-      region: 'جملة قصيرة',
-      styleTag: 'إقامة · جملة',
-      assetPath: 'assets/audio/iqamah_qad_qamat.mp3',
-      audioUrl: null,
-      supportsAzan: false,
-      supportsIqamah: true,
-    ),
-    // الإقامة: جملة منطوقة (لا ملفات صوت)
-    GlobalAudioOption(
-      id: 'iqamah_phrase',
-      title: 'قد قامت الصلاة، قد قامت الصلاة',
-      region: 'جملة منطوقة',
-      styleTag: 'إقامة · نطق صوتي',
-      assetPath: '',
       audioUrl: null,
       supportsAzan: false,
       supportsIqamah: true,
@@ -989,7 +968,6 @@ class AzanService {
           .where((a) =>
               a.id == iqamahPhraseId ||
               a.id == iqamahMisharyId ||
-              a.id == 'iqamah_qad_qamat' ||
               a.id == 'iqamah_mishary_phrase' ||
               (a.audioUrl != null && a.audioUrl!.trim().isNotEmpty))
           .toList();
