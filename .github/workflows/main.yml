@@ -1317,6 +1317,34 @@ jobs:
           print("Patched files:", patched)
           PY
 
+      - name: Add Maven Central mirror (avoids HTTP 429 from repo.maven.apache.org)
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/maven-mirror.gradle <<'GRADLE'
+          // مرآة Google الرسمية لـ Maven Central: تُجرَّب أولاً لتفادي 429 من GitHub runners.
+          def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+          def addMirrorFirst = { repos ->
+              try {
+                  def repo = repos.maven { url = mirrorUrl }
+                  repos.remove(repo)
+                  repos.add(0, repo)
+              } catch (Throwable ignored) {
+                  repos.maven { url = mirrorUrl }
+              }
+          }
+
+          beforeSettings { settings ->
+              settings.pluginManagement.repositories { addMirrorFirst(it) }
+          }
+
+          allprojects {
+              buildscript.repositories { addMirrorFirst(it) }
+              repositories { addMirrorFirst(it) }
+          }
+          GRADLE
+          cat ~/.gradle/init.d/maven-mirror.gradle
+
       - name: Build APK
         run: |
           # أحيانًا يرفض Maven/Google التحميل مؤقتًا من سيرفرات GitHub؛ نعيد المحاولة.
