@@ -102,6 +102,9 @@ class PrayerCustomRule {
   }
 }
 
+/// الأذان الافتراضي (أول أذان بالاسم في المكتبة).
+const String _defaultAzanId = 'azan_named_01';
+
 class AzanGlobalConfig {
   final bool autoAzanEnabled;
   final bool autoIqamahEnabled;
@@ -160,14 +163,13 @@ class AzanGlobalConfig {
         autoAzanEnabled: true,
         autoIqamahEnabled: true,
         showCountdownTimer: true,
-        defaultAzanId: 'azan_01_makkah',
+        defaultAzanId: _defaultAzanId,
         defaultIqamahId: 'iqamah_mishary',
         fajrAzanId: 'azan_04_fajr_madinah',
         useSeparateFajrAzan: true,
         volume: 0.85,
         favoriteIds: const [
-          'azan_01_makkah',
-          'azan_02_madinah',
+          _defaultAzanId,
           'iqamah_phrase',
         ],
         prayerRules: defaultRules(),
@@ -233,7 +235,7 @@ class AzanGlobalConfig {
       autoAzanEnabled: (json['autoAzanEnabled'] as bool?) ?? true,
       autoIqamahEnabled: (json['autoIqamahEnabled'] as bool?) ?? true,
       showCountdownTimer: (json['showCountdownTimer'] as bool?) ?? true,
-      defaultAzanId: (json['defaultAzanId'] as String?) ?? 'azan_01_makkah',
+      defaultAzanId: (json['defaultAzanId'] as String?) ?? _defaultAzanId,
       defaultIqamahId:
           (json['defaultIqamahId'] as String?) ?? 'iqamah_mishary',
       fajrAzanId:
@@ -241,7 +243,7 @@ class AzanGlobalConfig {
       useSeparateFajrAzan: (json['useSeparateFajrAzan'] as bool?) ?? true,
       volume: ((json['volume'] as num?)?.toDouble() ?? 0.85).clamp(0.0, 1.0),
       favoriteIds: ((json['favoriteIds'] as List<dynamic>?) ??
-              const ['azan_01_makkah', 'azan_02_madinah'])
+              const [_defaultAzanId])
           .map((e) => e.toString())
           .toList(),
       prayerRules: mergedRules,
@@ -301,28 +303,6 @@ class AzanService {
 
   static const List<GlobalAudioOption> _builtInAudios = [
     // 20 صوت أذان
-    GlobalAudioOption(
-      id: 'azan_01_makkah',
-      title: 'أذان المسجد الحرام — مكة',
-      region: 'السعودية · مكة المكرمة',
-      styleTag: 'أذان · حجازي كلاسيكي',
-      assetPath: 'assets/audio/01_azan_makkah.mp3',
-      audioUrl:
-          'https://archive.org/download/KoleksiAdzan/Adzan-Masjid-Al-Harom-Makkah.MP3',
-      supportsAzan: true,
-      supportsIqamah: false,
-    ),
-    GlobalAudioOption(
-      id: 'azan_02_madinah',
-      title: 'أذان المسجد النبوي — المدينة',
-      region: 'السعودية · المدينة المنورة',
-      styleTag: 'أذان · مدني خاشع',
-      assetPath: 'assets/audio/02_azan_madinah.mp3',
-      audioUrl:
-          'https://archive.org/download/KoleksiAdzan/Adzan-Masjid-Nabawiy-Madinah.MP3',
-      supportsAzan: true,
-      supportsIqamah: false,
-    ),
     GlobalAudioOption(
       id: 'azan_03_egypt_cairo',
       title: 'الأذان المصري الأصيل',
@@ -546,102 +526,6 @@ class AzanService {
       supportsAzan: false,
       supportsIqamah: true,
     ),
-  ];
-
-/// مكتبة 90 أذان من أرشيف archive.org (روابط مباشرة).
-  static const String _archive90Base =
-      'https://archive.org/download/90---azan---90---azan--many----sound----mp3---alazan/';
-  static const List<String> _archive90Files = [
-    '001-.mp3',
-    '002--.mp3',
-    '003--.mp3',
-    '004----1.mp3',
-    '005----2.mp3',
-    '006--.mp3',
-    '007--.mp3',
-    '008--.mp3',
-    '009--.mp3',
-    '010--.mp3',
-    '011---1.mp3',
-    '012---2.mp3',
-    '013--.mp3',
-    '014-.mp3',
-    '015---.mp3',
-    '016---2.mp3',
-    '017-_-.mp3',
-    '018-.mp3',
-    '019--1.mp3',
-    '020--2.mp3',
-    '021--.mp3',
-    '022-4.mp3',
-    '023-5.mp3',
-    '024-6.mp3',
-    '025-1.mp3',
-    '026-2.mp3',
-    '027-_-.mp3',
-    '028---1.mp3',
-    '029---2.mp3',
-    '030---.mp3',
-    '031--.mp3',
-    '032--.mp3',
-    '033--.mp3',
-    '034--.mp3',
-    '035-.mp3',
-    '036--.mp3',
-    '037-.mp3',
-    '038-1.mp3',
-    '039-2.mp3',
-    '040--.mp3',
-    '041--.mp3',
-    '042--.mp3',
-    '043--.mp3',
-    '044--.mp3',
-    '045--.mp3',
-    '046--.mp3',
-    '047--.mp3',
-    '048-.mp3',
-    '049-.mp3',
-    '050-.mp3',
-    '051--.mp3',
-    '052-.mp3',
-    '053-.mp3',
-    '054--.mp3',
-    '055-.mp3',
-    '056--3.mp3',
-    '057--.mp3',
-    '058---.mp3',
-    '059--.mp3',
-    '060--.mp3',
-    '061---.mp3',
-    '062--.mp3',
-    '063--.mp3',
-    '064--.mp3',
-    '065--.mp3',
-    '066---.mp3',
-    '067--.mp3',
-    '068-.mp3',
-    '069--.mp3',
-    '070--.mp3',
-    '071--.mp3',
-    '072-.mp3',
-    '073-.mp3',
-    '074-1_-.mp3',
-    '075-1.mp3',
-    '076-2_-.mp3',
-    '077-2.mp3',
-    '078-3.mp3',
-    '079-4.mp3',
-    '080-5.mp3',
-    '081-6.mp3',
-    '082-7.mp3',
-    '083-8.mp3',
-    '084-9.mp3',
-    '085-10.mp3',
-    '086-11.mp3',
-    '087--2.mp3',
-    '088-.mp3',
-    '089-1.mp3',
-    '090-2.mp3',
   ];
 
   /// مكتبة مؤذنين بأسمائهم (archive.org: Quran Cube Adhan Clock).
@@ -1080,23 +964,6 @@ class AzanService {
     libraryVersion.value++;
   }
 
-  static List<GlobalAudioOption> get _archive90Audios => List.generate(
-    _archive90Files.length,
-    (i) {
-      final n = (i + 1).toString().padLeft(2, '0');
-      return GlobalAudioOption(
-        id: 'azan_lib_$n',
-        title: _libraryNames['azan_lib_$n'] ?? 'أذان رقم $n',
-        region: 'تسجيلات إضافية · سمِّ المؤذن بزر القلم',
-        styleTag: 'أذان · $n من 90',
-        assetPath: '',
-        audioUrl: '$_archive90Base${_archive90Files[i]}',
-        supportsAzan: true,
-        supportsIqamah: false,
-      );
-    },
-  );
-
   // خيارات الصوت المتاحة بروابط مباشرة فقط.
   // لا يتم جلب أي مكتبة خارجية أو الاتصال بموقع Islamweb.
   static final ValueNotifier<int> libraryVersion = ValueNotifier<int>(0);
@@ -1118,7 +985,7 @@ class AzanService {
 
   /// الأذانات التي لها روابط مباشرة، وجملة الإقامة، وما أضافه المستخدم.
   static List<GlobalAudioOption> get globalAudios =>
-      [..._builtInAudios, ..._namedLibrary, ..._archive90Audios, ..._customAudios]
+      [..._builtInAudios, ..._namedLibrary, ..._customAudios]
           .where((a) =>
               a.id == iqamahPhraseId ||
               a.id == iqamahMisharyId ||
@@ -1255,7 +1122,7 @@ class AzanService {
         .toSet();
     String azan(String id, String fallback) =>
         azanIds.contains(id) ? id : fallback;
-    final defAzan = azan(cfg.defaultAzanId, _builtInAudios.first.id);
+    final defAzan = azan(cfg.defaultAzanId, _defaultAzanId);
     final rules = <String, PrayerCustomRule>{};
     cfg.prayerRules.forEach((k, r) {
       rules[k] = r.copyWith(
@@ -2768,7 +2635,9 @@ class AzanService {
       if (own != null || !azanFallback) return own;
 
       // فشل تحميل المؤذن المختار: لا نترك الأذان صامتاً، نستعمل الأذان الافتراضي.
-      final fb = _builtInAudios.first;
+      final fb = globalAudios.firstWhere(
+          (a) => a.id == _defaultAzanId,
+          orElse: () => globalAudios.first);
       if (fb.id == option.id) return null;
       if (!audioPathCache.containsKey(fb.id)) {
         audioPathCache[fb.id] = await _prepareNativeAudioFile(fb)
