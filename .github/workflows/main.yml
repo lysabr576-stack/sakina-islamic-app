@@ -1334,13 +1334,10 @@ jobs:
               }
           }
 
-          beforeSettings { settings ->
-              settings.pluginManagement.repositories { addMirrorFirst(it) }
-          }
-
+          // فقط classpath الإضافات (buildscript): لا نلمس repositories المشروع أو
+          // pluginManagement لأن Flutter يضبط RepositoriesMode.PREFER_SETTINGS.
           allprojects {
               buildscript.repositories { addMirrorFirst(it) }
-              repositories { addMirrorFirst(it) }
           }
           GRADLE
           cat ~/.gradle/init.d/maven-mirror.gradle
