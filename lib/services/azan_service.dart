@@ -644,6 +644,153 @@ class AzanService {
     '090-2.mp3',
   ];
 
+  /// مكتبة مؤذنين بأسمائهم (archive.org: Quran Cube Adhan Clock).
+  static const List<GlobalAudioOption> _namedLibrary = [
+    GlobalAudioOption(
+      id: 'azan_named_01',
+      title: 'أذان الحرم المكي — الشيخ علي بن أحمد ملا',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حرم مكي',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%201%20-%20Makkah%20-%20Sheikh%20Ali%20Mulla%20-%20High%20Q.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_02',
+      title: 'أذان الشيخ مشاري راشد العفاسي',
+      region: 'الكويت',
+      styleTag: 'أذان · عفاسي',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%203%20-%20Mishary%20Al%20Afasy.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_03',
+      title: 'أذان الفجر — الشيخ مشاري راشد العفاسي',
+      region: 'الكويت',
+      styleTag: 'أذان · فجر',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Fajr%201%20-%20Mishary%20.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_04',
+      title: 'أذان المسجد النبوي — المدينة المنورة',
+      region: 'السعودية · المدينة المنورة',
+      styleTag: 'أذان · مدني',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%2010%20-%20Madina%20.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_05',
+      title: 'أذان الفجر — الحرم المكي',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · فجر',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Fajr%203%20-%20Makkah%20QC.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_06',
+      title: 'أذان الشيخ أحمد خوجه',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%2014%20-%20Ahmad%20Khoja.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_07',
+      title: 'أذان الشيخ حسين شحات',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%2013%20-%20Hussain%20shahat.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_08',
+      title: 'أذان الشيخ محمد الغزالي',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%206%20-%20Mohammed%20Ghazali%20.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_09',
+      title: 'أذان الشيخ ميفلان كورتيشي',
+      region: 'ألبانيا · البلقان',
+      styleTag: 'أذان · بلقاني',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%208%20-%20Mevlan%20Kurtishi.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_10',
+      title: 'أذان الشيخ فيصل لطيف',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%209%20-%20Faisal%20Latif.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_11',
+      title: 'أذان الشيخ جنيد تشابتي',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%204%20-%20Junaid%20Chapti.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_12',
+      title: 'أذان الشيخ العوسي',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%207%20-%20Al%20Ossi%20.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_13',
+      title: 'أذان الشيخ آدم',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%205%20-%20Adam%20G%20.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+  ];
+
   /// أسماء أطلقها المستخدم على أذانات المكتبة (المعرّف ← الاسم).
   static Map<String, String> _libraryNames = <String, String>{};
   static const String _libraryNamesKey = 'sakina_azan_lib_names_v1';
@@ -670,7 +817,7 @@ class AzanService {
       return GlobalAudioOption(
         id: 'azan_lib_$n',
         title: _libraryNames['azan_lib_$n'] ?? 'أذان رقم $n',
-        region: 'مكتبة الأذان · من حول العالم',
+        region: 'تسجيلات إضافية · سمِّ المؤذن بزر القلم',
         styleTag: 'أذان · $n من 90',
         assetPath: '',
         audioUrl: '$_archive90Base${_archive90Files[i]}',
@@ -701,7 +848,7 @@ class AzanService {
 
   /// الأذانات التي لها روابط مباشرة، وجملة الإقامة، وما أضافه المستخدم.
   static List<GlobalAudioOption> get globalAudios =>
-      [..._builtInAudios, ..._archive90Audios, ..._customAudios]
+      [..._builtInAudios, ..._namedLibrary, ..._archive90Audios, ..._customAudios]
           .where((a) =>
               a.id == iqamahPhraseId ||
               a.id == iqamahMisharyId ||
