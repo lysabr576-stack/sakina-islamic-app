@@ -776,7 +776,7 @@ const Map<String, String> kEnUi = {
   'أذان · عفاسي': 'Adhan · Alafasy',
   'أذان الفجر — الشيخ مشاري راشد العفاسي': 'Fajr Adhan — Sheikh Mishary Rashid Alafasy',
   'أذان · فجر': 'Adhan · Fajr',
-  'أذان المسجد النبوي — المدينة المنورة': 'Adhan of the Prophet's Mosque — Madinah',
+  'أذان المسجد النبوي — المدينة المنورة': "Adhan of the Prophet's Mosque — Madinah",
   'أذان · مدني': 'Adhan · Madani',
   'أذان الفجر — الحرم المكي': 'Fajr Adhan — Grand Mosque, Makkah',
   'أذان الشيخ أحمد خوجه': 'Adhan — Sheikh Ahmad Khoja',
