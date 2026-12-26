@@ -1,9 +1,6 @@
 import re, sys, urllib.request
 src = open('lib/services/azan_service.dart', encoding='utf-8').read()
-base = re.search(r"_archive90Base =\s*'([^']+)'", src).group(1)
-files = re.findall(r"^\s+'([^'$/]+\.mp3)',$", src, re.M)
-urls = [base + f for f in files]
-urls += [u for u in re.findall(r"'(https://archive\.org/download/[^'$]+\.(?:mp3|MP3|ogg))'", src)]
+urls = [u for u in re.findall(r"'(https://archive\.org/download/[^'$]+\.(?:mp3|MP3|ogg))'", src)]
 bad = 0
 for u in dict.fromkeys(urls):
     try:
