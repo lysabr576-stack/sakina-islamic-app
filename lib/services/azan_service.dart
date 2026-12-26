@@ -644,14 +644,450 @@ class AzanService {
     '090-2.mp3',
   ];
 
-  static final List<GlobalAudioOption> _archive90Audios = List.generate(
+  /// مكتبة مؤذنين بأسمائهم (archive.org: Quran Cube Adhan Clock).
+  static const List<GlobalAudioOption> _namedLibrary = [
+    GlobalAudioOption(
+      id: 'azan_named_01',
+      title: 'أذان الحرم المكي — الشيخ علي بن أحمد ملا',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حرم مكي',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%201%20-%20Makkah%20-%20Sheikh%20Ali%20Mulla%20-%20High%20Q.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_02',
+      title: 'أذان الشيخ مشاري راشد العفاسي',
+      region: 'الكويت',
+      styleTag: 'أذان · عفاسي',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%203%20-%20Mishary%20Al%20Afasy.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_03',
+      title: 'أذان الفجر — الشيخ مشاري راشد العفاسي',
+      region: 'الكويت',
+      styleTag: 'أذان · فجر',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Fajr%201%20-%20Mishary%20.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_04',
+      title: 'أذان المسجد النبوي — المدينة المنورة',
+      region: 'السعودية · المدينة المنورة',
+      styleTag: 'أذان · مدني',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%2010%20-%20Madina%20.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_05',
+      title: 'أذان الفجر — الحرم المكي',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · فجر',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Fajr%203%20-%20Makkah%20QC.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_06',
+      title: 'أذان الشيخ أحمد خوجه',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%2014%20-%20Ahmad%20Khoja.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_07',
+      title: 'أذان الشيخ حسين شحات',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%2013%20-%20Hussain%20shahat.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_08',
+      title: 'أذان الشيخ محمد الغزالي',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%206%20-%20Mohammed%20Ghazali%20.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_09',
+      title: 'أذان الشيخ ميفلان كورتيشي',
+      region: 'ألبانيا · البلقان',
+      styleTag: 'أذان · بلقاني',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%208%20-%20Mevlan%20Kurtishi.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_10',
+      title: 'أذان الشيخ فيصل لطيف',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%209%20-%20Faisal%20Latif.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_11',
+      title: 'أذان الشيخ جنيد تشابتي',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%204%20-%20Junaid%20Chapti.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_12',
+      title: 'أذان الشيخ العوسي',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%207%20-%20Al%20Ossi%20.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_13',
+      title: 'أذان الشيخ آدم',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/adhanclock-qurancube/Adhan%20Clock%20-%20Quran%20Cube%20-%20Final/Adhan%205%20-%20Adam%20G%20.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_14',
+      title: 'أذان الشيخ محمد ناصر الدين الألباني',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-Al-Albani.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_15',
+      title: 'أذان الشيخ عبد الباسط عبد الصمد',
+      region: 'مصر',
+      styleTag: 'أذان · قارئ',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-abdelBaset.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_16',
+      title: 'أذان الشيخ حسين رجب',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/adzan-hussain_rajab.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_17',
+      title: 'أذان يوسف إسلام',
+      region: 'بريطانيا',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-YusufIslam.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_18',
+      title: 'أذان الشيخ محمد طه الجنيد',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-M.TahaBajunaid.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_19',
+      title: 'أذان د. محمد لقمان الحافظ — مقام نهاوند',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مقام نهاوند',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/AdzanTarannumNahawandDrMuhammadLukmanAl-hafizBinIbrahim.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_20',
+      title: 'أذان الأستاذ فهمي — نهاوند كردي',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مقام نهاوند',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/AzanUstazFahmiMaqamNahawandKurdi.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_21',
+      title: 'أذان الأستاذ شمس الدين أفندي — مقام بياتي',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مقام بياتي',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/AdzanBayyatiUstSyamsulEffendi.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_22',
+      title: 'أذان الفجر — الأستاذ أبو حازم محسن',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · فجر',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-SubuhUstadzAbuHazimMuhsin.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_23',
+      title: 'أذان الشيخ عبد المجيد',
+      region: 'أذان بصوت مؤذن',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/TheBestAzanSyaikhAbdulMajid.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_24',
+      title: 'أذان الشيخ مشاري العفاسي (تسجيل 2)',
+      region: 'الكويت',
+      styleTag: 'أذان · عفاسي',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/TheMostSweetestAzanByAlMisharyAlAfasy.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_25',
+      title: 'أذان الشيخ مشاري العفاسي (تسجيل 3)',
+      region: 'الكويت',
+      styleTag: 'أذان · عفاسي',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/AVeryBeautifulAdzanByMisharyAlAfasy.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_26',
+      title: 'أذان جامع الشيخ زايد الكبير',
+      region: 'الإمارات · أبوظبي',
+      styleTag: 'أذان · مؤذن',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/MostBeautifulAdzan-SheikhZayedGrandMosque.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_27',
+      title: 'أذان الفجر — الحرم المكي (تسجيل 2)',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · فجر',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/SubhanallahBeautifulAzanFajrMakkah.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_28',
+      title: 'أذان المسجد الحرام (تسجيل 2)',
+      region: 'السعودية · مكة المكرمة',
+      styleTag: 'أذان · حرم مكي',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-Al-Haram.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_29',
+      title: 'أذان المسجد النبوي (تسجيل 2)',
+      region: 'السعودية · المدينة المنورة',
+      styleTag: 'أذان · مدني',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/AdzanMadina.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_30',
+      title: 'أذان المسجد الأقصى (تسجيل 2)',
+      region: 'فلسطين · القدس',
+      styleTag: 'أذان · مقدسي',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-AlAqsha.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_31',
+      title: 'أذان المسجد الأقصى (تسجيل 3)',
+      region: 'فلسطين · القدس',
+      styleTag: 'أذان · مقدسي',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzanalaqsa.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_32',
+      title: 'الأذان المصري (تسجيل 2)',
+      region: 'مصر',
+      styleTag: 'أذان · مصري',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/AdzanMesir.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_33',
+      title: 'الأذان المصري (تسجيل 3)',
+      region: 'مصر',
+      styleTag: 'أذان · مصري',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/AzanFromEgypt.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_34',
+      title: 'أذان الفجر المصري',
+      region: 'مصر',
+      styleTag: 'أذان · فجر',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/adzan_subuh-mesir.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_35',
+      title: 'أذان الفجر اليمني',
+      region: 'اليمن',
+      styleTag: 'أذان · فجر',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-Yaman-Subuh.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_36',
+      title: 'الأذان الشامي — سوريا',
+      region: 'سوريا',
+      styleTag: 'أذان · شامي',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/adzan-syria.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_37',
+      title: 'الأذان التركي (تسجيل 2)',
+      region: 'تركيا',
+      styleTag: 'أذان · عثماني',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-Turkey.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_38',
+      title: 'أذان البوسنة (تسجيل 2)',
+      region: 'البوسنة',
+      styleTag: 'أذان · بلقاني',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-Bosnia.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_39',
+      title: 'أذان الإمارات (تسجيل 2)',
+      region: 'الإمارات',
+      styleTag: 'أذان · خليجي',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/Adzan-Uea.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_40',
+      title: 'أذان مؤذن فلبيني',
+      region: 'الفلبين',
+      styleTag: 'أذان · آسيوي',
+      assetPath: '',
+      audioUrl: 'https://archive.org/download/AdzanAroundTheWorld/FilipinoMuslim-theBestAzanInTheWorld.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+  ];
+
+  /// أسماء أطلقها المستخدم على أذانات المكتبة (المعرّف ← الاسم).
+  static Map<String, String> _libraryNames = <String, String>{};
+  static const String _libraryNamesKey = 'sakina_azan_lib_names_v1';
+
+  static bool isLibraryAudio(String id) => id.startsWith('azan_lib_');
+
+  /// يحفظ اسم مؤذن لأذان من المكتبة؛ الاسم الفارغ يعيد الاسم الرقمي.
+  Future<void> setLibraryName(String id, String name) async {
+    final clean = name.trim();
+    if (clean.isEmpty) {
+      _libraryNames.remove(id);
+    } else {
+      _libraryNames[id] = clean;
+    }
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_libraryNamesKey, jsonEncode(_libraryNames));
+    libraryVersion.value++;
+  }
+
+  static List<GlobalAudioOption> get _archive90Audios => List.generate(
     _archive90Files.length,
     (i) {
       final n = (i + 1).toString().padLeft(2, '0');
       return GlobalAudioOption(
         id: 'azan_lib_$n',
-        title: 'أذان رقم $n',
-        region: 'مكتبة الأذان · من حول العالم',
+        title: _libraryNames['azan_lib_$n'] ?? 'أذان رقم $n',
+        region: 'تسجيلات إضافية · سمِّ المؤذن بزر القلم',
         styleTag: 'أذان · $n من 90',
         assetPath: '',
         audioUrl: '$_archive90Base${_archive90Files[i]}',
@@ -682,7 +1118,7 @@ class AzanService {
 
   /// الأذانات التي لها روابط مباشرة، وجملة الإقامة، وما أضافه المستخدم.
   static List<GlobalAudioOption> get globalAudios =>
-      [..._builtInAudios, ..._archive90Audios, ..._customAudios]
+      [..._builtInAudios, ..._namedLibrary, ..._archive90Audios, ..._customAudios]
           .where((a) =>
               a.id == iqamahPhraseId ||
               a.id == iqamahMisharyId ||
@@ -699,6 +1135,11 @@ class AzanService {
     _customLoaded = true;
     try {
       final prefs = await SharedPreferences.getInstance();
+      final namesRaw = prefs.getString(_libraryNamesKey);
+      if (namesRaw != null && namesRaw.isNotEmpty) {
+        _libraryNames = (jsonDecode(namesRaw) as Map)
+            .map((k, v) => MapEntry(k.toString(), v.toString()));
+      }
       final raw = prefs.getString(_customAzansKey);
       if (raw == null || raw.isEmpty) return;
       final list = (jsonDecode(raw) as List)
