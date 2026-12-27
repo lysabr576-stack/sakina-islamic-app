@@ -253,7 +253,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
     if (ok != true || !mounted) return;
     final app = SakinaApp.of(context);
-    await app.setFontScale(1.0);
+    await app.setFontScale(0.9);
     await app.setDark(true);
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove('sakina_prev_volume');
@@ -271,7 +271,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final scaleName = _fontSizes
         .firstWhere(
           (e) => (e.$2 - app.fontScale).abs() < 0.01,
-          orElse: () => _fontSizes[1],
+          orElse: () => _fontSizes[0],
         )
         .$1;
 
@@ -342,7 +342,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             current: _fontSizes
                                 .firstWhere(
                                   (e) => (e.$2 - app.fontScale).abs() < 0.01,
-                                  orElse: () => _fontSizes[1],
+                                  orElse: () => _fontSizes[0],
                                 )
                                 .$2,
                             options: [
@@ -406,31 +406,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             setState(() => _remindMorning = v);
                             await ReminderService.setMorningEnabled(v);
                             await AzanService.instance.rescheduleReminders();
-                          },
-                        ),
-                        _Row(
-                          icon: Icons.notifications_active_outlined,
-                          title: 'تجربة التذكير الآن',
-                          subtitle: 'يظهر إشعار تجريبي فوراً',
-                          onTap: () async {
-                            final ok =
-                                await AzanService.instance.showReminderTest();
-                            final n = await AzanService.instance
-                                .reminderPendingCount();
-                            if (!mounted) return;
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(
-                                duration: const Duration(seconds: 12),
-                                content: Text(
-                                  (ok
-                                          ? 'أُرسل إشعار تجريبي. '
-                                          : 'تعذّر إرسال الإشعار، فعّل إذن الإشعارات من إعدادات الهاتف. ') +
-                                      (n > 0
-                                          ? 'التذكيرات المجدولة: $n\n${AzanService.instance.lastReminderReport}'
-                                          : 'لم تُجدول تذكيرات. التفاصيل: ${AzanService.instance.lastReminderReport}'),
-                                ),
-                              ),
-                            );
                           },
                         ),
                       ]),

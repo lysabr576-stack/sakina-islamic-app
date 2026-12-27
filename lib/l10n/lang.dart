@@ -55,6 +55,15 @@ final RegExp _dictRegex = () {
 }();
 
 final List<(RegExp, String Function(Match))> _rules = [
+  (RegExp(r'مكتبة الأصوات \((\d+)\)'), (m) => 'Audio library (${m[1]})'),
+  (
+    RegExp(r'الأذان والإقامة \((\d+) أذان · (\d+) إقامة\)'),
+    (m) => 'Adhan & Iqama (${m[1]} adhans · ${m[2]} iqamas)'
+  ),
+  (
+    RegExp(r'المؤذن الأساسي للأذان \(من (\d+) أذان\)'),
+    (m) => 'Main adhan muezzin (of ${m[1]})'
+  ),
   (
     RegExp(r'المتبقي تقريباً (\d+) س و (\d+) د'),
     (m) => 'About ${m[1]}h ${m[2]}m left'
