@@ -10,12 +10,12 @@ void main() async {
   await lang.AppLang.load();
   runApp(SakinaApp(
     isDark: prefs.getBool('dark_mode') ?? true,
-    fontScale: prefs.getDouble('font_scale') ?? 1.0,
+    fontScale: prefs.getDouble('font_scale') ?? 0.9,
   ));
 }
 
 class SakinaApp extends StatefulWidget {
-  const SakinaApp({super.key, required this.isDark, this.fontScale = 1.0});
+  const SakinaApp({super.key, required this.isDark, this.fontScale = 0.9});
   final bool isDark;
   final double fontScale;
 

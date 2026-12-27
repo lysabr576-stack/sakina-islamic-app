@@ -72,51 +72,11 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
     await _updateConfig(_config.copyWith(prayerRules: nextRules));
   }
 
-  Future<void> _runAzanTest() async {
-    final error = await AzanService.instance.scheduleTestAzan(seconds: 15);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error ??
-              'سيُؤذَّن بعد 15 ثانية. أغلق الشاشة أو اخرج من التطبيق الآن لتجرب.',
-          style: GoogleFonts.cairo(),
-        ),
-      ),
-    );
-  }
-
   Future<void> _simulatePrayerNow() async {
     final text = await AzanService.instance.simulatePrayerNow();
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(text, style: GoogleFonts.cairo())),
-    );
-  }
-
-  Future<void> _showDiagnostics() async {
-    final report = await AzanService.instance.diagnosticsReport();
-    if (!mounted) return;
-    await showDialog<void>(
-      context: context,
-      builder: (ctx) => Directionality(
-        textDirection: AppLang.dir,
-        child: AlertDialog(
-          title: Text('تشخيص الأذان', style: GoogleFonts.cairo()),
-          content: SingleChildScrollView(
-            child: SelectableText(
-              report,
-              style: GoogleFonts.cairo(fontSize: 12.5, height: 1.6),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(ctx).pop(),
-              child: Text('إغلاق', style: GoogleFonts.cairo()),
-            ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -211,10 +171,14 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
               fontWeight: FontWeight.w600,
               fontSize: 12,
             ),
-            tabs: const [
-              Tab(text: 'مكتبة الأصوات (40)'),
-              Tab(text: 'الإعدادات العامة'),
-              Tab(text: 'تخصيص الصلوات'),
+            tabs: [
+              Tab(
+                text: tr(
+                  'مكتبة الأصوات (${AzanService.globalAudios.length})',
+                ),
+              ),
+              Tab(text: tr('الإعدادات العامة')),
+              Tab(text: tr('تخصيص الصلوات')),
             ],
           ),
         ),
@@ -367,7 +331,7 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                             },
                           ),
                         IconButton(
-                          tooltip: isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة',
+                          tooltip: tr(isFav ? 'إزالة من المفضلة' : 'إضافة للمفضلة'),
                           icon: Icon(
                             isFav
                                 ? Icons.bookmark_rounded
@@ -735,55 +699,10 @@ class _AzanCustomizationScreenState extends State<AzanCustomizationScreen>
                           color: goldBright.withValues(alpha: 0.6),
                         ),
                       ),
-                      onPressed: _runAzanTest,
-                      icon: const Icon(Icons.alarm_on_rounded, size: 18),
-                      label: Text(
-                        'اختبار الأذان بعد 15 ثانية',
-                        style: GoogleFonts.cairo(fontSize: 12),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: goldBright,
-                        side: BorderSide(
-                          color: goldBright.withValues(alpha: 0.6),
-                        ),
-                      ),
                       onPressed: _simulatePrayerNow,
                       icon: const Icon(Icons.play_circle_rounded, size: 18),
                       label: Text(
                         'محاكاة وقت الأذان الآن',
-                        style: GoogleFonts.cairo(fontSize: 12),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: goldBright,
-                        side: BorderSide(
-                          color: goldBright.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      onPressed: _showDiagnostics,
-                      icon: const Icon(Icons.fact_check_rounded, size: 18),
-                      label: Text(
-                        'تشخيص الأذان',
-                        style: GoogleFonts.cairo(fontSize: 12),
-                      ),
-                    ),
-                    OutlinedButton.icon(
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: goldBright,
-                        side: BorderSide(
-                          color: goldBright.withValues(alpha: 0.6),
-                        ),
-                      ),
-                      onPressed: AzanService.instance.openAutoStartSettings,
-                      icon: const Icon(
-                        Icons.power_settings_new_rounded,
-                        size: 18,
-                      ),
-                      label: Text(
-                        'السماح بالتشغيل التلقائي',
                         style: GoogleFonts.cairo(fontSize: 12),
                       ),
                     ),
