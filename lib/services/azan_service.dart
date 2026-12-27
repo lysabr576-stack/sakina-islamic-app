@@ -1021,17 +1021,6 @@ class AzanService {
       supportsAzan: true,
       supportsIqamah: false,
     ),
-    GlobalAudioOption(
-      id: 'azan_named_50',
-      title: 'أذان الفجر — الشيخ محمد عمران',
-      region: 'مصر',
-      styleTag: 'أذان الفجر · مدرسة مصرية',
-      assetPath: '',
-      audioUrl:
-          'https://archive.org/download/moharram1965_gmail_032/124%20-%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B9%D9%85%D8%B1%D8%A7%D9%86---%20%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20--%20%D8%A7%D8%AD%D9%85%D8%AF%20%D8%B9%D8%A8%D8%AF%D9%87%20%D9%88%D9%85%D8%AF%D8%A7%D8%B1%D8%B3%20%D8%A7%D9%84%D8%AA%D9%84%D8%A7%D9%88%D8%A9.ogg',
-      supportsAzan: true,
-      supportsIqamah: false,
-    ),
   ];
 
   /// أسماء أطلقها المستخدم على أذانات المكتبة (المعرّف ← الاسم).

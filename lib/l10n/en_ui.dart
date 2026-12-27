@@ -845,10 +845,8 @@ const Map<String, String> kEnUi = {
   "أذان — الشيخ محمد صديق المنشاوي": "Adhan — Sheikh Muhammad Siddiq Al-Minshawi",
   "أذان — الشيخ كامل يوسف البهتيمي": "Adhan — Sheikh Kamel Youssef Al-Bahtimi",
   "أذان — الشيخ أبو العينين شعيشع": "Adhan — Sheikh Abu Al-Aynayn Shuaisha",
-  "أذان الفجر — الشيخ محمد عمران": "Fajr adhan — Sheikh Muhammad Imran",
   "أذان · ابتهال مصري": "Adhan · Egyptian ibtihal",
   "أذان · مدرسة مصرية": "Adhan · Egyptian school",
   "أذان القاهرة · حصري": "Cairo adhan · Husary",
   "أذان القاهرة · مدرسة مصرية": "Cairo adhan · Egyptian school",
-  "أذان الفجر · مدرسة مصرية": "Fajr adhan · Egyptian school",
 };
