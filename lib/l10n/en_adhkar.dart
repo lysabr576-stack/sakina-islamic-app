@@ -519,6 +519,10 @@ const Map<String, String> kEnZikrMeaning = {
 
 /// نصوص واجهة شاشة الأذكار (الأقسام، المصادر، الملاحظات).
 const Map<String, String> kEnAdhkarUi = {
+  'استماع': 'Listen',
+  'إيقاف الاستماع': 'Stop listening',
+  'تعذّر النطق؛ تأكد من تثبيت محرك نطق عربي في الجهاز.':
+      'Could not read aloud; make sure an Arabic text-to-speech engine is installed.',
   'أذكار الصباح':
       'Morning Adhkar',
   'أذكار المساء':

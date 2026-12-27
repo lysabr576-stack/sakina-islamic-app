@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/material.dart' as m;
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/app_colors.dart';
 import 'package:sakina/l10n/en_adhkar.dart';
@@ -1436,6 +1437,11 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   final Set<String> _bookmarkedIds = {};
   final ScrollController _categoryScrollController = ScrollController();
 
+  // الاستماع للذكر (نطق صوتي بالعربية، ذكر واحد في كل مرة).
+  final FlutterTts _tts = FlutterTts();
+  String? _speakingId;
+  bool _ttsReady = false;
+
   @override
   void initState() {
     super.initState();
@@ -1444,8 +1450,48 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
 
   @override
   void dispose() {
+    _tts.stop();
     _categoryScrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _toggleSpeak(_ZikrEntry item) async {
+    try {
+      if (_speakingId == item.id) {
+        await _tts.stop();
+        if (mounted) setState(() => _speakingId = null);
+        return;
+      }
+      if (!_ttsReady) {
+        _tts.setCompletionHandler(() {
+          if (mounted) setState(() => _speakingId = null);
+        });
+        _tts.setCancelHandler(() {
+          if (mounted) setState(() => _speakingId = null);
+        });
+        _tts.setErrorHandler((_) {
+          if (mounted) setState(() => _speakingId = null);
+        });
+        await _tts.setLanguage('ar');
+        await _tts.setSpeechRate(0.4);
+        _ttsReady = true;
+      }
+      await _tts.stop();
+      if (mounted) setState(() => _speakingId = item.id);
+      final r = await _tts.speak(item.text);
+      if (r != 1 && mounted) {
+        setState(() => _speakingId = null);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: m.Text(
+              adhkarTr('تعذّر النطق؛ تأكد من تثبيت محرك نطق عربي في الجهاز.'),
+            ),
+          ),
+        );
+      }
+    } catch (_) {
+      if (mounted) setState(() => _speakingId = null);
+    }
   }
 
   Future<void> _loadState() async {
@@ -1938,6 +1984,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
     required bool completed,
   }) {
     final bookmarked = _bookmarkedIds.contains(item.id);
+    final speaking = _speakingId == item.id;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -2002,6 +2049,19 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             ),
           ),
           const Spacer(),
+          IconButton(
+            constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+            padding: EdgeInsets.zero,
+            tooltip: speaking ? adhkarTr('إيقاف الاستماع') : adhkarTr('استماع'),
+            onPressed: () => _toggleSpeak(item),
+            icon: Icon(
+              speaking
+                  ? Icons.pause_circle_filled_rounded
+                  : Icons.play_circle_outline_rounded,
+              color: AppColors.goldLight,
+              size: 24,
+            ),
+          ),
           GestureDetector(
             onLongPress: () {
               Clipboard.setData(ClipboardData(text: _copyText(item)));
