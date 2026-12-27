@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart' hide Text;
 import 'package:flutter/material.dart' as m;
 import 'package:flutter/services.dart';
+import 'package:flutter_tts/flutter_tts.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:sakina/app_colors.dart';
 import 'package:sakina/l10n/en_adhkar.dart';
@@ -211,6 +213,62 @@ class AdhkarScreen extends StatefulWidget {
 }
 
 class _AdhkarScreenState extends State<AdhkarScreen> {
+  // الاستماع للذكر: ضغطة مطوّلة على الذكر ← يظهر زر الصوت.
+  final FlutterTts _tts = FlutterTts();
+  bool _ttsReady = false;
+  String? _soundId; // الذكر الذي ظهر له زر الصوت
+  String? _speakingId; // الذكر الجاري نطقه
+
+  Future<void> _ensureTts() async {
+    if (_ttsReady) return;
+    _tts.setCompletionHandler(() {
+      if (mounted) setState(() => _speakingId = null);
+    });
+    _tts.setCancelHandler(() {
+      if (mounted) setState(() => _speakingId = null);
+    });
+    _tts.setErrorHandler((_) {
+      if (mounted) setState(() => _speakingId = null);
+    });
+    await _tts.setLanguage('ar');
+    await _tts.setSpeechRate(0.4);
+    await _tts.setVolume(1.0);
+    _ttsReady = true;
+  }
+
+  Future<void> _toggleSpeak(_ZikrEntry item) async {
+    if (_speakingId == item.id) {
+      await _tts.stop();
+      if (mounted) setState(() => _speakingId = null);
+      return;
+    }
+    try {
+      await _ensureTts();
+      await _tts.stop();
+      if (mounted) setState(() => _speakingId = item.id);
+      final r = await _tts.speak(item.text);
+      if (r != 1 && mounted) {
+        setState(() => _speakingId = null);
+        _speakFailed();
+      }
+    } catch (_) {
+      if (mounted) setState(() => _speakingId = null);
+      _speakFailed();
+    }
+  }
+
+  void _speakFailed() {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          adhkarTr('تعذّر نطق الذكر؛ تأكد من تثبيت محرك نطق عربي في الجهاز'),
+          style: _uiStyle(fontSize: 13.5, color: Colors.white),
+        ),
+      ),
+    );
+  }
+
   static TextStyle _dhikrStyle({
     double fontSize = 22.5,
     double height = 1.95,
@@ -1445,6 +1503,7 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
   @override
   void dispose() {
     _categoryScrollController.dispose();
+    unawaited(_tts.stop());
     super.dispose();
   }
 
@@ -2002,6 +2061,22 @@ class _AdhkarScreenState extends State<AdhkarScreen> {
             ),
           ),
           const Spacer(),
+          if (_soundId == item.id || _speakingId == item.id)
+            IconButton(
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              padding: EdgeInsets.zero,
+              tooltip: _speakingId == item.id
+                  ? adhkarTr('إيقاف الصوت')
+                  : adhkarTr('استماع للذكر'),
+              onPressed: () => _toggleSpeak(item),
+              icon: Icon(
+                _speakingId == item.id
+                    ? Icons.stop_circle_rounded
+                    : Icons.volume_up_rounded,
+                color: AppColors.goldLight,
+                size: 24,
+              ),
+            ),
           GestureDetector(
             onLongPress: () {
               Clipboard.setData(ClipboardData(text: _copyText(item)));
@@ -2115,6 +2190,7 @@ return Directionality(
                       child: InkWell(
                         borderRadius: BorderRadius.circular(20),
                         onTap: () => _incrementZikr(item),
+                        onLongPress: () => setState(() => _soundId = item.id),
                         child: CustomPaint(
                           painter: _OrnamentalZikrFramePainter(
                             completed: completed,

@@ -693,6 +693,10 @@ const Map<String, String> kEnAdhkarUi = {
       'Section statistics and options',
   'إعادة الدورة':
       'Restart',
+  'إيقاف الصوت': 'Stop audio',
+  'استماع للذكر': 'Listen to dhikr',
+  'تعذّر نطق الذكر؛ تأكد من تثبيت محرك نطق عربي في الجهاز':
+      'Could not speak the dhikr; make sure an Arabic text-to-speech engine is installed',
   'تم نسخ الذكر':
       'Dhikr copied',
   'حفظ كإشارة مرجعية (ضغط مطول للنسخ)':

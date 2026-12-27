@@ -849,4 +849,7 @@ const Map<String, String> kEnUi = {
   "أذان · مدرسة مصرية": "Adhan · Egyptian school",
   "أذان القاهرة · حصري": "Cairo adhan · Husary",
   "أذان القاهرة · مدرسة مصرية": "Cairo adhan · Egyptian school",
+  'إيقاف الصوت': 'Stop audio',
+  'استماع للآية': 'Listen to verse',
+  'تعذّر تشغيل الآية، تأكد من الاتصال بالإنترنت': 'Could not play the verse; check your internet connection',
 };
