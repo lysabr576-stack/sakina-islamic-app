@@ -922,6 +922,116 @@ class AzanService {
       supportsAzan: true,
       supportsIqamah: false,
     ),
+    GlobalAudioOption(
+      id: 'azan_named_41',
+      title: 'أذان — الشيخ محمد رفعت',
+      region: 'مصر',
+      styleTag: 'أذان القاهرة · مدرسة مصرية',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/Athan_Mawsoa_mp3/026.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_42',
+      title: 'أذان — الشيخ سيد النقشبندي',
+      region: 'مصر',
+      styleTag: 'أذان · ابتهال مصري',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/SukunSufiMusic/%D8%A7%D9%84%D8%A2%D8%B0%D8%A7%D9%86%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B3%D9%8A%D8%AF%20%D8%A7%D9%84%D9%86%D9%82%D8%B4%D8%A8%D9%86%D8%AF%D9%8A.ogg',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_43',
+      title: 'أذان — الشيخ طه الفشني',
+      region: 'مصر',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/Taha_Al-Fashni_Up.ReDa.MoHamMeD/%D8%A3%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B7%D9%87%20%D8%A7%D9%84%D9%81%D8%B4%D9%86%D9%8A.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_44',
+      title: 'أذان — الشيخ مصطفى إسماعيل',
+      region: 'مصر',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/Athan_Mawsoa_mp3/148.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_45',
+      title: 'أذان — الشيخ عبد الفتاح الشعشاعي',
+      region: 'مصر',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/SukunSufiMusic/%D8%A7%D9%84%D8%A2%D8%B0%D8%A7%D9%86%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D8%B9%D8%A8%D8%AF%20%D8%A7%D9%84%D9%81%D8%AA%D8%A7%D8%AD%20%D8%A7%D9%84%D8%B4%D8%B9%D8%B4%D8%A7%D8%B9%D9%8A.ogg',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_46',
+      title: 'أذان — الشيخ محمود خليل الحصري',
+      region: 'مصر',
+      styleTag: 'أذان القاهرة · حصري',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/Athan_Mawsoa_mp3/028.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_47',
+      title: 'أذان — الشيخ محمد صديق المنشاوي',
+      region: 'مصر',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/Menshawy-1/005.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_48',
+      title: 'أذان — الشيخ كامل يوسف البهتيمي',
+      region: 'مصر',
+      styleTag: 'أذان · مدرسة مصرية',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/SukunSufiMusic/%D8%A7%D9%84%D8%A2%D8%B0%D8%A7%D9%86%20%D8%A8%D8%B5%D9%88%D8%AA%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%83%D8%A7%D9%85%D9%84%20%D9%8A%D9%88%D8%B3%D9%81%20%D8%A7%D9%84%D8%A8%D9%87%D8%AA%D9%8A%D9%85%D9%8A.ogg',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_49',
+      title: 'أذان — الشيخ أبو العينين شعيشع',
+      region: 'مصر',
+      styleTag: 'أذان القاهرة · مدرسة مصرية',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/Athan_Mawsoa_mp3/023.mp3',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
+    GlobalAudioOption(
+      id: 'azan_named_50',
+      title: 'أذان الفجر — الشيخ محمد عمران',
+      region: 'مصر',
+      styleTag: 'أذان الفجر · مدرسة مصرية',
+      assetPath: '',
+      audioUrl:
+          'https://archive.org/download/moharram1965_gmail_032/124%20-%20%D8%A7%D9%84%D8%B4%D9%8A%D8%AE%20%D9%85%D8%AD%D9%85%D8%AF%20%D8%B9%D9%85%D8%B1%D8%A7%D9%86---%20%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D9%81%D8%AC%D8%B1%20--%20%D8%A7%D8%AD%D9%85%D8%AF%20%D8%B9%D8%A8%D8%AF%D9%87%20%D9%88%D9%85%D8%AF%D8%A7%D8%B1%D8%B3%20%D8%A7%D9%84%D8%AA%D9%84%D8%A7%D9%88%D8%A9.ogg',
+      supportsAzan: true,
+      supportsIqamah: false,
+    ),
   ];
 
   /// أسماء أطلقها المستخدم على أذانات المكتبة (المعرّف ← الاسم).
