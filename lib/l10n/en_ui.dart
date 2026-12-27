@@ -483,6 +483,7 @@ const Map<String, String> kEnUi = {
   'عبر الإنترنت': 'Online',
   'محتوى إسلامي': 'Islamic Content',
   'هزاع البلوشي': 'Hazza Al-Balushi',
+  'سعود الشريم': 'Saud Al-Shuraim',
   'وداع المسافر': 'Bidding farewell to a traveler',
   'ياسر الدوسري': 'Yasser Al-Dosari',
   'إعادة الضبط': 'Reset',

@@ -54,6 +54,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     'minshawi': 'محمد صديق المنشاوي',
     'khalid': 'خالد الجليل',
     'hazza': 'هزاع البلوشي',
+    'shuraim': 'سعود الشريم',
   };
 
   String _selectedReciter = 'afs';
