@@ -33,6 +33,19 @@ class QuranScreenNew extends StatefulWidget {
 class _QuranScreenNewState extends State<QuranScreenNew> {
   final TextEditingController _searchController = TextEditingController();
   final AudioPlayer _audioPlayer = AudioPlayer();
+  // مشغّل منفصل للاستماع آية بآية.
+  final AudioPlayer _ayahPlayer = AudioPlayer();
+  int? _playingAyah; // رقم الآية الجاري تشغيلها (في السورة الحالية)
+  int? _playingAyahSurah;
+  bool _ayahLoading = false;
+
+  /// مجلدات القرّاء على everyayah.com؛ من لا مجلد له يُشغَّل بصوت العفاسي.
+  static const Map<String, String> _ayahFolders = {
+    'afs': 'Alafasy_128kbps',
+    'maher': 'MaherAlMuaiqly128kbps',
+    'yasser': 'Yasser_Ad-Dussary_128kbps',
+    'minshawi': 'Minshawy_Murattal_128kbps',
+  };
 
   final Map<String, String> _reciters = {
     'afs': 'مشاري العفاسي',
@@ -95,6 +108,18 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
       setState(() {
         _playing = state.playing;
       });
+    });
+
+    _ayahPlayer.processingStateStream.listen((st) {
+      if (!mounted) return;
+      if (st == ProcessingState.completed) {
+        // آية بآية: تتوقف بعد انتهاء الآية.
+        _ayahPlayer.stop();
+        setState(() {
+          _playingAyah = null;
+          _playingAyahSurah = null;
+        });
+      }
     });
 
     _audioPlayer.positionStream.listen((position) {
@@ -326,8 +351,64 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
     return validMoshafs.first;
   }
 
+  String _ayahUrl(String folder, int surah, int ayah) =>
+      'https://everyayah.com/data/$folder/'
+      '${surah.toString().padLeft(3, '0')}${ayah.toString().padLeft(3, '0')}.mp3';
+
+  /// تشغيل/إيقاف آية واحدة؛ الضغط مرة ثانية على نفس الآية يوقفها.
+  Future<void> _toggleAyahAudio(int surah, int ayah) async {
+    if (_ayahLoading) return;
+    final same = _playingAyah == ayah && _playingAyahSurah == surah;
+    try {
+      if (same) {
+        await _ayahPlayer.stop();
+        if (!mounted) return;
+        setState(() {
+          _playingAyah = null;
+          _playingAyahSurah = null;
+        });
+        return;
+      }
+      if (_playing) await _audioPlayer.pause();
+      await _ayahPlayer.stop();
+      setState(() {
+        _ayahLoading = true;
+        _playingAyah = ayah;
+        _playingAyahSurah = surah;
+      });
+      final folder = _ayahFolders[_selectedReciter] ?? _ayahFolders['afs']!;
+      try {
+        await _ayahPlayer.setUrl(_ayahUrl(folder, surah, ayah));
+      } catch (_) {
+        if (folder == _ayahFolders['afs']) rethrow;
+        // القارئ غير متاح آية بآية: نستعمل العفاسي بدلًا من الصمت.
+        await _ayahPlayer.setUrl(_ayahUrl(_ayahFolders['afs']!, surah, ayah));
+      }
+      await _ayahPlayer.setSpeed(_playbackSpeed);
+      if (!mounted) return;
+      setState(() => _ayahLoading = false);
+      await _ayahPlayer.play();
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _ayahLoading = false;
+        _playingAyah = null;
+        _playingAyahSurah = null;
+        _audioMessage = 'تعذر تشغيل الآية. تحقق من الإنترنت وحاول مجددًا.';
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(tr('تعذر تشغيل الآية. تحقق من الإنترنت وحاول مجددًا.'))),
+      );
+    }
+  }
+
   Future<void> _downloadOrPlayAudio() async {
     if (_downloading) return;
+    if (_playingAyah != null) {
+      await _ayahPlayer.stop();
+      _playingAyah = null;
+      _playingAyahSurah = null;
+    }
 
     if (!_reciters.containsKey(_selectedReciter)) {
       _selectedReciter = 'afs';
@@ -627,6 +708,7 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
   void dispose() {
     _searchController.dispose();
     _audioPlayer.dispose();
+    _ayahPlayer.dispose();
     super.dispose();
   }
 
@@ -1416,6 +1498,13 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                     ? null
                     : () {
                         if (loaded) {
+                          if (_playingAyah != null) {
+                            _ayahPlayer.stop();
+                            setState(() {
+                              _playingAyah = null;
+                              _playingAyahSurah = null;
+                            });
+                          }
                           _playing ? _audioPlayer.pause() : _audioPlayer.play();
                         } else {
                           _downloadOrPlayAudio();
@@ -1688,6 +1777,8 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
 
         final ayah = _startAyah + index - 1;
         final isBookmarked = _bookmarks.contains(_key(_surah, ayah));
+        final isAyahPlaying =
+            _playingAyah == ayah && _playingAyahSurah == _surah;
         final rawVerse = quran.getVerse(
           _surah,
           ayah,
@@ -1737,6 +1828,40 @@ class _QuranScreenNewState extends State<QuranScreenNew> {
                       ),
                     ),
                     const Spacer(),
+                    IconButton(
+                      tooltip: tr(isAyahPlaying ? 'إيقاف الآية' : 'استماع للآية'),
+                      onPressed: () => _toggleAyahAudio(_surah, ayah),
+                      icon: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: isAyahPlaying
+                              ? _gold.withValues(alpha: 0.25)
+                              : null,
+                          border: Border.all(
+                            color: _gold.withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: (isAyahPlaying && _ayahLoading)
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: _goldBright,
+                                ),
+                              )
+                            : Icon(
+                                isAyahPlaying
+                                    ? Icons.pause_rounded
+                                    : Icons.play_arrow_rounded,
+                                color: isAyahPlaying
+                                    ? _goldBright
+                                    : Colors.white70,
+                                size: 18,
+                              ),
+                      ),
+                    ),
                     IconButton(
                       tooltip: tr('حفظ علامة'),
                       onPressed: () => _toggleBookmark(_surah, ayah),
