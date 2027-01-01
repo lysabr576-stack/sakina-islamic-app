@@ -853,4 +853,6 @@ const Map<String, String> kEnUi = {
   'استماع للآية': 'Listen to this verse',
   'إيقاف الآية': 'Stop verse',
   'تعذر تشغيل الآية. تحقق من الإنترنت وحاول مجددًا.': 'Could not play the verse. Check your connection and try again.',
+  'كوفم': 'Kufam',
+  'ميرزا': 'Mirza',
 };
