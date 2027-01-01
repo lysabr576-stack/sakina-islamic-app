@@ -10,6 +10,7 @@ import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:sakina/widgets/adhkar_background.dart';
 
 class _ServicePalette {
   static const Color bgTop = Color(0xFF143125);
@@ -73,11 +74,15 @@ class _SakinaScreenShell extends StatelessWidget {
   /// عند true تُعرض المحتويات فقط (بدون شاشة وعنوان) داخل شاشة أخرى.
   final bool embedded;
 
+  /// خلفية الأذكار المشتركة بدل التدرج الافتراضي.
+  final bool adhkarBackground;
+
   const _SakinaScreenShell({
     required this.title,
     required this.child,
     this.trailing,
     this.embedded = false,
+    this.adhkarBackground = false,
   });
 
   @override
@@ -101,16 +106,22 @@ class _SakinaScreenShell extends StatelessWidget {
         body: Stack(
           children: [
             Positioned.fill(
-              child: Container(
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [_ServicePalette.bgTop, _ServicePalette.bgBottom],
-                  ),
-                ),
-              ),
+              child: adhkarBackground
+                  ? const AdhkarBackground(child: SizedBox.shrink())
+                  : Container(
+                      decoration: const BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            _ServicePalette.bgTop,
+                            _ServicePalette.bgBottom,
+                          ],
+                        ),
+                      ),
+                    ),
             ),
+            if (!adhkarBackground)
             Positioned.fill(
               child: IgnorePointer(
                 child: CustomPaint(
@@ -1309,11 +1320,11 @@ class ShahadaScreen extends StatefulWidget {
 
 class _ShahadaScreenState extends State<ShahadaScreen> {
   static const List<String> _styles = <String>[
-    'نسخ',
-    'رقعة',
     'كوفي',
+    'كوفم',
     'نستعليق',
     'كتابة',
+    'ميرزا',
   ];
 
   static const List<_ShahadaSlide> _slides = <_ShahadaSlide>[
@@ -1370,40 +1381,40 @@ class _ShahadaScreenState extends State<ShahadaScreen> {
   TextStyle _shahadaTextStyle() {
     const gold = _ServicePalette.goldBright;
     switch (_selectedStyleIndex) {
-      case 1: // الرقعة
-        return GoogleFonts.arefRuqaa(
+      case 1: // كوفم (كوفي مائل)
+        return GoogleFonts.kufam(
           color: gold,
-          fontSize: 28,
-          height: 1.9,
-          fontWeight: FontWeight.w700,
-        );
-      case 2: // الكوفي
-        return GoogleFonts.reemKufi(
-          color: gold,
-          fontSize: 23,
+          fontSize: 24,
           height: 1.9,
           fontWeight: FontWeight.w600,
         );
-      case 3: // النستعليق
+      case 2: // النستعليق
         return GoogleFonts.notoNastaliqUrdu(
           color: gold,
           fontSize: 22,
           height: 2.3,
           fontWeight: FontWeight.w500,
         );
-      case 4: // الكتابة (كاتبة)
+      case 3: // الكتابة (كاتبة)
         return GoogleFonts.katibeh(
           color: gold,
           fontSize: 32,
           height: 1.7,
         );
-      case 0: // النسخ
-      default:
-        return GoogleFonts.amiri(
+      case 4: // ميرزا
+        return GoogleFonts.mirza(
           color: gold,
           fontSize: 27,
           height: 1.9,
           fontWeight: FontWeight.w700,
+        );
+      case 0: // الكوفي
+      default:
+        return GoogleFonts.reemKufi(
+          color: gold,
+          fontSize: 23,
+          height: 1.9,
+          fontWeight: FontWeight.w600,
         );
     }
   }
@@ -1413,15 +1424,15 @@ class _ShahadaScreenState extends State<ShahadaScreen> {
     final w = selected ? FontWeight.bold : FontWeight.w500;
     switch (idx) {
       case 1:
-        return GoogleFonts.arefRuqaa(color: color, fontSize: 15, fontWeight: w);
+        return GoogleFonts.kufam(color: color, fontSize: 13.5, fontWeight: w);
       case 2:
-        return GoogleFonts.reemKufi(color: color, fontSize: 13.5, fontWeight: w);
-      case 3:
         return GoogleFonts.notoNastaliqUrdu(color: color, fontSize: 12.5);
-      case 4:
+      case 3:
         return GoogleFonts.katibeh(color: color, fontSize: 17);
+      case 4:
+        return GoogleFonts.mirza(color: color, fontSize: 15, fontWeight: w);
       default:
-        return GoogleFonts.amiri(color: color, fontSize: 15, fontWeight: w);
+        return GoogleFonts.reemKufi(color: color, fontSize: 13.5, fontWeight: w);
     }
   }
 
@@ -1460,6 +1471,7 @@ class _ShahadaScreenState extends State<ShahadaScreen> {
 
     return _SakinaScreenShell(
       title: 'الشهادة',
+      adhkarBackground: true,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 6, 16, 20),
         children: [
