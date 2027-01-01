@@ -1370,40 +1370,49 @@ class _ShahadaScreenState extends State<ShahadaScreen> {
   TextStyle _shahadaTextStyle() {
     const gold = _ServicePalette.goldBright;
     switch (_selectedStyleIndex) {
-      case 1: // الرقعة
-        return GoogleFonts.arefRuqaa(
+      case 1: // الثلث الجلي
+        return const TextStyle(
+          fontFamily: 'ThuluthJaliHur',
           color: gold,
-          fontSize: 28,
+          fontSize: 34,
+          height: 1.7,
+          fontWeight: FontWeight.w700,
+        );
+      case 2: // الديواني
+        return const TextStyle(
+          fontFamily: 'DiwaniHur',
+          color: gold,
+          fontSize: 32,
           height: 1.9,
           fontWeight: FontWeight.w700,
         );
-      case 2: // الكوفي
+      case 3: // الكوفي
         return GoogleFonts.reemKufi(
           color: gold,
           fontSize: 23,
           height: 1.9,
           fontWeight: FontWeight.w600,
         );
-      case 3: // النستعليق
+      case 4: // النستعليق
         return GoogleFonts.notoNastaliqUrdu(
           color: gold,
           fontSize: 22,
           height: 2.3,
           fontWeight: FontWeight.w500,
         );
-      case 4: // الكتابة (كاتبة)
+      case 5: // الكتابة (كاتبة)
         return GoogleFonts.katibeh(
           color: gold,
           fontSize: 32,
           height: 1.7,
         );
-      case 0: // النسخ
+      case 0: // الثلث
       default:
-        return GoogleFonts.amiri(
+        return const TextStyle(
+          fontFamily: 'ThuluthHur',
           color: gold,
-          fontSize: 27,
-          height: 1.9,
-          fontWeight: FontWeight.w700,
+          fontSize: 36,
+          height: 1.7,
         );
     }
   }
@@ -1413,15 +1422,25 @@ class _ShahadaScreenState extends State<ShahadaScreen> {
     final w = selected ? FontWeight.bold : FontWeight.w500;
     switch (idx) {
       case 1:
-        return GoogleFonts.arefRuqaa(color: color, fontSize: 15, fontWeight: w);
+        return TextStyle(
+            fontFamily: 'ThuluthJaliHur',
+            color: color,
+            fontSize: 18,
+            fontWeight: FontWeight.w700);
       case 2:
-        return GoogleFonts.reemKufi(color: color, fontSize: 13.5, fontWeight: w);
+        return TextStyle(
+            fontFamily: 'DiwaniHur',
+            color: color,
+            fontSize: 17,
+            fontWeight: FontWeight.w700);
       case 3:
-        return GoogleFonts.notoNastaliqUrdu(color: color, fontSize: 12.5);
+        return GoogleFonts.reemKufi(color: color, fontSize: 13.5, fontWeight: w);
       case 4:
+        return GoogleFonts.notoNastaliqUrdu(color: color, fontSize: 12.5);
+      case 5:
         return GoogleFonts.katibeh(color: color, fontSize: 17);
       default:
-        return GoogleFonts.amiri(color: color, fontSize: 15, fontWeight: w);
+        return TextStyle(fontFamily: 'ThuluthHur', color: color, fontSize: 19);
     }
   }
 
