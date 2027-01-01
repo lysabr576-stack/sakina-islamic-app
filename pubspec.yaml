@@ -39,3 +39,15 @@ flutter:
     - assets/images/CustomScrollView.png
     - assets/images/azan_bg.jpg
     - assets/audio/
+  fonts:
+    - family: ThuluthHur
+      fonts:
+        - asset: assets/fonts/ThuluthHur-Regular.ttf
+    - family: ThuluthJaliHur
+      fonts:
+        - asset: assets/fonts/ThuluthJaliHur-Bold.ttf
+          weight: 700
+    - family: DiwaniHur
+      fonts:
+        - asset: assets/fonts/DiwaniHur-Bold.ttf
+          weight: 700
